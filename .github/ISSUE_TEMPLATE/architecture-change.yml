@@ -1,0 +1,30 @@
+name: Architecture change
+description: Propose a change to shared architecture or contracts
+title: "[Architecture]: "
+labels: ["type:architecture", "needs:architecture-review"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed decision
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+    validations:
+      required: true
+  - type: textarea
+    id: impact
+    attributes:
+      label: Impact
+      description: Identify affected services, contracts, data, deployment and tests.
+    validations:
+      required: true

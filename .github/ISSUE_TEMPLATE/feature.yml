@@ -1,0 +1,52 @@
+name: Feature
+description: Deliver a new project capability
+title: "[Feature]: "
+labels: ["type:feature"]
+body:
+  - type: textarea
+    id: objective
+    attributes:
+      label: Objective
+      description: What complete outcome is required?
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Scope
+      description: State what is included and excluded.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: Add observable and testable conditions.
+      value: |
+        - [ ]
+        - [ ]
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Required evidence
+      value: |
+        - [ ] Swagger or UI evidence
+        - [ ] Automated test evidence
+        - [ ] Database or event evidence where applicable
+  - type: dropdown
+    id: service
+    attributes:
+      label: Service area
+      options:
+        - Platform
+        - Frontend
+        - Gateway
+        - Identity
+        - Assistance
+        - Resources
+        - Operations
+        - Intelligence
+    validations:
+      required: true
