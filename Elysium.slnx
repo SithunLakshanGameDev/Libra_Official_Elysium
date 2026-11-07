@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/src/" />
+  <Folder Name="/src/services/" />
+  <Folder Name="/src/services/Resources/">
+    <Project Path="src/services/Resources/Elysium.Resources.Api/Elysium.Resources.Api.csproj" />
+    <Project Path="src/services/Resources/Elysium.Resources.Application/Elysium.Resources.Application.csproj" />
+    <Project Path="src/services/Resources/Elysium.Resources.Contracts/Elysium.Resources.Contracts.csproj" />
+    <Project Path="src/services/Resources/Elysium.Resources.Domain/Elysium.Resources.Domain.csproj" />
+    <Project Path="src/services/Resources/Elysium.Resources.Infrastructure/Elysium.Resources.Infrastructure.csproj" />
+    <Project Path="src/services/Resources/Elysium.Resources.Tests/Elysium.Resources.Tests.csproj" />
+  </Folder>
+</Solution>
