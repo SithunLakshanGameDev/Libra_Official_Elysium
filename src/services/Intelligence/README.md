@@ -22,6 +22,21 @@ Use the `http` launch profile when SQL Server is not required.
 - OpenAPI document: `http://localhost:5312/openapi/v1.json`
 - Health check: `GET /health` (does not require SQL Server)
 
+## Local SQL Server password
+
+SQL Server rejects the shared placeholder `CHANGE_ME_LOCALLY` in the repository `.env.example` because it is not complex enough. This service uses a local development password instead:
+
+`Aa1!J3xzCLmYiijA45TtePMBLPcg`
+
+That password is set in:
+
+- `docker-compose.yml`, used when `SQL_SERVER_PASSWORD` is not already set
+- `src/services/Intelligence/.env.example`
+- `Elysium.Intelligence.Api/appsettings.json` (`ConnectionStrings:Intelligence`)
+- `IntelligenceDbContextFactory`, unless `ConnectionStrings__Intelligence` is set
+
+Do not pass the repository root `.env.example` to this Compose stack. Its `SQL_SERVER_PASSWORD` is still `CHANGE_ME_LOCALLY`.
+
 ## Docker Desktop
 
 The repository does not yet include the platform Compose file. This service-local stack starts SQL Server and the Intelligence API only:
@@ -40,9 +55,7 @@ From the Windows host:
 Invoke-WebRequest http://127.0.0.1:8080/health
 ```
 
-The local SQL Server password is `Aa1!J3xzCLmYiijA45TtePMBLPcg`. Compose uses that value when `SQL_SERVER_PASSWORD` is not set. The same password is in `appsettings.json` and `src/services/Intelligence/.env.example`. The shared repository `.env.example` still has `CHANGE_ME_LOCALLY`, which SQL Server rejects, so do not pass that file to this compose stack.
-
-SQL Server is published on host port `1433`. The API is published on host port `8080` and does not apply migrations at startup. The design-time factory uses the same local password unless `ConnectionStrings__Intelligence` is set.
+SQL Server is published on host port `1433`. The password is documented in [Local SQL Server password](#local-sql-server-password). The API is published on host port `8080` and does not apply migrations at startup. The design-time factory uses the same local password unless `ConnectionStrings__Intelligence` is set.
 
 Stop the stack:
 
