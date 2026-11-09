@@ -27,7 +27,7 @@ Use the `http` launch profile when SQL Server is not required.
 The repository does not yet include the platform Compose file. This service-local stack starts SQL Server and the Intelligence API only:
 
 ```bash
-docker compose --env-file .env.example -f src/services/Intelligence/docker-compose.yml up --build
+docker compose -f src/services/Intelligence/docker-compose.yml up --build
 ```
 
 From the Windows host:
@@ -40,19 +40,14 @@ From the Windows host:
 Invoke-WebRequest http://127.0.0.1:8080/health
 ```
 
-Compose interpolates `SQL_SERVER_PASSWORD`. A shell value overrides `--env-file`. SQL Server rejects passwords that are not complex enough (uppercase, lowercase, a digit and a symbol). The shared placeholder in `.env.example` does not meet that policy, so set a local password before starting the stack and do not commit it.
+The local SQL Server password is `Aa1!J3xzCLmYiijA45TtePMBLPcg`. Compose uses that value when `SQL_SERVER_PASSWORD` is not set. The same password is in `appsettings.json` and `src/services/Intelligence/.env.example`. The shared repository `.env.example` still has `CHANGE_ME_LOCALLY`, which SQL Server rejects, so do not pass that file to this compose stack.
 
-```powershell
-$env:SQL_SERVER_PASSWORD = "<complex local password>"
-docker compose --env-file .env.example -f src/services/Intelligence/docker-compose.yml up --build
-```
-
-SQL Server is published on host port `1433`. The API is published on host port `8080` and does not apply migrations at startup. When the design-time factory should target this container, set `ConnectionStrings__Intelligence` to the same local password.
+SQL Server is published on host port `1433`. The API is published on host port `8080` and does not apply migrations at startup. The design-time factory uses the same local password unless `ConnectionStrings__Intelligence` is set.
 
 Stop the stack:
 
 ```bash
-docker compose --env-file .env.example -f src/services/Intelligence/docker-compose.yml down
+docker compose -f src/services/Intelligence/docker-compose.yml down
 ```
 
 ## Database

@@ -6,9 +6,7 @@ services:
     container_name: elysium-intelligence-sql
     environment:
       ACCEPT_EULA: "Y"
-      # SQL Server rejects passwords that miss its complexity rules.
-      # The placeholder in the repository .env.example is not complex enough.
-      MSSQL_SA_PASSWORD: ${SQL_SERVER_PASSWORD}
+      MSSQL_SA_PASSWORD: ${SQL_SERVER_PASSWORD:-Aa1!J3xzCLmYiijA45TtePMBLPcg}
     ports:
       - "1433:1433"
     volumes:
@@ -32,7 +30,7 @@ services:
     environment:
       ASPNETCORE_ENVIRONMENT: Development
       ASPNETCORE_URLS: http://+:8080
-      ConnectionStrings__Intelligence: Server=intelligence-sql,1433;Database=Elysium_Intelligence;User Id=sa;Password=${SQL_SERVER_PASSWORD};TrustServerCertificate=True
+      ConnectionStrings__Intelligence: Server=intelligence-sql,1433;Database=Elysium_Intelligence;User Id=sa;Password=${SQL_SERVER_PASSWORD:-Aa1!J3xzCLmYiijA45TtePMBLPcg};TrustServerCertificate=True
     ports:
       - "8080:8080"
     depends_on:

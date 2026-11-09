@@ -6,7 +6,7 @@ namespace Elysium.Intelligence.Infrastructure.Persistence;
 public sealed class IntelligenceDbContextFactory : IDesignTimeDbContextFactory<IntelligenceDbContext>
 {
     private const string DefaultConnectionString =
-        "Server=localhost,1433;Database=Elysium_Intelligence;User Id=sa;Password=CHANGE_ME_LOCALLY;TrustServerCertificate=True";
+        "Server=localhost,1433;Database=Elysium_Intelligence;User Id=sa;Password=Aa1!J3xzCLmYiijA45TtePMBLPcg;TrustServerCertificate=True";
 
     public IntelligenceDbContext CreateDbContext(string[] args)
     {
