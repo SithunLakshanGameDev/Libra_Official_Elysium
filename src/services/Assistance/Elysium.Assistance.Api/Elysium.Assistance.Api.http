@@ -1,0 +1,6 @@
+@Elysium.Assistance.Api_HostAddress = http://localhost:5068
+
+GET {{Elysium.Assistance.Api_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
