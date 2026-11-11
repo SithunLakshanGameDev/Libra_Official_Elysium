@@ -9,6 +9,7 @@
 
   <ItemGroup>
     <PackageReference Include="coverlet.collector" Version="6.0.4" />
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" Version="10.0.11" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.InMemory" Version="10.0.11" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
     <PackageReference Include="xunit" Version="2.9.3" />
@@ -20,6 +21,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\Elysium.Intelligence.Api\Elysium.Intelligence.Api.csproj" />
     <ProjectReference Include="..\Elysium.Intelligence.Domain\Elysium.Intelligence.Domain.csproj" />
     <ProjectReference Include="..\Elysium.Intelligence.Application\Elysium.Intelligence.Application.csproj" />
     <ProjectReference Include="..\Elysium.Intelligence.Infrastructure\Elysium.Intelligence.Infrastructure.csproj" />

@@ -6,6 +6,6 @@ public sealed record RecommendationRequest(
     Guid SubjectId,
     string SubjectType,
     RecommendationKind Kind,
-    int Urgency,
-    int PeopleAffected,
-    decimal CoverageRatio);
+    int? Urgency,
+    int? PeopleAffected,
+    decimal? CoverageRatio);

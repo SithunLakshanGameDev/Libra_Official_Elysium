@@ -27,7 +27,8 @@ public static class DependencyInjection
         services.AddSingleton<IAiRecommendationProvider, FallbackAiRecommendationProvider>();
         services.AddSingleton<INotificationProvider, LocalNotificationProvider>();
         services.AddSingleton<IMappingProvider, OpenStreetMapMappingProvider>();
-        services.AddSingleton<AdvisoryRecommendationService>();
+        services.AddScoped<IRecommendationRepository, RecommendationRepository>();
+        services.AddScoped<AdvisoryRecommendationService>();
 
         return services;
     }

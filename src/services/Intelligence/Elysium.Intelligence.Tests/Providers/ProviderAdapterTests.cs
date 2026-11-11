@@ -1,5 +1,6 @@
 using Elysium.Intelligence.Application.Notifications;
 using Elysium.Intelligence.Application.Recommendations;
+using Elysium.Intelligence.Domain.Auditing;
 using Elysium.Intelligence.Domain.Notifications;
 using Elysium.Intelligence.Domain.Recommendations;
 using Elysium.Intelligence.Infrastructure.Providers;
@@ -57,10 +58,12 @@ public sealed class ProviderAdapterTests
     [Fact]
     public async Task AdvisoryRecommendationService_RecordsAnAuditEntryForTheSubject()
     {
+        var repository = new RecordingRecommendationRepository();
         var service = new AdvisoryRecommendationService(
             new FallbackAiRecommendationProvider(
                 new ExternalAiProviderAdapter(),
-                new RuleBasedRecommendationProvider()));
+                new RuleBasedRecommendationProvider()),
+            repository);
         var subjectId = Guid.NewGuid();
         var actorId = Guid.NewGuid();
 
@@ -79,6 +82,37 @@ public sealed class ProviderAdapterTests
         Assert.Equal(actorId, advisory.Audit.ActorId);
         Assert.Equal("recommendation.recorded", advisory.Audit.Action);
         Assert.Contains("provider=rule-based", advisory.Audit.PayloadSummary, StringComparison.Ordinal);
+        Assert.Contains("version=2", advisory.Audit.PayloadSummary, StringComparison.Ordinal);
+        Assert.Contains("priority=Medium", advisory.Audit.PayloadSummary, StringComparison.Ordinal);
         Assert.Contains("requiresReview=True", advisory.Audit.PayloadSummary, StringComparison.Ordinal);
+        Assert.Same(advisory.Recommendation, repository.Recommendation);
+        Assert.Same(advisory.Audit, repository.Audit);
+    }
+
+    private sealed class RecordingRecommendationRepository : IRecommendationRepository
+    {
+        public Recommendation? Recommendation { get; private set; }
+
+        public AuditRecord? Audit { get; private set; }
+
+        public Task AddAsync(
+            Recommendation recommendation,
+            AuditRecord audit,
+            CancellationToken cancellationToken)
+        {
+            Recommendation = recommendation;
+            Audit = audit;
+            return Task.CompletedTask;
+        }
+
+        public Task<Recommendation?> GetAsync(Guid id, CancellationToken cancellationToken)
+        {
+            if (Recommendation is not null && Recommendation.Id == id)
+            {
+                return Task.FromResult<Recommendation?>(Recommendation);
+            }
+
+            return Task.FromResult<Recommendation?>(null);
+        }
     }
 }

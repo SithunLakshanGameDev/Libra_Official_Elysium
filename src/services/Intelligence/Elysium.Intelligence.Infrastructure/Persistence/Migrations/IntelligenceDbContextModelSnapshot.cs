@@ -146,6 +146,9 @@ namespace Elysium.Intelligence.Infrastructure.Persistence.Migrations
                     b.Property<int>("Kind")
                         .HasColumnType("int");
 
+                    b.Property<int?>("Priority")
+                        .HasColumnType("int");
+
                     b.Property<string>("ProviderName")
                         .IsRequired()
                         .HasMaxLength(64)
@@ -164,6 +167,10 @@ namespace Elysium.Intelligence.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("rowversion");
+
+                    b.Property<decimal?>("Score")
+                        .HasPrecision(5, 4)
+                        .HasColumnType("decimal(5,4)");
 
                     b.Property<int>("Status")
                         .HasColumnType("int");

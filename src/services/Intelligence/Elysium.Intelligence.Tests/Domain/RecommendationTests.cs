@@ -12,6 +12,8 @@ public sealed class RecommendationTests
 
         Assert.NotEqual(Guid.Empty, recommendation.Id);
         Assert.Equal(RecommendationStatus.AwaitingReview, recommendation.Status);
+        Assert.Equal(PriorityLevel.High, recommendation.Priority);
+        Assert.Equal(0.7100m, recommendation.Score);
         Assert.True(recommendation.RequiresHumanReview);
         Assert.Equal(DateTimeKind.Utc, recommendation.CreatedAtUtc.Kind);
         Assert.NotEqual(RecommendationStatus.Rejected, recommendation.Status);
@@ -46,6 +48,22 @@ public sealed class RecommendationTests
             "Too confident.");
 
         Assert.Throws<ArgumentOutOfRangeException>(action);
+    }
+
+    [Fact]
+    public void Constructor_WithSubjectTypeLongerThanTheColumn_ThrowsException()
+    {
+        var action = () => new Recommendation(
+            Guid.NewGuid(),
+            new string('A', Recommendation.MaxSubjectTypeLength + 1),
+            RecommendationKind.Informational,
+            "rule-based",
+            "2",
+            0.5m,
+            "Informational note.");
+
+        var exception = Assert.Throws<ArgumentException>(action);
+        Assert.Equal("subjectType", exception.ParamName);
     }
 
     [Fact]
@@ -115,9 +133,11 @@ public sealed class RecommendationTests
             "AssistanceRequest",
             RecommendationKind.Priority,
             "rule-based",
-            "1",
+            "2",
             0.75m,
-            "Priority follows urgency and the number of people affected.");
+            "Priority follows urgency and the number of people affected.",
+            PriorityLevel.High,
+            0.7100m);
     }
 
     private static HumanReview AuthorisedReview(Guid recommendationId, ReviewDecision decision)

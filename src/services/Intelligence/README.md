@@ -77,6 +77,36 @@ dotnet ef database update \
   --startup-project src/services/Intelligence/Elysium.Intelligence.Api
 ```
 
+## Deterministic priority recommendation
+
+`POST /api/v1/recommendations` asks the rule-based provider for advice and stores the recommendation with its audit record. `GET /api/v1/recommendations/{id}` returns that stored advice. Priority recommendations stay `AwaitingReview`. The caller supplies `actorId` until the Identity service issues tokens.
+
+Priority score uses two inputs. A missing factor is dropped and the remaining weight is renormalized. The score is rounded to 4 decimal places.
+
+| Input | Range | Weight |
+|---|---|---|
+| Urgency | 0–100 | 0.70 |
+| People affected | 0 or more, capped at 500 | 0.30 |
+
+`score = (urgency / 100) * 0.70 + (min(peopleAffected, 500) / 500) * 0.30`
+
+| Score | Priority |
+|---|---|
+| 0.80 or more | Critical |
+| 0.55 or more, below 0.80 | High |
+| 0.30 or more, below 0.55 | Medium |
+| below 0.30 | Low |
+
+Confidence is separate from the score and stays inside 0–1:
+
+| Inputs supplied | Confidence |
+|---|---|
+| Urgency and people affected | 0.9000 |
+| One of those factors | 0.5500 |
+| Neither factor | 0.2500 |
+
+The explanation names each supplied factor, its value and weight, any omitted factor, the priority, the score and the confidence. Provider metadata is `rule-based` version `2`. Values outside the ranges above are rejected. Omitting a priority factor still returns a recommendation.
+
 ## Tests
 
 ```bash

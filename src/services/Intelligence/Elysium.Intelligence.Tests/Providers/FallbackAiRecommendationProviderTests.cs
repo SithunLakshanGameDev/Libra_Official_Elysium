@@ -16,8 +16,11 @@ public sealed class FallbackAiRecommendationProviderTests
         var recommendation = await provider.RecommendAsync(Request(), CancellationToken.None);
 
         Assert.Equal(RuleBasedRecommendationPolicy.ProviderName, recommendation.ProviderName);
+        Assert.Equal(RuleBasedRecommendationPolicy.ProviderVersion, recommendation.ProviderVersion);
+        Assert.Equal(PriorityLevel.Medium, recommendation.Priority);
+        Assert.Equal(0.5000m, recommendation.Score);
         Assert.Equal(RecommendationStatus.AwaitingReview, recommendation.Status);
-        Assert.Contains("Confidence 0.7000.", recommendation.Explanation, StringComparison.Ordinal);
+        Assert.Contains("Confidence 0.9000.", recommendation.Explanation, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -31,7 +34,9 @@ public sealed class FallbackAiRecommendationProviderTests
             "external-ai",
             "9",
             0.42m,
-            "External model suggested a priority.");
+            "External model suggested a priority.",
+            PriorityLevel.High,
+            0.7100m);
         external.EnqueueSuccess(supplied);
         var provider = new FallbackAiRecommendationProvider(external, new RuleBasedRecommendationProvider());
 

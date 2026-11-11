@@ -12,11 +12,13 @@ internal sealed class RecommendationConfiguration : IEntityTypeConfiguration<Rec
 
         builder.HasKey(x => x.Id);
 
-        builder.Property(x => x.SubjectType).HasMaxLength(64).IsRequired();
+        builder.Property(x => x.SubjectType).HasMaxLength(Recommendation.MaxSubjectTypeLength).IsRequired();
         builder.Property(x => x.Kind).HasConversion<int>();
         builder.Property(x => x.ProviderName).HasMaxLength(64).IsRequired();
         builder.Property(x => x.ProviderVersion).HasMaxLength(32).IsRequired();
         builder.Property(x => x.Confidence).HasPrecision(5, 4);
+        builder.Property(x => x.Priority).HasConversion<int?>();
+        builder.Property(x => x.Score).HasPrecision(5, 4);
         builder.Property(x => x.Explanation).HasMaxLength(2000).IsRequired();
         builder.Property(x => x.Status).HasConversion<int>();
 

@@ -4,6 +4,8 @@ namespace Elysium.Intelligence.Domain.Recommendations;
 
 public sealed class Recommendation
 {
+    public const int MaxSubjectTypeLength = 64;
+
     private Recommendation()
     {
     }
@@ -15,7 +17,9 @@ public sealed class Recommendation
         string providerName,
         string providerVersion,
         decimal confidence,
-        string explanation)
+        string explanation,
+        PriorityLevel? priority = null,
+        decimal? score = null)
     {
         if (subjectId == Guid.Empty)
         {
@@ -25,6 +29,14 @@ public sealed class Recommendation
         if (string.IsNullOrWhiteSpace(subjectType))
         {
             throw new ArgumentException("Subject type is required.", nameof(subjectType));
+        }
+
+        var normalizedSubjectType = subjectType.Trim();
+        if (normalizedSubjectType.Length > MaxSubjectTypeLength)
+        {
+            throw new ArgumentException(
+                $"Subject type must be {MaxSubjectTypeLength} characters or fewer.",
+                nameof(subjectType));
         }
 
         if (!Enum.IsDefined(kind))
@@ -54,14 +66,53 @@ public sealed class Recommendation
             throw new ArgumentException("Explanation is required.", nameof(explanation));
         }
 
+        if (kind == RecommendationKind.Priority)
+        {
+            if (priority is null)
+            {
+                throw new ArgumentException(
+                    "Priority is required for a priority recommendation.",
+                    nameof(priority));
+            }
+
+            if (!Enum.IsDefined(priority.Value))
+            {
+                throw new ArgumentOutOfRangeException(nameof(priority), "Priority is not supported.");
+            }
+
+            if (score is not decimal scoreValue)
+            {
+                throw new ArgumentException(
+                    "Score is required for a priority recommendation.",
+                    nameof(score));
+            }
+
+            if (scoreValue < 0m || scoreValue > 1m)
+            {
+                throw new ArgumentOutOfRangeException(
+                    nameof(score),
+                    "Score must be between 0 and 1.");
+            }
+        }
+        else if (priority is not null || score is not null)
+        {
+            throw new ArgumentException(
+                "Priority and score apply only to priority recommendations.",
+                nameof(priority));
+        }
+
         Id = Guid.NewGuid();
         SubjectId = subjectId;
-        SubjectType = subjectType.Trim();
+        SubjectType = normalizedSubjectType;
         Kind = kind;
         ProviderName = providerName.Trim();
         ProviderVersion = providerVersion.Trim();
         Confidence = decimal.Round(confidence, 4, MidpointRounding.AwayFromZero);
         Explanation = explanation.Trim();
+        Priority = priority;
+        Score = score is null
+            ? null
+            : decimal.Round(score.Value, 4, MidpointRounding.AwayFromZero);
         RequiresHumanReview = kind is RecommendationKind.Priority or RecommendationKind.Allocation;
         Status = RequiresHumanReview
             ? RecommendationStatus.AwaitingReview
@@ -83,6 +134,10 @@ public sealed class Recommendation
     public string ProviderVersion { get; private set; } = string.Empty;
 
     public decimal Confidence { get; private set; }
+
+    public PriorityLevel? Priority { get; private set; }
+
+    public decimal? Score { get; private set; }
 
     public string Explanation { get; private set; } = string.Empty;
 
