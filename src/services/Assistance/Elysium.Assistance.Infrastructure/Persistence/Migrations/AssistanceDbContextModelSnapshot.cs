@@ -135,6 +135,53 @@ namespace Elysium.Assistance.Infrastructure.Persistence.Migrations
                     b.ToTable("AssistanceRequestStatusHistory", (string)null);
                 });
 
+            modelBuilder.Entity("Elysium.Assistance.Domain.AssistanceRequests.EvidenceMetadata", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("AssistanceRequestId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("FileName")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)");
+
+                    b.Property<long>("FileSizeBytes")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("StorageReference")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTime>("UploadedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("UploadedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AssistanceRequestId");
+
+                    b.HasIndex("UploadedByUserId");
+
+                    b.HasIndex("AssistanceRequestId", "UploadedAtUtc");
+
+                    b.ToTable("EvidenceMetadata", (string)null);
+                });
+
             modelBuilder.Entity("Elysium.Assistance.Domain.Crises.Crisis", b =>
                 {
                     b.Property<Guid>("Id")
@@ -236,6 +283,15 @@ namespace Elysium.Assistance.Infrastructure.Persistence.Migrations
                 });
 
             modelBuilder.Entity("Elysium.Assistance.Domain.AssistanceRequests.AssistanceRequestStatusHistory", b =>
+                {
+                    b.HasOne("Elysium.Assistance.Domain.AssistanceRequests.AssistanceRequest", null)
+                        .WithMany()
+                        .HasForeignKey("AssistanceRequestId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Elysium.Assistance.Domain.AssistanceRequests.EvidenceMetadata", b =>
                 {
                     b.HasOne("Elysium.Assistance.Domain.AssistanceRequests.AssistanceRequest", null)
                         .WithMany()

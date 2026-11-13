@@ -23,6 +23,9 @@ public sealed class AssistanceDbContext : DbContext
         AssistanceRequestStatusHistory =>
             Set<AssistanceRequestStatusHistory>();
 
+    public DbSet<EvidenceMetadata> EvidenceMetadata =>
+    Set<EvidenceMetadata>();
+
     protected override void OnModelCreating(
         ModelBuilder modelBuilder)
     {
