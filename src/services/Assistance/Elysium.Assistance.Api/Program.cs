@@ -5,6 +5,7 @@ using FluentValidation;
 using Elysium.Assistance.Application.AssistanceRequests.Abstractions;
 using Elysium.Assistance.Application.AssistanceRequests.Services;
 using Elysium.Assistance.Infrastructure.AssistanceRequests;
+using Elysium.Assistance.Api.Endpoints;
 
 var builder = WebApplication.CreateBuilder(args);
 var assistanceConnectionString =
@@ -24,8 +25,10 @@ builder.Services.AddScoped<
 builder.Services.AddScoped<
     IAssistanceRequestService,
     AssistanceRequestService>();
+builder.Services.AddProblemDetails();
 
 var app = builder.Build();
+app.UseExceptionHandler();
 
 // Publish the OpenAPI document only in Development.
 if (app.Environment.IsDevelopment())
@@ -36,5 +39,6 @@ if (app.Environment.IsDevelopment())
 app.UseHttpsRedirection();
 
 app.MapHealthChecks("/health");
+app.MapAssistanceRequestEndpoints();
 
 app.Run();
