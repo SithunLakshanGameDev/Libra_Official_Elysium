@@ -2,7 +2,9 @@ using Elysium.Assistance.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Elysium.Assistance.Application.AssistanceRequests.Validation;
 using FluentValidation;
-
+using Elysium.Assistance.Application.AssistanceRequests.Abstractions;
+using Elysium.Assistance.Application.AssistanceRequests.Services;
+using Elysium.Assistance.Infrastructure.AssistanceRequests;
 
 var builder = WebApplication.CreateBuilder(args);
 var assistanceConnectionString =
@@ -12,12 +14,16 @@ var assistanceConnectionString =
 
 builder.Services.AddDbContext<AssistanceDbContext>(options =>
     options.UseSqlServer(assistanceConnectionString));
-
 builder.Services.AddOpenApi();
 builder.Services.AddHealthChecks();
-
 builder.Services.AddValidatorsFromAssemblyContaining<
     SubmitAssistanceRequestRequestValidator>(); // Register FluentValidation validators
+builder.Services.AddScoped<
+    IAssistanceRequestRepository,
+    AssistanceRequestRepository>();
+builder.Services.AddScoped<
+    IAssistanceRequestService,
+    AssistanceRequestService>();
 
 var app = builder.Build();
 

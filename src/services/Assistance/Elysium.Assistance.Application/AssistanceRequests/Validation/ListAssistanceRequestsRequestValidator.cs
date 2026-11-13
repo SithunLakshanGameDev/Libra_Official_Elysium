@@ -1,4 +1,5 @@
 ﻿using Elysium.Assistance.Contracts.AssistanceRequests;
+using Elysium.Assistance.Domain.AssistanceRequests;
 using FluentValidation;
 
 namespace Elysium.Assistance.Application.AssistanceRequests.Validation;
@@ -26,5 +27,15 @@ public sealed class ListAssistanceRequestsRequestValidator
                 !string.IsNullOrWhiteSpace(request.RequestType))
             .WithMessage(
                 "Request type must not exceed 100 characters.");
+
+        RuleFor(request => request.Status)
+            .Must(status =>
+                string.IsNullOrWhiteSpace(status)
+                || Enum.TryParse<AssistanceRequestStatus>(
+                    status,
+                    ignoreCase: true,
+                    out _))
+            .WithMessage(
+                "Status must be a valid assistance request status.");
     }
 }
