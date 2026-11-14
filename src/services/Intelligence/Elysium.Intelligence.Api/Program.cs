@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using Elysium.Intelligence.Api;
 using Elysium.Intelligence.Api.Recommendations;
 using Elysium.Intelligence.Infrastructure;
 
@@ -45,6 +46,7 @@ app.MapGet("/health", () => Results.Ok(new { status = "Healthy", service = "Elys
     .WithTags("Health");
 
 app.MapRecommendationEndpoints();
+app.MapIntelligenceEndpoints();
 
 app.Run();
 

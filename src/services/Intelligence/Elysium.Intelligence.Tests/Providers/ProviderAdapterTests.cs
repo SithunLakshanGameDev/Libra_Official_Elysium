@@ -114,5 +114,25 @@ public sealed class ProviderAdapterTests
 
             return Task.FromResult<Recommendation?>(null);
         }
+
+        public Task SaveReviewAsync(
+            Recommendation recommendation,
+            Elysium.Intelligence.Domain.Reviews.HumanReview review,
+            AuditRecord audit,
+            CancellationToken cancellationToken)
+        {
+            return Task.CompletedTask;
+        }
+
+        public Task<IReadOnlyList<AuditRecord>> ListAuditsAsync(
+            string subjectType,
+            Guid? subjectId,
+            int skip,
+            int take,
+            CancellationToken cancellationToken)
+        {
+            IReadOnlyList<AuditRecord> records = Audit is null ? [] : [Audit];
+            return Task.FromResult(records);
+        }
     }
 }

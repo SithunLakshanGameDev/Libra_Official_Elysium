@@ -18,9 +18,15 @@ internal sealed class NotificationAttemptConfiguration : IEntityTypeConfiguratio
         builder.Property(x => x.ProviderName).HasMaxLength(64).IsRequired();
         builder.Property(x => x.SubjectType).HasMaxLength(64).IsRequired();
         builder.Property(x => x.PayloadSummary).HasMaxLength(2000);
+        builder.Property(x => x.IdempotencyKey).HasMaxLength(128);
+        builder.Property(x => x.TemplateKey).HasMaxLength(64);
+        builder.Property(x => x.FailureReason).HasMaxLength(500);
 
         builder.HasIndex(x => new { x.SubjectType, x.SubjectId });
         builder.HasIndex(x => x.Status);
+        builder.HasIndex(x => x.IdempotencyKey)
+            .IsUnique()
+            .HasFilter("[IdempotencyKey] IS NOT NULL");
 
         builder.Property(x => x.RowVersion).IsRowVersion();
     }

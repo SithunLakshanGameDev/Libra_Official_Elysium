@@ -45,6 +45,7 @@ public static class RecommendationEndpoints
                     request.PeopleAffected,
                     request.CoverageRatio),
                 request.ActorId,
+                http.Items["CorrelationId"] as string,
                 cancellationToken);
 
             var response = RecommendationResponse.From(advisory.Recommendation);

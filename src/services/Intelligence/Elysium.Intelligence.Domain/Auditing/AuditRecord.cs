@@ -11,7 +11,8 @@ public sealed class AuditRecord
         string action,
         string subjectType,
         Guid subjectId,
-        string payloadSummary)
+        string payloadSummary,
+        string? correlationId = null)
     {
         if (actorId == Guid.Empty)
         {
@@ -44,6 +45,7 @@ public sealed class AuditRecord
         SubjectType = subjectType.Trim();
         SubjectId = subjectId;
         PayloadSummary = payloadSummary.Trim();
+        CorrelationId = string.IsNullOrWhiteSpace(correlationId) ? null : correlationId.Trim();
         OccurredAtUtc = DateTime.UtcNow;
     }
 
@@ -58,6 +60,8 @@ public sealed class AuditRecord
     public Guid SubjectId { get; private set; }
 
     public string PayloadSummary { get; private set; } = string.Empty;
+
+    public string? CorrelationId { get; private set; }
 
     public DateTime OccurredAtUtc { get; private set; }
 

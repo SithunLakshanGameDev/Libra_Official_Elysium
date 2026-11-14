@@ -27,9 +27,25 @@ public static class DependencyInjection
         services.AddSingleton<IAiRecommendationProvider, FallbackAiRecommendationProvider>();
         services.AddSingleton<INotificationProvider, LocalNotificationProvider>();
         services.AddSingleton<IMappingProvider, OpenStreetMapMappingProvider>();
+        services.AddSingleton<IEmailSender, SandboxEmailSender>();
+        services.AddSingleton(new EmailDeliveryOptions
+        {
+            MaxAttempts = ReadInt(configuration, "Notifications:MaxAttempts", 3),
+            TimeoutMilliseconds = ReadInt(configuration, "Notifications:TimeoutMilliseconds", 2000)
+        });
+        services.AddSingleton(sp => new FallbackMappingService(
+            sp.GetRequiredService<IMappingProvider>(),
+            TimeSpan.FromMilliseconds(ReadInt(configuration, "Mapping:TimeoutMilliseconds", 2000))));
         services.AddScoped<IRecommendationRepository, RecommendationRepository>();
+        services.AddScoped<IEmailDeliveryStore, EmailDeliveryStore>();
         services.AddScoped<AdvisoryRecommendationService>();
+        services.AddScoped<EmailDeliveryService>();
 
         return services;
+    }
+
+    private static int ReadInt(IConfiguration configuration, string key, int fallback)
+    {
+        return int.TryParse(configuration[key], out var parsed) ? parsed : fallback;
     }
 }

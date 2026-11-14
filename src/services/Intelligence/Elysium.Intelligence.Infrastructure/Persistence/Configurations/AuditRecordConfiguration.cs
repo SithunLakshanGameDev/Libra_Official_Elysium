@@ -15,6 +15,7 @@ internal sealed class AuditRecordConfiguration : IEntityTypeConfiguration<AuditR
         builder.Property(x => x.Action).HasMaxLength(128).IsRequired();
         builder.Property(x => x.SubjectType).HasMaxLength(64).IsRequired();
         builder.Property(x => x.PayloadSummary).HasMaxLength(2000).IsRequired();
+        builder.Property(x => x.CorrelationId).HasMaxLength(64);
 
         builder.HasIndex(x => new { x.SubjectType, x.SubjectId });
         builder.HasIndex(x => x.OccurredAtUtc);

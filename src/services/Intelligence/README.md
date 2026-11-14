@@ -107,6 +107,48 @@ Confidence is separate from the score and stays inside 0–1:
 
 The explanation names each supplied factor, its value and weight, any omitted factor, the priority, the score and the confidence. Provider metadata is `rule-based` version `2`. Values outside the ranges above are rejected. Omitting a priority factor still returns a recommendation.
 
+## Human review and audit
+
+`POST /api/v1/recommendations/{id}/reviews` records a human decision. Send header `X-Actor-Role` as `Reviewer` or `Coordinator`. A rejection needs an override reason. The response keeps both the original status and the final status. A second review of the same recommendation is rejected.
+
+`GET /api/v1/audit-records?subjectType=AssistanceRequest&subjectId={id}` returns the append-only history. Send header `X-Actor-Role` as `Auditor` or `Coordinator`. Anyone else receives 403. Audit rows and human reviews cannot be edited or deleted by the application. The payload records the action, reviewer, and decision. It does not record passwords or email addresses.
+
+These role headers stand in until the Identity service issues tokens.
+
+## Email notifications
+
+`POST /api/v1/notifications/email` sends one sandbox email and stores the attempt. Send header `X-Actor-Id` with the caller's GUID.
+
+The same `idempotencyKey` is a promise that this exact email is only sent once. A repeat of the same key, recipient, template, and subject returns the original attempt and does not send again. Using that key for a different recipient returns 409.
+
+The sandbox does not call a real inbox and has no secret.
+
+| Recipient prefix | What happens |
+|---|---|
+| any normal address | Sent on the first try |
+| `flaky@` | One temporary failure, then a successful retry |
+| `transient@` | Three temporary failures, then a visible terminal failure |
+| `permanent@` | Rejected once and marked as a terminal failure |
+
+Templates are `recommendation-recorded` and `review-decided`. Only `priority`, `decision`, and `subjectType` are filled in.
+
+## Mapping
+
+`POST /api/v1/locations/lookup` accepts `latitude` and `longitude`. The response is provider-neutral: `source` is `provider` or `stored`, plus the coordinates. It never returns an API key.
+
+Coordinates outside the WGS84 range are rejected even if stored coordinates were sent. If the provider throws or times out, valid `storedLatitude` and `storedLongitude` are returned with `source` set to `stored`. If there is no usable stored point, the response is 503.
+
+Successful lookups are cached for five minutes. OpenStreetMap data is © OpenStreetMap contributors and is licensed under the Open Database License. This service does not call the public Nominatim API by default, so demos do not depend on that network. The local adapter still validates and normalizes coordinates.
+
+## Traceability
+
+| Issue | What was added | Proof |
+|---|---|---|
+| INT-003 | Review endpoint, authorised audit query, append-only history | `IntelligenceWorkflowTests` review and audit tests |
+| INT-004 | Sandbox email, retry, idempotency key | `IntelligenceWorkflowTests.Email_SendsOnce_RetriesATransientFailure_AndStopsAPermanentFailure` |
+| INT-005 | Mapping lookup, validation, timeout, cache, stored fallback | `IntelligenceWorkflowTests` mapping tests |
+| INT-006 | The tests and these notes | `dotnet test src/services/Intelligence/Elysium.Intelligence.Tests` |
+
 ## Tests
 
 ```bash
@@ -115,8 +157,8 @@ dotnet test src/services/Intelligence/Elysium.Intelligence.Tests
 
 ## Known limitations
 
-- The local notification adapter records an in-process attempt. Email and SMS gateways are not called.
-- The mapping adapter normalizes WGS84 coordinates for a later OpenStreetMap integration. It does not call the network.
-- Retry of the external AI adapter is immediate and limited to two attempts. Timeout and backoff policies stay behind that adapter until a shared resilience package is approved.
-- Account authentication is owned by the Identity service. This foundation records whether a human review was authorised; it does not issue JWTs.
+- Email is a sandbox. It does not open an SMTP connection, and SMS is not sent.
+- The mapping adapter does not call the public OpenStreetMap network unless that integration is turned on later. Fallback uses stored coordinates.
+- Retry of the external AI adapter is immediate and limited to two attempts.
+- Account authentication is owned by the Identity service. Review and audit checks use the `X-Actor-Role` header until JWTs exist.
 - RabbitMQ subscription for `NotificationRequested` is not wired in this foundation.
