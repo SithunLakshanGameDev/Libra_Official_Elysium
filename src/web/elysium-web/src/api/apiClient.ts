@@ -1,0 +1,169 @@
+import axios, {
+  AxiosError,
+  type AxiosInstance,
+  type AxiosRequestConfig,
+} from 'axios';
+
+import { environment } from '../app/config/environment';
+import { ApiError } from './apiError';
+import type {
+  ApiRequestOptions,
+  ProblemDetails,
+} from './apiTypes';
+
+function isProblemDetails(value: unknown): value is ProblemDetails {
+  if (typeof value !== 'object' || value === null) {
+    return false;
+  }
+
+  const candidate = value as Partial<ProblemDetails>;
+
+  return (
+    typeof candidate.title === 'string' &&
+    typeof candidate.status === 'number'
+  );
+}
+
+function createFallbackProblem(
+  status: number,
+  detail: string,
+): ProblemDetails {
+  return {
+    title:
+      status === 0
+        ? 'Unable to reach the service'
+        : 'The request could not be completed',
+    status,
+    detail,
+  };
+}
+
+function convertAxiosError(error: AxiosError): ApiError {
+  const status = error.response?.status ?? 0;
+  const responseData = error.response?.data;
+
+  const problem = isProblemDetails(responseData)
+    ? responseData
+    : createFallbackProblem(
+        status,
+        error.message || 'An unexpected network error occurred.',
+      );
+
+  const correlationHeader =
+    error.response?.headers['x-correlation-id'];
+
+  const correlationId =
+    typeof correlationHeader === 'string'
+      ? correlationHeader
+      : undefined;
+
+  return new ApiError({
+    status,
+    problem,
+    correlationId,
+    isNetworkError: !error.response,
+  });
+}
+
+class ApiClient {
+  private readonly client: AxiosInstance;
+
+  public constructor() {
+    this.client = axios.create({
+      baseURL: environment.gatewayBaseUrl,
+      timeout: environment.apiTimeoutMs,
+      withCredentials: true,
+      headers: {
+        Accept: 'application/json',
+      },
+    });
+
+    this.client.interceptors.response.use(
+      (response) => response,
+      (error: unknown) => {
+        if (axios.isAxiosError(error)) {
+          return Promise.reject(convertAxiosError(error));
+        }
+
+        return Promise.reject(error);
+      },
+    );
+  }
+
+  public async get<TResponse>(
+    path: string,
+    options: ApiRequestOptions = {},
+  ): Promise<TResponse> {
+    const response = await this.client.get<TResponse>(path, {
+      signal: options.signal,
+      headers: options.headers,
+    });
+
+    return response.data;
+  }
+
+  public async post<TRequest, TResponse>(
+    path: string,
+    body: TRequest,
+    options: ApiRequestOptions = {},
+  ): Promise<TResponse> {
+    const response = await this.client.post<TResponse>(
+      path,
+      body,
+      this.createConfig(options),
+    );
+
+    return response.data;
+  }
+
+  public async put<TRequest, TResponse>(
+    path: string,
+    body: TRequest,
+    options: ApiRequestOptions = {},
+  ): Promise<TResponse> {
+    const response = await this.client.put<TResponse>(
+      path,
+      body,
+      this.createConfig(options),
+    );
+
+    return response.data;
+  }
+
+  public async patch<TRequest, TResponse>(
+    path: string,
+    body: TRequest,
+    options: ApiRequestOptions = {},
+  ): Promise<TResponse> {
+    const response = await this.client.patch<TResponse>(
+      path,
+      body,
+      this.createConfig(options),
+    );
+
+    return response.data;
+  }
+
+  public async delete<TResponse>(
+    path: string,
+    options: ApiRequestOptions = {},
+  ): Promise<TResponse> {
+    const response = await this.client.delete<TResponse>(
+      path,
+      this.createConfig(options),
+    );
+
+    return response.data;
+  }
+
+  private createConfig(
+    options: ApiRequestOptions,
+  ): AxiosRequestConfig {
+    return {
+      signal: options.signal,
+      headers: options.headers,
+    };
+  }
+}
+
+export const apiClient = new ApiClient();
