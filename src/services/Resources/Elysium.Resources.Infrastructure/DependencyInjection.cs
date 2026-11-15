@@ -1,5 +1,7 @@
 using Elysium.Resources.Application.Abstractions;
+using Elysium.Resources.Infrastructure.Messaging;
 using Elysium.Resources.Infrastructure.Persistence;
+using MassTransit;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -30,6 +32,18 @@ public static class DependencyInjection
         });
 
         services.AddScoped<IResourcesDbContext>(sp => sp.GetRequiredService<ResourcesDbContext>());
+
+        services.AddMassTransit(config =>
+        {
+            config.AddConsumer<ResourceAllocationRequestedConsumer>();
+
+            config.UsingInMemory((context, cfg) =>
+            {
+                cfg.ConfigureEndpoints(context);
+
+                cfg.UseMessageRetry(r => r.Immediate(3));
+            });
+        });
 
         return services;
     }
