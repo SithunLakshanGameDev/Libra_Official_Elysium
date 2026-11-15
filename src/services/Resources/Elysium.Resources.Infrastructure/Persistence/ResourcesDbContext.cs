@@ -1,15 +1,17 @@
+using Elysium.Resources.Application.Abstractions;
 using Elysium.Resources.Domain.Allocations;
 using Elysium.Resources.Domain.Dispatches;
 using Elysium.Resources.Domain.InventoryLocations;
 using Elysium.Resources.Domain.Reservations;
 using Elysium.Resources.Domain.ResourceItems;
 using Elysium.Resources.Domain.Shortages;
+using Elysium.Resources.Domain.StockBalances;
 using Elysium.Resources.Domain.StockTransactions;
 using Microsoft.EntityFrameworkCore;
 
 namespace Elysium.Resources.Infrastructure.Persistence;
 
-public sealed class ResourcesDbContext : DbContext
+public sealed class ResourcesDbContext : DbContext, IResourcesDbContext
 {
     public ResourcesDbContext(DbContextOptions<ResourcesDbContext> options)
         : base(options)
@@ -19,6 +21,8 @@ public sealed class ResourcesDbContext : DbContext
     public DbSet<ResourceItem> ResourceItems => Set<ResourceItem>();
 
     public DbSet<InventoryLocation> InventoryLocations => Set<InventoryLocation>();
+
+    public DbSet<StockBalance> StockBalances => Set<StockBalance>();
 
     public DbSet<StockTransaction> StockTransactions => Set<StockTransaction>();
 

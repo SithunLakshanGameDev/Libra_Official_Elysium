@@ -20,6 +20,9 @@ internal sealed class InventoryLocationConfiguration : IEntityTypeConfiguration<
         builder.Property(x => x.Latitude).HasPrecision(9, 6);
         builder.Property(x => x.Longitude).HasPrecision(9, 6);
 
-        builder.Property(x => x.RowVersion).IsRowVersion();
+        builder.Property(x => x.RowVersion)
+            .IsConcurrencyToken()
+            .HasMaxLength(8)
+            .IsRequired();
     }
 }

@@ -33,3 +33,7 @@ dotnet ef database update \
 ```bash
 dotnet test src/services/Resources/Elysium.Resources.Tests
 ```
+
+## API (RES-002)
+
+Authenticated routes under `/api/v1/` for resource items, inventory locations, stock transactions, and inventory balances. JWT roles: `LogisticsManager` or `SystemAdministrator` for write operations.
