@@ -20,6 +20,9 @@ internal sealed class ShortageConfiguration : IEntityTypeConfiguration<Shortage>
         builder.HasIndex(x => x.AssistanceRequestId);
         builder.HasIndex(x => x.ResourceItemId);
 
-        builder.Property(x => x.RowVersion).IsRowVersion();
+        builder.Property(x => x.RowVersion)
+            .IsConcurrencyToken()
+            .HasMaxLength(8)
+            .IsRequired();
     }
 }

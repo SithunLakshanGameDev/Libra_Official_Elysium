@@ -18,6 +18,9 @@ internal sealed class AllocationConfiguration : IEntityTypeConfiguration<Allocat
         builder.HasIndex(x => x.ReservationId);
         builder.HasIndex(x => x.AssistanceRequestId);
 
-        builder.Property(x => x.RowVersion).IsRowVersion();
+        builder.Property(x => x.RowVersion)
+            .IsConcurrencyToken()
+            .HasMaxLength(8)
+            .IsRequired();
     }
 }

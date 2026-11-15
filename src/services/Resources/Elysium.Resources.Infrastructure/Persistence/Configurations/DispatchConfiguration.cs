@@ -18,6 +18,9 @@ internal sealed class DispatchConfiguration : IEntityTypeConfiguration<Dispatch>
 
         builder.HasIndex(x => x.AllocationId);
 
-        builder.Property(x => x.RowVersion).IsRowVersion();
+        builder.Property(x => x.RowVersion)
+            .IsConcurrencyToken()
+            .HasMaxLength(8)
+            .IsRequired();
     }
 }

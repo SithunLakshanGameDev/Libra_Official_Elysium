@@ -48,6 +48,7 @@ public sealed class Reservation
         ExpiresAtUtc = expiresAtUtc.HasValue ? EnsureUtc(expiresAtUtc.Value) : null;
         CreatedAtUtc = DateTime.UtcNow;
         UpdatedAtUtc = CreatedAtUtc;
+        RowVersion = new byte[8];
     }
 
     public Guid Id { get; private set; }
@@ -69,6 +70,47 @@ public sealed class Reservation
     public DateTime UpdatedAtUtc { get; private set; }
 
     public byte[] RowVersion { get; private set; } = [];
+
+    public void Confirm()
+    {
+        if (Status != ReservationStatus.Pending)
+        {
+            throw new InvalidOperationException("Only pending reservations can be confirmed.");
+        }
+
+        Status = ReservationStatus.Confirmed;
+        UpdatedAtUtc = DateTime.UtcNow;
+    }
+
+    public void Release()
+    {
+        if (Status is ReservationStatus.Released
+            or ReservationStatus.Cancelled
+            or ReservationStatus.FullyAllocated)
+        {
+            throw new InvalidOperationException("Reservation cannot be released in its current state.");
+        }
+
+        Status = ReservationStatus.Released;
+        UpdatedAtUtc = DateTime.UtcNow;
+    }
+
+    public void MarkPartiallyAllocated()
+    {
+        if (Status is not (ReservationStatus.Confirmed or ReservationStatus.PartiallyAllocated))
+        {
+            throw new InvalidOperationException("Reservation is not eligible for allocation.");
+        }
+
+        Status = ReservationStatus.PartiallyAllocated;
+        UpdatedAtUtc = DateTime.UtcNow;
+    }
+
+    public void MarkFullyAllocated()
+    {
+        Status = ReservationStatus.FullyAllocated;
+        UpdatedAtUtc = DateTime.UtcNow;
+    }
 
     private static DateTime EnsureUtc(DateTime value)
     {

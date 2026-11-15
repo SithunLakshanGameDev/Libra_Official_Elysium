@@ -1,3 +1,4 @@
+using Elysium.Resources.Application.Abstractions;
 using Elysium.Resources.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -16,7 +17,19 @@ public static class DependencyInjection
                 "Connection string 'Resources' is not configured.");
 
         services.AddDbContext<ResourcesDbContext>(options =>
-            options.UseSqlServer(connectionString));
+        {
+            if (connectionString.Contains("Data Source=", StringComparison.OrdinalIgnoreCase)
+                || connectionString.Contains("DataSource=", StringComparison.OrdinalIgnoreCase))
+            {
+                options.UseSqlite(connectionString);
+            }
+            else
+            {
+                options.UseSqlServer(connectionString);
+            }
+        });
+
+        services.AddScoped<IResourcesDbContext>(sp => sp.GetRequiredService<ResourcesDbContext>());
 
         return services;
     }

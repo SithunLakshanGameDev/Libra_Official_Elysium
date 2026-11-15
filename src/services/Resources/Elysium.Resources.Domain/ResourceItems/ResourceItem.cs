@@ -35,6 +35,7 @@ public sealed class ResourceItem
         IsActive = true;
         CreatedAtUtc = DateTime.UtcNow;
         UpdatedAtUtc = CreatedAtUtc;
+        RowVersion = new byte[8];
     }
 
     public Guid Id { get; private set; }

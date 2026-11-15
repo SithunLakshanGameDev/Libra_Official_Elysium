@@ -63,6 +63,7 @@ public sealed class Shortage
         Status = ShortageStatus.Open;
         DetectedAtUtc = DateTime.UtcNow;
         UpdatedAtUtc = DetectedAtUtc;
+        RowVersion = new byte[8];
     }
 
     public Guid Id { get; private set; }
