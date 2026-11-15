@@ -36,4 +36,4 @@ dotnet test src/services/Resources/Elysium.Resources.Tests
 
 ## API (RES-002)
 
-Authenticated routes under `/api/v1/` for resource items, inventory locations, stock transactions, and inventory balances. JWT roles: `LogisticsManager` or `SystemAdministrator` for write operations.
+Authenticated routes under `/api/v1/` for resource items, inventory locations, stock transactions, inventory balances, reservations, allocations, and dispatches. JWT roles: `LogisticsManager` or `SystemAdministrator` for write operations.
