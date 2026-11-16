@@ -10,6 +10,8 @@ and organization membership.
 - Initial migration creating the Identity tables
 - Swagger UI in Development
 - Health endpoint and an automated health-endpoint test
+- Development startup seeds eight roles without duplicating existing roles
+- Optional fictional demo accounts, with passwords supplied through User Secrets
 
 Registration, login, JWTs, refresh tokens and organization management
 are not implemented yet.
@@ -83,6 +85,74 @@ dotnet run --project Elysium.Identity.Api --launch-profile https
 - Health: https://localhost:7007/health
 
 Use Ctrl+C to stop the API.
+
+## Development roles and demo accounts
+
+In Development mode, startup creates any missing roles:
+
+- Citizen
+- EmergencyCoordinator
+- CaseManager
+- LogisticsManager
+- ShelterAdministrator
+- VolunteerCoordinator
+- PartnerOfficer
+- SystemAdministrator
+
+Demo-account creation is disabled by default. To enable it locally,
+configure DemoAccounts:Enabled and DemoAccounts:Password in User Secrets.
+
+Run this in PowerShell to enter the password privately:
+
+```powershell
+$demoSecurePassword = Read-Host "Choose a demo password" -AsSecureString
+$demoCredential = [System.Management.Automation.PSCredential]::new(
+    "demo",
+    $demoSecurePassword
+)
+
+try {
+    @{
+        'DemoAccounts:Enabled' = 'true'
+        'DemoAccounts:Password' = $demoCredential.GetNetworkCredential().Password
+    } | ConvertTo-Json -Compress |
+        dotnet user-secrets set --project Elysium.Identity.Api
+}
+finally {
+    Remove-Variable demoSecurePassword, demoCredential
+}
+```
+
+Choose a demo-only password with at least 12 characters, including
+uppercase and lowercase letters, a number and a symbol.
+Never commit or include the password in screenshots.
+
+Apply database migrations before starting the API. On Development
+startup, the seeder creates one fictional account per role, using
+the lowercase role name followed by @example.test. For example:
+
+- citizen@example.test
+- systemadministrator@example.test
+
+New demo accounts receive the configured password, which ASP.NET Core
+Identity hashes before storage.
+
+Repeated startup does not duplicate existing accounts or role assignments.
+It does not reset existing passwords. Changing DemoAccounts:Password
+only affects accounts created afterward.
+
+To disable demo-account seeding:
+
+```powershell
+dotnet user-secrets set "DemoAccounts:Enabled" "false" --project Elysium.Identity.Api
+```
+
+Restart the API after changing settings. Disabling seeding does not
+delete existing accounts. Neither seeder runs in Testing or Production
+under the current startup configuration.
+
+These accounts are for local demonstrations. Login endpoints are
+not implemented yet.
 
 ## Run tests
 
