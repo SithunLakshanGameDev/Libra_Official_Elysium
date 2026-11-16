@@ -1,4 +1,6 @@
 using Elysium.Identity.Infrastructure;
+using Elysium.Identity.Infrastructure.Identity;
+
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -10,6 +12,18 @@ builder.Services.AddOpenApi();
 builder.Services.AddHealthChecks();
 builder.Services.AddInfrastructure(builder.Configuration);
 var app = builder.Build();
+
+// Create any missing roles in the development database.
+if (app.Environment.IsDevelopment())
+{
+    await using var scope = app.Services.CreateAsyncScope();
+
+    var seeder = scope.ServiceProvider
+        .GetRequiredService<IdentitySeeder>();
+
+    await seeder.SeedRolesAsync();
+}
+
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
@@ -31,7 +45,6 @@ app.UseAuthorization();
 app.MapControllers();
 app.MapHealthChecks("/health");
 app.Run();
-
 public partial class Program
 {
 }

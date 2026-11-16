@@ -28,6 +28,8 @@ public static class DependencyInjection
         .AddRoles<IdentityRole>()
         .AddEntityFrameworkStores<IdentityDbContext>();
 
+        services.AddScoped<IdentitySeeder>();
+
         return services;
     }
 }
