@@ -22,6 +22,7 @@ if (app.Environment.IsDevelopment())
         .GetRequiredService<IdentitySeeder>();
 
     await seeder.SeedRolesAsync();
+    await seeder.SeedDemoAccountsAsync();
 }
 
 

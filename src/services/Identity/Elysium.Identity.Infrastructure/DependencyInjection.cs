@@ -27,6 +27,8 @@ public static class DependencyInjection
         })
         .AddRoles<IdentityRole>()
         .AddEntityFrameworkStores<IdentityDbContext>();
+        services.Configure<DemoAccountOptions>(
+        configuration.GetSection(DemoAccountOptions.SectionName));
 
         services.AddScoped<IdentitySeeder>();
 
