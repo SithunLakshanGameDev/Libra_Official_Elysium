@@ -5,6 +5,7 @@ using Elysium.Assistance.Application.AssistanceRequests.Services;
 using Elysium.Assistance.Contracts.AssistanceRequests;
 using FluentValidation;
 using Microsoft.AspNetCore.Mvc;
+using Elysium.Assistance.Api.Authorization;
 
 namespace Elysium.Assistance.Api.Endpoints;
 
@@ -20,32 +21,25 @@ public static class AssistanceRequestEndpoints
 
         group.MapPost("/", SubmitAsync)
             .WithName("SubmitAssistanceRequest")
-            .Produces<AssistanceRequestCreatedResponse>(
-                StatusCodes.Status201Created)
-            .ProducesValidationProblem(
-                StatusCodes.Status400BadRequest)
-            .ProducesProblem(
-                StatusCodes.Status401Unauthorized)
-            .ProducesProblem(
-                StatusCodes.Status404NotFound);
+            .RequireAuthorization(AssistancePolicies.Submit)
+            .Produces<AssistanceRequestCreatedResponse>(StatusCodes.Status201Created)
+            .ProducesValidationProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status404NotFound);
 
         group.MapGet("/{id:guid}", GetByIdAsync)
             .WithName("GetAssistanceRequestById")
-            .Produces<AssistanceRequestDetailsResponse>(
-                StatusCodes.Status200OK)
-            .ProducesProblem(
-                StatusCodes.Status401Unauthorized)
-            .ProducesProblem(
-                StatusCodes.Status403Forbidden)
-            .ProducesProblem(
-                StatusCodes.Status404NotFound);
+            .RequireAuthorization(AssistancePolicies.Read)
+            .Produces<AssistanceRequestDetailsResponse>(StatusCodes.Status200OK)
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status404NotFound);
 
         group.MapGet("/", ListAsync)
             .WithName("ListAssistanceRequests")
-            .ProducesValidationProblem(
-                StatusCodes.Status400BadRequest)
-            .ProducesProblem(
-                StatusCodes.Status401Unauthorized);
+            .RequireAuthorization(AssistancePolicies.Read)
+            .ProducesValidationProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status401Unauthorized);
 
         return endpoints;
     }
@@ -156,12 +150,12 @@ public static class AssistanceRequestEndpoints
 
         // Keep owner-only access until the Identity lead
         // confirms the read-all policy or permission claim.
-        const bool canReadAll = false;
+        var accessContext =
+            CurrentUserIdentity.CreateAccessContext(httpContext.User);
 
         var result = await service.GetByIdAsync(
             id,
-            currentUserId,
-            canReadAll,
+            accessContext,
             cancellationToken);
 
         return result.Failure switch
@@ -195,12 +189,12 @@ public static class AssistanceRequestEndpoints
     }
 
     private static async Task<IResult> ListAsync(
-        [AsParameters]
-        ListAssistanceRequestsRequest request,
-        HttpContext httpContext,
-        IValidator<ListAssistanceRequestsRequest> validator,
-        IAssistanceRequestService service,
-        CancellationToken cancellationToken)
+    [AsParameters]
+    ListAssistanceRequestsRequest request,
+    HttpContext httpContext,
+    IValidator<ListAssistanceRequestsRequest> validator,
+    IAssistanceRequestService service,
+    CancellationToken cancellationToken)
     {
         var validationResult =
             await validator.ValidateAsync(
@@ -222,25 +216,24 @@ public static class AssistanceRequestEndpoints
 
         if (!CurrentUserIdentity.TryGetUserId(
                 httpContext.User,
-                out var currentUserId))
+                out _))
         {
             return Results.Problem(
                 statusCode:
                     StatusCodes.Status401Unauthorized,
                 title: "Authentication is required.",
                 detail:
-                    "A valid user identifier is required.",
+                    "A valid subject claim is required.",
                 instance: httpContext.Request.Path);
         }
 
-        // Keep owner-only result filtering until the
-        // read-all permission is confirmed.
-        const bool canReadAll = false;
+        var accessContext =
+            CurrentUserIdentity.CreateAccessContext(
+                httpContext.User);
 
         var response = await service.ListAsync(
             request,
-            currentUserId,
-            canReadAll,
+            accessContext,
             cancellationToken);
 
         return Results.Ok(response);

@@ -6,6 +6,9 @@ using Elysium.Assistance.Application.AssistanceRequests.Abstractions;
 using Elysium.Assistance.Application.AssistanceRequests.Services;
 using Elysium.Assistance.Infrastructure.AssistanceRequests;
 using Elysium.Assistance.Api.Endpoints;
+using Elysium.Assistance.Api.Authorization;
+using Elysium.Assistance.Api.Authentication;
+using Microsoft.AspNetCore.Authentication;
 
 var builder = WebApplication.CreateBuilder(args);
 var assistanceConnectionString =
@@ -26,6 +29,55 @@ builder.Services.AddScoped<
     IAssistanceRequestService,
     AssistanceRequestService>();
 builder.Services.AddProblemDetails();
+if (builder.Environment.IsDevelopment())
+{
+    builder.Services
+        .AddAuthentication(
+            DevelopmentAuthenticationHandler.SchemeName)
+        .AddScheme<AuthenticationSchemeOptions,
+            DevelopmentAuthenticationHandler>(
+            DevelopmentAuthenticationHandler.SchemeName,
+            _ =>
+            {
+            });
+}
+else
+{
+    throw new InvalidOperationException(
+        "Production JWT authentication " +
+        "has not been configured.");
+}
+builder.Services.AddAuthorization(options =>
+{
+    options.AddPolicy(
+        AssistancePolicies.Submit,
+        policy =>
+        {
+            policy.RequireAuthenticatedUser();
+
+            policy.RequireClaim(
+                AssistanceClaimTypes.Permission,
+                AssistancePermissions.Submit);
+        });
+
+    options.AddPolicy(
+        AssistancePolicies.Read,
+        policy =>
+        {
+            policy.RequireAuthenticatedUser();
+
+            policy.RequireAssertion(context =>
+                context.User.HasClaim(
+                    AssistanceClaimTypes.Permission,
+                    AssistancePermissions.ReadOwn)
+                || context.User.HasClaim(
+                    AssistanceClaimTypes.Permission,
+                    AssistancePermissions.ReadScoped)
+                || context.User.HasClaim(
+                    AssistanceClaimTypes.Permission,
+                    AssistancePermissions.ReadAll));
+        });
+});
 
 var app = builder.Build();
 app.UseExceptionHandler();
@@ -37,6 +89,9 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+
+app.UseAuthentication();
+app.UseAuthorization();
 
 app.MapHealthChecks("/health");
 app.MapAssistanceRequestEndpoints();
