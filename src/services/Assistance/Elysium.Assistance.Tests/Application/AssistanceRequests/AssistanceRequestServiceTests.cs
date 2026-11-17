@@ -2,6 +2,7 @@
 using Elysium.Assistance.Application.AssistanceRequests.Services;
 using Elysium.Assistance.Contracts.AssistanceRequests;
 using Elysium.Assistance.Domain.AssistanceRequests;
+using Elysium.Assistance.Application.AssistanceRequests.Models;
 
 namespace Elysium.Assistance.Tests.Application.AssistanceRequests;
 
@@ -156,8 +157,7 @@ public sealed class AssistanceRequestServiceTests
         // Act
         var result = await service.GetByIdAsync(
             request.Id,
-            ownerUserId,
-            canReadAll: false,
+            OwnerOnlyAccess(ownerUserId),
             CancellationToken.None);
 
         // Assert
@@ -195,8 +195,7 @@ public sealed class AssistanceRequestServiceTests
         // Act
         var result = await service.GetByIdAsync(
             request.Id,
-            currentUserId,
-            canReadAll: false,
+            OwnerOnlyAccess(currentUserId),
             CancellationToken.None);
 
         // Assert
@@ -225,8 +224,7 @@ public sealed class AssistanceRequestServiceTests
         // Act
         var result = await service.GetByIdAsync(
             request.Id,
-            currentUserId,
-            canReadAll: true,
+            ReadAllAccess(currentUserId),
             CancellationToken.None);
 
         // Assert
@@ -270,8 +268,7 @@ public sealed class AssistanceRequestServiceTests
         // Act
         var result = await service.ListAsync(
             query,
-            currentUserId,
-            canReadAll: false,
+            OwnerOnlyAccess(currentUserId),
             CancellationToken.None);
 
         // Assert
@@ -309,8 +306,7 @@ public sealed class AssistanceRequestServiceTests
         // Act
         var result = await service.ListAsync(
             query,
-            currentUserId,
-            canReadAll: true,
+            ReadAllAccess(currentUserId),
             CancellationToken.None);
 
         // Assert
@@ -353,8 +349,7 @@ public sealed class AssistanceRequestServiceTests
         // Act
         var result = await service.ListAsync(
             query,
-            currentUserId,
-            canReadAll: false,
+            OwnerOnlyAccess(currentUserId),
             CancellationToken.None);
 
         // Assert
@@ -405,5 +400,52 @@ public sealed class AssistanceRequestServiceTests
             "evidence/requests/medical-report.pdf",
             uploaderUserId,
             "Medical report supplied by requester.");
+    }
+
+    private static AssistanceRequestAccessContext
+    OwnerOnlyAccess(Guid userId)
+    {
+        return new AssistanceRequestAccessContext(
+            userId,
+            CanReadAll: false,
+            new HashSet<Guid>(),
+            new HashSet<Guid>());
+    }
+
+    private static AssistanceRequestAccessContext
+        ReadAllAccess(Guid userId)
+    {
+        return new AssistanceRequestAccessContext(
+            userId,
+            CanReadAll: true,
+            new HashSet<Guid>(),
+            new HashSet<Guid>());
+    }
+
+    private static AssistanceRequestAccessContext
+        CrisisScopedAccess(
+            Guid userId,
+            Guid crisisId)
+    {
+        return new AssistanceRequestAccessContext(
+            userId,
+            CanReadAll: false,
+            new HashSet<Guid> { crisisId },
+            new HashSet<Guid>());
+    }
+
+    private static AssistanceRequestAccessContext
+        OperationalAreaScopedAccess(
+            Guid userId,
+            Guid operationalAreaId)
+    {
+        return new AssistanceRequestAccessContext(
+            userId,
+            CanReadAll: false,
+            new HashSet<Guid>(),
+            new HashSet<Guid>
+            {
+            operationalAreaId
+            });
     }
 }

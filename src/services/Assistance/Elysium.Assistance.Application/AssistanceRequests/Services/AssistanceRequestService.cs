@@ -111,11 +111,7 @@ public sealed class AssistanceRequestService
         return SubmissionResult.Success(response);
     }
 
-    public async Task<RequestDetailsResult> GetByIdAsync(
-        Guid requestId,
-        Guid currentUserId,
-        bool canReadAll,
-        CancellationToken cancellationToken)
+    public async Task<RequestDetailsResult> GetByIdAsync(Guid requestId, AssistanceRequestAccessContext accessContext, CancellationToken cancellationToken)
     {
         if (requestId == Guid.Empty)
         {
@@ -123,11 +119,13 @@ public sealed class AssistanceRequestService
                 RequestDetailsFailure.NotFound);
         }
 
-        if (currentUserId == Guid.Empty)
+        ArgumentNullException.ThrowIfNull(accessContext);
+
+        if (accessContext.UserId == Guid.Empty)
         {
             throw new ArgumentException(
                 "Current user ID is required.",
-                nameof(currentUserId));
+                nameof(accessContext));
         }
 
         var request = await _repository.GetByIdAsync(
@@ -140,10 +138,10 @@ public sealed class AssistanceRequestService
                 RequestDetailsFailure.NotFound);
         }
 
-        var ownsRequest =
-            request.RequesterUserId == currentUserId;
-
-        if (!ownsRequest && !canReadAll)
+        if (!accessContext.CanReadRequest(
+                request.RequesterUserId,
+                request.CrisisId,
+                request.OperationalAreaId))
         {
             return RequestDetailsResult.Failed(
                 RequestDetailsFailure.Forbidden);
@@ -175,20 +173,19 @@ public sealed class AssistanceRequestService
     }
 
     public async Task<
-        PagedResponse<AssistanceRequestSummaryResponse>>
-        ListAsync(
-            ListAssistanceRequestsRequest request,
-            Guid currentUserId,
-            bool canReadAll,
-            CancellationToken cancellationToken)
+    PagedResponse<AssistanceRequestSummaryResponse>>
+    ListAsync(
+        ListAssistanceRequestsRequest request,
+        AssistanceRequestAccessContext accessContext,
+        CancellationToken cancellationToken)
     {
-        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(accessContext);
 
-        if (currentUserId == Guid.Empty)
+        if (accessContext.UserId == Guid.Empty)
         {
             throw new ArgumentException(
                 "Current user ID is required.",
-                nameof(currentUserId));
+                nameof(accessContext));
         }
 
         AssistanceRequestStatus? status = null;
@@ -213,8 +210,7 @@ public sealed class AssistanceRequestService
         }
 
         var result = await _repository.ListAsync(
-            currentUserId,
-            canReadAll,
+            accessContext,
             request.PageNumber,
             request.PageSize,
             status,

@@ -1,4 +1,5 @@
-﻿using Elysium.Assistance.Domain.AssistanceRequests;
+﻿using Elysium.Assistance.Application.AssistanceRequests.Models;
+using Elysium.Assistance.Domain.AssistanceRequests;
 
 namespace Elysium.Assistance.Application.AssistanceRequests.Abstractions;
 
@@ -28,8 +29,7 @@ public interface IAssistanceRequestRepository
 
     Task<(IReadOnlyCollection<AssistanceRequest> Items, int TotalCount)>
         ListAsync(
-            Guid currentUserId,
-            bool canReadAll,
+            AssistanceRequestAccessContext accessContext,
             int pageNumber,
             int pageSize,
             AssistanceRequestStatus? status,

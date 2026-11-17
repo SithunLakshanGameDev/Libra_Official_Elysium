@@ -1,5 +1,6 @@
 ﻿using Elysium.Assistance.Application.AssistanceRequests.Abstractions;
 using Elysium.Assistance.Domain.AssistanceRequests;
+using Elysium.Assistance.Application.AssistanceRequests.Models;
 
 namespace Elysium.Assistance.Tests.Application.AssistanceRequests;
 
@@ -69,24 +70,27 @@ internal sealed class FakeAssistanceRequestRepository
     }
 
     public Task<(
-        IReadOnlyCollection<AssistanceRequest> Items,
-        int TotalCount)> ListAsync(
-            Guid currentUserId,
-            bool canReadAll,
-            int pageNumber,
-            int pageSize,
-            AssistanceRequestStatus? status,
-            Guid? crisisId,
-            string? requestType,
-            CancellationToken cancellationToken)
+    IReadOnlyCollection<AssistanceRequest> Items,
+    int TotalCount)> ListAsync(
+        AssistanceRequestAccessContext accessContext,
+        int pageNumber,
+        int pageSize,
+        AssistanceRequestStatus? status,
+        Guid? crisisId,
+        string? requestType,
+        CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(accessContext);
+
         var query = Requests.AsEnumerable();
 
-        if (!canReadAll)
+        if (!accessContext.CanReadAll)
         {
             query = query.Where(request =>
-                request.RequesterUserId ==
-                currentUserId);
+                accessContext.CanReadRequest(
+                    request.RequesterUserId,
+                    request.CrisisId,
+                    request.OperationalAreaId));
         }
 
         if (status.HasValue)
@@ -98,15 +102,19 @@ internal sealed class FakeAssistanceRequestRepository
         if (crisisId.HasValue)
         {
             query = query.Where(request =>
-                request.CrisisId ==
-                crisisId.Value);
+                request.CrisisId == crisisId.Value);
         }
 
         if (!string.IsNullOrWhiteSpace(requestType))
         {
+            var normalizedRequestType =
+                requestType.Trim();
+
             query = query.Where(request =>
-                request.RequestType ==
-                requestType.Trim());
+                string.Equals(
+                    request.RequestType,
+                    normalizedRequestType,
+                    StringComparison.OrdinalIgnoreCase));
         }
 
         var totalCount = query.Count();

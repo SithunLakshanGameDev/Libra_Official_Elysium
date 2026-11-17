@@ -12,15 +12,13 @@ public interface IAssistanceRequestService
         CancellationToken cancellationToken);
 
     Task<RequestDetailsResult> GetByIdAsync(
-        Guid requestId,
-        Guid currentUserId,
-        bool canReadAll,
-        CancellationToken cancellationToken);
+    Guid requestId,
+    AssistanceRequestAccessContext accessContext,
+    CancellationToken cancellationToken);
 
     Task<PagedResponse<AssistanceRequestSummaryResponse>>
         ListAsync(
             ListAssistanceRequestsRequest request,
-            Guid currentUserId,
-            bool canReadAll,
+            AssistanceRequestAccessContext accessContext,
             CancellationToken cancellationToken);
 }

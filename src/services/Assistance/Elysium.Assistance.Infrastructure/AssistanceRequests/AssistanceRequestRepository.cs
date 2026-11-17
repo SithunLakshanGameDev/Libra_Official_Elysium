@@ -2,6 +2,7 @@
 using Elysium.Assistance.Domain.AssistanceRequests;
 using Elysium.Assistance.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
+using Elysium.Assistance.Application.AssistanceRequests.Models;
 
 namespace Elysium.Assistance.Infrastructure.AssistanceRequests;
 
@@ -81,26 +82,49 @@ public sealed class AssistanceRequestRepository
     }
 
     public async Task<(
-        IReadOnlyCollection<AssistanceRequest> Items,
-        int TotalCount)> ListAsync(
-            Guid currentUserId,
-            bool canReadAll,
-            int pageNumber,
-            int pageSize,
-            AssistanceRequestStatus? status,
-            Guid? crisisId,
-            string? requestType,
-            CancellationToken cancellationToken)
+    IReadOnlyCollection<AssistanceRequest> Items,
+    int TotalCount)> ListAsync(
+        AssistanceRequestAccessContext accessContext,
+        int pageNumber,
+        int pageSize,
+        AssistanceRequestStatus? status,
+        Guid? crisisId,
+        string? requestType,
+        CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(accessContext);
+
+        if (accessContext.UserId == Guid.Empty)
+        {
+            throw new ArgumentException(
+                "Current user ID is required.",
+                nameof(accessContext));
+        }
+
         var query = _dbContext.AssistanceRequests
             .AsNoTracking()
             .AsQueryable();
 
-        if (!canReadAll)
+        if (!accessContext.CanReadAll)
         {
+            var userId = accessContext.UserId;
+
+            var permittedCrisisIds =
+                accessContext.PermittedCrisisIds.ToArray();
+
+            var permittedOperationalAreaIds =
+                accessContext
+                    .PermittedOperationalAreaIds
+                    .ToArray();
+
             query = query.Where(request =>
-                request.RequesterUserId ==
-                currentUserId);
+                request.RequesterUserId == userId
+                || permittedCrisisIds.Contains(
+                    request.CrisisId)
+                || (
+                    request.OperationalAreaId.HasValue
+                    && permittedOperationalAreaIds.Contains(
+                        request.OperationalAreaId.Value)));
         }
 
         if (status.HasValue)
