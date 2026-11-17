@@ -32,7 +32,6 @@ public static class AssistanceRequestEndpoints
             .RequireAuthorization(AssistancePolicies.Read)
             .Produces<AssistanceRequestDetailsResponse>(StatusCodes.Status200OK)
             .ProducesProblem(StatusCodes.Status401Unauthorized)
-            .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status404NotFound);
 
         group.MapGet("/", ListAsync)
@@ -160,21 +159,17 @@ public static class AssistanceRequestEndpoints
 
         return result.Failure switch
         {
-            RequestDetailsFailure.NotFound =>
+            RequestDetailsFailure.NotFound
+                or RequestDetailsFailure.Forbidden =>
                 Results.Problem(
                     statusCode:
                         StatusCodes.Status404NotFound,
                     title:
                         "Assistance request was not found.",
-                    instance: httpContext.Request.Path),
-
-            RequestDetailsFailure.Forbidden =>
-                Results.Problem(
-                    statusCode:
-                        StatusCodes.Status403Forbidden,
-                    title:
-                        "Access to the request is forbidden.",
-                    instance: httpContext.Request.Path),
+                    detail:
+                        "The requested assistance request could not be found.",
+                    instance:
+                        httpContext.Request.Path),
 
             _ when result.Response is not null =>
                 Results.Ok(result.Response),
@@ -184,7 +179,8 @@ public static class AssistanceRequestEndpoints
                     StatusCodes.Status500InternalServerError,
                 title:
                     "Assistance request retrieval failed.",
-                instance: httpContext.Request.Path)
+                instance:
+                    httpContext.Request.Path)
         };
     }
 

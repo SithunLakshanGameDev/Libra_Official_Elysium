@@ -2,7 +2,8 @@
 using Elysium.Assistance.Application.AssistanceRequests.Services;
 using Elysium.Assistance.Contracts.AssistanceRequests;
 using Elysium.Assistance.Domain.AssistanceRequests;
-using Elysium.Assistance.Application.AssistanceRequests.Models;
+using Microsoft.Extensions.Logging.Abstractions;
+
 
 namespace Elysium.Assistance.Tests.Application.AssistanceRequests;
 
@@ -13,7 +14,7 @@ public sealed class AssistanceRequestServiceTests
     {
         // Arrange
         var repository = new FakeAssistanceRequestRepository();
-        var service = new AssistanceRequestService(repository);
+        var service = CreateService(repository);
         var requesterUserId = Guid.NewGuid();
 
         var request = CreateSubmissionRequest(
@@ -85,7 +86,7 @@ public sealed class AssistanceRequestServiceTests
             CrisisExists = false
         };
 
-        var service = new AssistanceRequestService(repository);
+        var service = CreateService(repository);
 
         // Act
         var result = await service.SubmitAsync(
@@ -113,7 +114,7 @@ public sealed class AssistanceRequestServiceTests
             AreaBelongsToCrisis = false
         };
 
-        var service = new AssistanceRequestService(repository);
+        var service = CreateService(repository);
 
         var request = CreateSubmissionRequest(
             operationalAreaId: Guid.NewGuid());
@@ -152,7 +153,7 @@ public sealed class AssistanceRequestServiceTests
                 request.Id,
                 ownerUserId));
 
-        var service = new AssistanceRequestService(repository);
+        var service = CreateService(repository);
 
         // Act
         var result = await service.GetByIdAsync(
@@ -190,7 +191,7 @@ public sealed class AssistanceRequestServiceTests
 
         repository.Requests.Add(request);
 
-        var service = new AssistanceRequestService(repository);
+        var service = CreateService(repository);
 
         // Act
         var result = await service.GetByIdAsync(
@@ -219,7 +220,7 @@ public sealed class AssistanceRequestServiceTests
 
         repository.Requests.Add(request);
 
-        var service = new AssistanceRequestService(repository);
+        var service = CreateService(repository);
 
         // Act
         var result = await service.GetByIdAsync(
@@ -262,7 +263,7 @@ public sealed class AssistanceRequestServiceTests
                 requesterUserId: otherUserId,
                 referenceNumber: "AST-OTHER-001"));
 
-        var service = new AssistanceRequestService(repository);
+        var service = CreateService(repository);
         var query = new ListAssistanceRequestsRequest();
 
         // Act
@@ -300,7 +301,7 @@ public sealed class AssistanceRequestServiceTests
                 requesterUserId: otherUserId,
                 referenceNumber: "AST-OTHER-001"));
 
-        var service = new AssistanceRequestService(repository);
+        var service = CreateService(repository);
         var query = new ListAssistanceRequestsRequest();
 
         // Act
@@ -340,7 +341,7 @@ public sealed class AssistanceRequestServiceTests
                         $"AST-PAGE-{index:D3}"));
         }
 
-        var service = new AssistanceRequestService(repository);
+        var service = CreateService(repository);
 
         var query = new ListAssistanceRequestsRequest(
             PageNumber: 1,
@@ -447,5 +448,12 @@ public sealed class AssistanceRequestServiceTests
             {
             operationalAreaId
             });
+    }
+    private static AssistanceRequestService CreateService(
+    FakeAssistanceRequestRepository repository)
+    {
+        return new AssistanceRequestService(
+            repository,
+            NullLogger<AssistanceRequestService>.Instance);
     }
 }

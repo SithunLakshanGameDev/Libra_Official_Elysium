@@ -1,8 +1,10 @@
 ﻿using Elysium.Assistance.Application.AssistanceRequests.Abstractions;
 using Elysium.Assistance.Application.AssistanceRequests.Models;
+using Elysium.Assistance.Application.AssistanceRequests.Services;
 using Elysium.Assistance.Contracts.AssistanceRequests;
 using Elysium.Assistance.Contracts.Common;
 using Elysium.Assistance.Domain.AssistanceRequests;
+using Microsoft.Extensions.Logging;
 
 namespace Elysium.Assistance.Application.AssistanceRequests.Services;
 
@@ -10,11 +12,12 @@ public sealed class AssistanceRequestService
     : IAssistanceRequestService
 {
     private readonly IAssistanceRequestRepository _repository;
+    private readonly ILogger<AssistanceRequestService> _logger;
 
-    public AssistanceRequestService(
-        IAssistanceRequestRepository repository)
+    public AssistanceRequestService(IAssistanceRequestRepository repository,ILogger<AssistanceRequestService> logger)
     {
         _repository = repository;
+        _logger = logger;
     }
 
     public async Task<SubmissionResult> SubmitAsync(
@@ -102,6 +105,10 @@ public sealed class AssistanceRequestService
 
         await _repository.SaveChangesAsync(
             cancellationToken);
+        _logger.LogInformation(
+            "Assistance request {RequestId} submitted with {EvidenceCount} evidence metadata records",
+            assistanceRequest.Id,
+            request.Evidence?.Count ?? 0);
 
         var response =
             new AssistanceRequestCreatedResponse(
