@@ -4,6 +4,8 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Elysium.Identity.Application.Users;
+using Elysium.Identity.Infrastructure.Users;
 
 namespace Elysium.Identity.Infrastructure;
 
@@ -31,6 +33,7 @@ public static class DependencyInjection
         configuration.GetSection(DemoAccountOptions.SectionName));
 
         services.AddScoped<IdentitySeeder>();
+        services.AddScoped<IAccountStatusService, AccountStatusService>();
 
         return services;
     }
