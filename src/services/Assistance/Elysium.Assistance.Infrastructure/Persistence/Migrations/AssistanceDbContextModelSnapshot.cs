@@ -30,6 +30,16 @@ namespace Elysium.Assistance.Infrastructure.Persistence.Migrations
                     b.Property<Guid?>("AssignedCoordinatorUserId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<DateTime?>("ClosedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("ClosedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ClosureReason")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
                     b.Property<Guid>("CrisisId")
                         .HasColumnType("uniqueidentifier");
 
@@ -77,6 +87,10 @@ namespace Elysium.Assistance.Infrastructure.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("AssignedCoordinatorUserId");
+
+                    b.HasIndex("ClosedAtUtc");
+
+                    b.HasIndex("ClosedByUserId");
 
                     b.HasIndex("CrisisId");
 
