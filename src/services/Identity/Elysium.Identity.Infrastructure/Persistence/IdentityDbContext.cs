@@ -1,6 +1,7 @@
 using Elysium.Identity.Infrastructure.Identity;
-using Microsoft.EntityFrameworkCore;
+using Elysium.Identity.Infrastructure.Persistence.Outbox;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 
 namespace Elysium.Identity.Infrastructure.Persistence;
 
@@ -11,7 +12,10 @@ public class IdentityDbContext
         : base(options)
     {
     }
-        protected override void OnModelCreating(ModelBuilder builder)
+
+    public DbSet<OutboxMessage> OutboxMessages => Set<OutboxMessage>();
+
+    protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
 
@@ -38,6 +42,30 @@ public class IdentityDbContext
         {
             token.Property(x => x.LoginProvider).HasMaxLength(128);
             token.Property(x => x.Name).HasMaxLength(128);
+        });
+
+        builder.Entity<OutboxMessage>(message =>
+        {
+            message.ToTable("OutboxMessages");
+
+            message.HasKey(x => x.MessageId);
+
+            message.Property(x => x.EventType)
+                .HasMaxLength(200)
+                .IsRequired();
+
+            message.Property(x => x.Producer)
+                .HasMaxLength(100)
+                .IsRequired();
+
+            message.Property(x => x.Payload)
+                .IsRequired();
+
+            message.HasIndex(x => new
+            {
+                x.PublishedAtUtc,
+                x.OccurredAtUtc
+            });
         });
     }
 }
