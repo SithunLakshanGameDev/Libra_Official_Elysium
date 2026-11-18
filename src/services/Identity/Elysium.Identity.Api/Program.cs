@@ -1,6 +1,7 @@
 using Elysium.Identity.Infrastructure;
 using Elysium.Identity.Infrastructure.Identity;
-
+using Elysium.Identity.Api.Authorization;
+using Elysium.Identity.Application.Authorization;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -11,6 +12,10 @@ builder.Services.AddControllers();
 builder.Services.AddOpenApi();
 builder.Services.AddHealthChecks();
 builder.Services.AddInfrastructure(builder.Configuration);
+
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<ICurrentUser, CurrentUser>();
+
 var app = builder.Build();
 
 // Create any missing roles in the development database.
