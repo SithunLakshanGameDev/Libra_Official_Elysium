@@ -2,6 +2,7 @@ using Elysium.Identity.Infrastructure;
 using Elysium.Identity.Infrastructure.Identity;
 using Elysium.Identity.Api.Authorization;
 using Elysium.Identity.Application.Authorization;
+using Elysium.Identity.Api.Middleware;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -17,6 +18,8 @@ builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICurrentUser, CurrentUser>();
 
 var app = builder.Build();
+
+app.UseMiddleware<CorrelationIdMiddleware>();
 
 // Create any missing roles in the development database.
 if (app.Environment.IsDevelopment())
