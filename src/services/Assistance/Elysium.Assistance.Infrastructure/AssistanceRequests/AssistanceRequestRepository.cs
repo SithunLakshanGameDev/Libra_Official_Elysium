@@ -1,8 +1,9 @@
 ﻿using Elysium.Assistance.Application.AssistanceRequests.Abstractions;
+using Elysium.Assistance.Application.AssistanceRequests.Models;
+using Elysium.Assistance.Application.Common;
 using Elysium.Assistance.Domain.AssistanceRequests;
 using Elysium.Assistance.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
-using Elysium.Assistance.Application.AssistanceRequests.Models;
 
 namespace Elysium.Assistance.Infrastructure.AssistanceRequests;
 
@@ -162,6 +163,28 @@ public sealed class AssistanceRequestRepository
         return (items, totalCount);
     }
 
+    public Task<AssistanceRequest?> GetForUpdateAsync(
+    Guid requestId,
+    CancellationToken cancellationToken)
+    {
+        return _dbContext.AssistanceRequests
+            .SingleOrDefaultAsync(
+                request => request.Id == requestId,
+                cancellationToken);
+    }
+
+    public void SetOriginalRowVersion(
+        AssistanceRequest request,
+        byte[] rowVersion)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(rowVersion);
+
+        _dbContext.Entry(request)
+            .Property(item => item.RowVersion)
+            .OriginalValue = rowVersion;
+    }
+
     public void AddRequest(AssistanceRequest request)
     {
         _dbContext.AssistanceRequests.Add(request);
@@ -179,10 +202,19 @@ public sealed class AssistanceRequestRepository
         _dbContext.EvidenceMetadata.Add(evidence);
     }
 
-    public Task<int> SaveChangesAsync(
-        CancellationToken cancellationToken)
+    public async Task<int> SaveChangesAsync(
+    CancellationToken cancellationToken)
     {
-        return _dbContext.SaveChangesAsync(
-            cancellationToken);
+        try
+        {
+            return await _dbContext.SaveChangesAsync(
+                cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException exception)
+        {
+            throw new ConcurrencyConflictException(
+                "The assistance request was changed by another operation.",
+                exception);
+        }
     }
 }

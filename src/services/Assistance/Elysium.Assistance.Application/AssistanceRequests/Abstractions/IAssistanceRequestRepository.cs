@@ -1,5 +1,6 @@
 ﻿using Elysium.Assistance.Application.AssistanceRequests.Models;
 using Elysium.Assistance.Domain.AssistanceRequests;
+using Elysium.Assistance.Application.Common;
 
 namespace Elysium.Assistance.Application.AssistanceRequests.Abstractions;
 
@@ -36,6 +37,13 @@ public interface IAssistanceRequestRepository
             Guid? crisisId,
             string? requestType,
             CancellationToken cancellationToken);
+    Task<AssistanceRequest?> GetForUpdateAsync(
+    Guid requestId,
+    CancellationToken cancellationToken);
+
+    void SetOriginalRowVersion(
+        AssistanceRequest request,
+        byte[] rowVersion);
 
     void AddRequest(AssistanceRequest request);
 

@@ -9,6 +9,7 @@ using Elysium.Assistance.Api.Endpoints;
 using Elysium.Assistance.Api.Authorization;
 using Elysium.Assistance.Api.Authentication;
 using Microsoft.AspNetCore.Authentication;
+using Elysium.Assistance.Application.AssistanceRequests.Lifecycle;
 
 var builder = WebApplication.CreateBuilder(args);
 var assistanceConnectionString =
@@ -20,6 +21,9 @@ builder.Services.AddDbContext<AssistanceDbContext>(options =>
     options.UseSqlServer(assistanceConnectionString));
 builder.Services.AddOpenApi();
 builder.Services.AddHealthChecks();
+builder.Services.AddScoped<
+    IAssistanceRequestLifecycleService,
+    AssistanceRequestLifecycleService>();
 builder.Services.AddValidatorsFromAssemblyContaining<
     SubmitAssistanceRequestRequestValidator>(); // Register FluentValidation validators
 builder.Services.AddScoped<

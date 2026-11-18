@@ -1,6 +1,7 @@
 ﻿using Elysium.Assistance.Application.AssistanceRequests.Abstractions;
-using Elysium.Assistance.Domain.AssistanceRequests;
 using Elysium.Assistance.Application.AssistanceRequests.Models;
+using Elysium.Assistance.Application.Common;
+using Elysium.Assistance.Domain.AssistanceRequests;
 
 namespace Elysium.Assistance.Tests.Application.AssistanceRequests;
 
@@ -12,6 +13,10 @@ internal sealed class FakeAssistanceRequestRepository
     public bool AreaBelongsToCrisis { get; set; } = true;
 
     public List<AssistanceRequest> Requests { get; } = [];
+
+    public byte[]? OriginalRowVersion { get; private set; }
+
+    public bool ThrowConcurrencyConflict { get; set; }
 
     public List<AssistanceRequestStatusHistory>
         History
@@ -147,8 +152,30 @@ internal sealed class FakeAssistanceRequestRepository
     }
 
     public Task<int> SaveChangesAsync(
-        CancellationToken cancellationToken)
+    CancellationToken cancellationToken)
     {
+        if (ThrowConcurrencyConflict)
+        {
+            throw new ConcurrencyConflictException(
+                "Simulated concurrency conflict.");
+        }
+
         return Task.FromResult(1);
+    }
+
+    public Task<AssistanceRequest?> GetForUpdateAsync(
+    Guid requestId,
+    CancellationToken cancellationToken)
+    {
+        return Task.FromResult(
+            Requests.SingleOrDefault(request =>
+                request.Id == requestId));
+    }
+
+    public void SetOriginalRowVersion(
+        AssistanceRequest request,
+        byte[] rowVersion)
+    {
+        OriginalRowVersion = rowVersion.ToArray();
     }
 }
