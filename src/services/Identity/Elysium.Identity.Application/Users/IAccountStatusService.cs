@@ -6,5 +6,6 @@ public interface IAccountStatusService
         string userId,
         bool isActive,
         string reason,
+        Guid correlationId,
         CancellationToken cancellationToken = default);
 }
