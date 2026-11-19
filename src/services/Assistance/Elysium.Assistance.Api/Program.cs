@@ -81,6 +81,39 @@ builder.Services.AddAuthorization(options =>
                     AssistanceClaimTypes.Permission,
                     AssistancePermissions.ReadAll));
         });
+
+    options.AddPolicy(
+    AssistancePolicies.Assign,
+    policy =>
+    {
+        policy.RequireAuthenticatedUser();
+
+        policy.RequireClaim(
+            AssistanceClaimTypes.Permission,
+            AssistancePermissions.Assign);
+    });
+
+    options.AddPolicy(
+        AssistancePolicies.ChangeStatus,
+        policy =>
+        {
+            policy.RequireAuthenticatedUser();
+
+            policy.RequireClaim(
+                AssistanceClaimTypes.Permission,
+                AssistancePermissions.ChangeStatus);
+        });
+
+    options.AddPolicy(
+        AssistancePolicies.Close,
+        policy =>
+        {
+            policy.RequireAuthenticatedUser();
+
+            policy.RequireClaim(
+                AssistanceClaimTypes.Permission,
+                AssistancePermissions.Close);
+        });
 });
 
 var app = builder.Build();
@@ -99,5 +132,6 @@ app.UseAuthorization();
 
 app.MapHealthChecks("/health");
 app.MapAssistanceRequestEndpoints();
+app.MapAssistanceRequestLifecycleEndpoints();
 
 app.Run();
