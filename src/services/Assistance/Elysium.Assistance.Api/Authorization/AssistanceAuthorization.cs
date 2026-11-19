@@ -31,6 +31,12 @@ internal static class AssistancePermissions
 
     public const string Close =
         "assistance.requests.close";
+
+    public const string Escalate =
+    "assistance.requests.escalate";
+
+    public const string ResolveEscalation =
+        "assistance.requests.resolve-escalation";
 }
 
 internal static class AssistancePolicies
@@ -49,4 +55,10 @@ internal static class AssistancePolicies
 
     public const string Close =
         "AssistanceRequest.Close";
+
+    public const string Escalate =
+    "AssistanceRequest.Escalate";
+
+    public const string ResolveEscalation =
+        "AssistanceRequest.ResolveEscalation";
 }
