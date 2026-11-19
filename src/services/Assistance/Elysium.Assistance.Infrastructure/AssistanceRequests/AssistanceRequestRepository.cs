@@ -4,6 +4,8 @@ using Elysium.Assistance.Application.Common;
 using Elysium.Assistance.Domain.AssistanceRequests;
 using Elysium.Assistance.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
+using Elysium.Assistance.Domain.AssistanceRequests.Escalations;
+using Microsoft.Data.SqlClient;
 
 namespace Elysium.Assistance.Infrastructure.AssistanceRequests;
 
@@ -231,8 +233,91 @@ public sealed class AssistanceRequestRepository
         catch (DbUpdateConcurrencyException exception)
         {
             throw new ConcurrencyConflictException(
-                "The assistance request was changed by another operation.",
+                "The assistance request was changed " +
+                "by another operation.",
                 exception);
         }
+        catch (DbUpdateException exception)
+            when (IsOpenEscalationConflict(exception))
+        {
+            throw new OpenEscalationConflictException(
+                "The assistance request already has " +
+                "an unresolved escalation.",
+                exception);
+        }
+    }
+
+    private static bool IsOpenEscalationConflict(
+    DbUpdateException exception)
+    {
+        if (exception.InnerException
+            is not SqlException sqlException)
+        {
+            return false;
+        }
+
+        var isUniqueViolation =
+            sqlException.Number is 2601 or 2627;
+
+        return isUniqueViolation
+            && sqlException.Message.Contains(
+                "UX_AssistanceRequestEscalations_OpenRequest",
+                StringComparison.OrdinalIgnoreCase);
+    }
+
+    public Task<bool> HasOpenEscalationAsync(
+    Guid requestId,
+    CancellationToken cancellationToken)
+    {
+        return _dbContext.AssistanceRequestEscalations
+            .AsNoTracking()
+            .AnyAsync(
+                escalation =>
+                    escalation.AssistanceRequestId ==
+                        requestId
+                    && escalation.ResolvedAtUtc == null,
+                cancellationToken);
+    }
+
+    public Task<AssistanceRequestEscalation?>
+        GetEscalationForUpdateAsync(
+            Guid requestId,
+            Guid escalationId,
+            CancellationToken cancellationToken)
+    {
+        return _dbContext.AssistanceRequestEscalations
+            .SingleOrDefaultAsync(
+                escalation =>
+                    escalation.Id == escalationId
+                    && escalation.AssistanceRequestId ==
+                        requestId,
+                cancellationToken);
+    }
+
+    public async Task<IReadOnlyCollection<
+        AssistanceRequestEscalation>>
+        GetEscalationsAsync(
+            Guid requestId,
+            CancellationToken cancellationToken)
+    {
+        return await _dbContext
+            .AssistanceRequestEscalations
+            .AsNoTracking()
+            .Where(escalation =>
+                escalation.AssistanceRequestId ==
+                    requestId)
+            .OrderBy(escalation =>
+                escalation.EscalatedAtUtc)
+            .ThenBy(escalation => escalation.Id)
+            .ToArrayAsync(cancellationToken);
+    }
+
+    public void AddEscalation(
+        AssistanceRequestEscalation escalation)
+    {
+        ArgumentNullException.ThrowIfNull(escalation);
+
+        _dbContext.AssistanceRequestEscalations.Add(
+            escalation);
     }
 }

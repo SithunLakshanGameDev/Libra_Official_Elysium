@@ -2,6 +2,7 @@
 using Elysium.Assistance.Application.AssistanceRequests.Models;
 using Elysium.Assistance.Application.Common;
 using Elysium.Assistance.Domain.AssistanceRequests;
+using Elysium.Assistance.Domain.AssistanceRequests.Escalations;
 
 namespace Elysium.Assistance.Tests.Application.AssistanceRequests;
 
@@ -18,11 +19,68 @@ internal sealed class FakeAssistanceRequestRepository
 
     public bool ThrowConcurrencyConflict { get; set; }
 
+    public List<AssistanceRequestEscalation>
+    Escalations
+    { get; } = [];
+
+    public bool ThrowOpenEscalationConflict { get; set; }
+
     public List<AssistanceRequestStatusHistory>
         History
     { get; } = [];
 
     public List<EvidenceMetadata> Evidence { get; } = [];
+
+    public Task<bool> HasOpenEscalationAsync(
+    Guid requestId,
+    CancellationToken cancellationToken)
+    {
+        return Task.FromResult(
+            Escalations.Any(escalation =>
+                escalation.AssistanceRequestId ==
+                    requestId
+                && !escalation.IsResolved));
+    }
+
+    public Task<AssistanceRequestEscalation?>
+        GetEscalationForUpdateAsync(
+            Guid requestId,
+            Guid escalationId,
+            CancellationToken cancellationToken)
+    {
+        return Task.FromResult(
+            Escalations.SingleOrDefault(escalation =>
+                escalation.Id == escalationId
+                && escalation.AssistanceRequestId ==
+                    requestId));
+    }
+
+    public Task<IReadOnlyCollection<
+        AssistanceRequestEscalation>>
+        GetEscalationsAsync(
+            Guid requestId,
+            CancellationToken cancellationToken)
+    {
+        IReadOnlyCollection<
+            AssistanceRequestEscalation> items =
+            Escalations
+                .Where(escalation =>
+                    escalation.AssistanceRequestId ==
+                        requestId)
+                .OrderBy(escalation =>
+                    escalation.EscalatedAtUtc)
+                .ThenBy(escalation =>
+                    escalation.Id)
+                .ToArray();
+
+        return Task.FromResult(items);
+    }
+
+    public void AddEscalation(
+        AssistanceRequestEscalation escalation)
+    {
+        Escalations.Add(escalation);
+    }
 
     public Task<bool> CrisisExistsAsync(
         Guid crisisId,
@@ -158,6 +216,12 @@ internal sealed class FakeAssistanceRequestRepository
         {
             throw new ConcurrencyConflictException(
                 "Simulated concurrency conflict.");
+        }
+
+        if (ThrowOpenEscalationConflict)
+        {
+            throw new OpenEscalationConflictException(
+                "Simulated open escalation conflict.");
         }
 
         return Task.FromResult(1);
