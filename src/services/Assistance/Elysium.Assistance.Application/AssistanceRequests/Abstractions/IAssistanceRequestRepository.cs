@@ -1,7 +1,6 @@
 ﻿using Elysium.Assistance.Application.AssistanceRequests.Models;
 using Elysium.Assistance.Domain.AssistanceRequests;
 using Elysium.Assistance.Application.Common;
-using Elysium.Assistance.Domain.AssistanceRequests;
 
 namespace Elysium.Assistance.Application.AssistanceRequests.Abstractions;
 
