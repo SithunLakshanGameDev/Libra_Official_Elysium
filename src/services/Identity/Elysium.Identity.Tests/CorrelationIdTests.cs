@@ -16,6 +16,14 @@ public class CorrelationIdTests
             .WithWebHostBuilder(builder =>
             {
                 builder.UseEnvironment("Testing");
+                builder.UseSetting("Jwt:Issuer", "Elysium.Tests");
+                builder.UseSetting("Jwt:Audience", "Elysium.Tests");
+                builder.UseSetting(
+                    "Jwt:SigningKey",
+                    Convert.ToBase64String(
+                        System.Text.Encoding.UTF8.GetBytes(
+                            "TestOnlySigningKey-NotForProduction-123456789!")));
+                builder.UseSetting("Jwt:AccessTokenMinutes", "15");
                 builder.UseSetting(
                     "ConnectionStrings:IdentityDatabase",
                     "Server=127.0.0.1,1;Database=HealthTest;" +

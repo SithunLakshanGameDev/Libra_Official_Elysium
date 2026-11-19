@@ -3,8 +3,11 @@ using Elysium.Identity.Infrastructure.Identity;
 using Elysium.Identity.Api.Authorization;
 using Elysium.Identity.Application.Authorization;
 using Elysium.Identity.Api.Middleware;
+using Elysium.Identity.Api.Authentication;
 
 var builder = WebApplication.CreateBuilder(args);
+
+builder.Services.AddJwtAuthentication(builder.Configuration);
 
 // Add services to the container.
 
@@ -49,6 +52,7 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
