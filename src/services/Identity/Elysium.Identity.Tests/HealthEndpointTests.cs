@@ -15,6 +15,14 @@ public class HealthEndpointTests
             .WithWebHostBuilder(builder =>
             {
                 builder.UseEnvironment("Testing");
+                builder.UseSetting("Jwt:Issuer", "Elysium.Tests");
+                builder.UseSetting("Jwt:Audience", "Elysium.Tests");
+                builder.UseSetting(
+                    "Jwt:SigningKey",
+                    Convert.ToBase64String(
+                        System.Text.Encoding.UTF8.GetBytes(
+                            "TestOnlySigningKey-NotForProduction-123456789!")));
+                builder.UseSetting("Jwt:AccessTokenMinutes", "15");
 
                 // Placeholder only: this test never connects to SQL Server.
                 builder.UseSetting(
