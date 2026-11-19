@@ -2,6 +2,7 @@
 using Elysium.Assistance.Application.AssistanceRequests.Models;
 using Elysium.Assistance.Application.AssistanceRequests.Services;
 using Elysium.Assistance.Contracts.AssistanceRequests;
+using Elysium.Assistance.Contracts.AssistanceRequests.Lifecycle;
 using Elysium.Assistance.Contracts.Common;
 using Elysium.Assistance.Domain.AssistanceRequests;
 using Microsoft.Extensions.Logging;
@@ -276,6 +277,57 @@ public sealed class AssistanceRequestService
         throw new InvalidOperationException(
             "A unique assistance request reference number " +
             "could not be generated.");
+    }
+
+    public async Task<RequestHistoryResult> GetHistoryAsync(
+    Guid requestId,
+    AssistanceRequestAccessContext accessContext,
+    CancellationToken cancellationToken)
+    {
+        if (requestId == Guid.Empty)
+        {
+            return RequestHistoryResult.NotFound();
+        }
+
+        ArgumentNullException.ThrowIfNull(accessContext);
+
+        if (accessContext.UserId == Guid.Empty)
+        {
+            throw new ArgumentException(
+                "Current user ID is required.",
+                nameof(accessContext));
+        }
+
+        var request = await _repository.GetByIdAsync(
+            requestId,
+            cancellationToken);
+
+        if (request is null
+            || !accessContext.CanReadRequest(
+                request.RequesterUserId,
+                request.CrisisId,
+                request.OperationalAreaId))
+        {
+            return RequestHistoryResult.NotFound();
+        }
+
+        var history = await _repository.GetStatusHistoryAsync(
+            requestId,
+            cancellationToken);
+
+        var response = history
+            .Select(item =>
+                new AssistanceRequestStatusHistoryResponse(
+                    item.Id,
+                    item.AssistanceRequestId,
+                    item.FromStatus.ToString(),
+                    item.ToStatus.ToString(),
+                    item.Reason,
+                    item.ChangedByUserId,
+                    item.ChangedAtUtc))
+            .ToArray();
+
+        return RequestHistoryResult.Success(response);
     }
 
     private static EvidenceMetadataResponse MapEvidence(

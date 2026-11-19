@@ -21,4 +21,9 @@ public interface IAssistanceRequestService
             ListAssistanceRequestsRequest request,
             AssistanceRequestAccessContext accessContext,
             CancellationToken cancellationToken);
+
+    Task<RequestHistoryResult> GetHistoryAsync(
+    Guid requestId,
+    AssistanceRequestAccessContext accessContext,
+    CancellationToken cancellationToken);
 }

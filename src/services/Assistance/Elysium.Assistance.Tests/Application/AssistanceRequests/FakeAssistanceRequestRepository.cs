@@ -172,6 +172,27 @@ internal sealed class FakeAssistanceRequestRepository
                 request.Id == requestId));
     }
 
+    public Task<IReadOnlyCollection<
+    AssistanceRequestStatusHistory>>
+    GetStatusHistoryAsync(
+        Guid requestId,
+        CancellationToken cancellationToken)
+    {
+        IReadOnlyCollection<
+            AssistanceRequestStatusHistory> items =
+            History
+                .Where(history =>
+                    history.AssistanceRequestId ==
+                    requestId)
+                .OrderBy(history =>
+                    history.ChangedAtUtc)
+                .ThenBy(history =>
+                    history.Id)
+                .ToArray();
+
+        return Task.FromResult(items);
+    }
+
     public void SetOriginalRowVersion(
         AssistanceRequest request,
         byte[] rowVersion)

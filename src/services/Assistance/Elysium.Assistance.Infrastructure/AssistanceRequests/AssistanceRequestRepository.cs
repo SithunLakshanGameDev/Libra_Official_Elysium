@@ -163,6 +163,24 @@ public sealed class AssistanceRequestRepository
         return (items, totalCount);
     }
 
+    public async Task<IReadOnlyCollection<
+    AssistanceRequestStatusHistory>>
+    GetStatusHistoryAsync(
+        Guid requestId,
+        CancellationToken cancellationToken)
+    {
+        return await _dbContext
+            .AssistanceRequestStatusHistory
+            .AsNoTracking()
+            .Where(history =>
+                history.AssistanceRequestId == requestId)
+            .OrderBy(history =>
+                history.ChangedAtUtc)
+            .ThenBy(history =>
+                history.Id)
+            .ToArrayAsync(cancellationToken);
+    }
+
     public Task<AssistanceRequest?> GetForUpdateAsync(
     Guid requestId,
     CancellationToken cancellationToken)
