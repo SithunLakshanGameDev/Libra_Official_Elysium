@@ -34,6 +34,7 @@ public static class DependencyInjection
 
         services.AddScoped<IdentitySeeder>();
         services.AddScoped<IAccountStatusService, AccountStatusService>();
+        services.AddScoped<IUserRoleService, UserRoleService>();
 
         return services;
     }
