@@ -14,6 +14,7 @@ public class IdentityDbContext
     }
 
     public DbSet<OutboxMessage> OutboxMessages => Set<OutboxMessage>();
+    public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -66,6 +67,44 @@ public class IdentityDbContext
                 x.PublishedAtUtc,
                 x.OccurredAtUtc
             });
+        });
+
+                builder.Entity<RefreshToken>(token =>
+        {
+            token.ToTable("RefreshTokens");
+
+            token.HasKey(x => x.Id);
+
+            token.Property(x => x.UserId)
+                .HasMaxLength(128)
+                .IsRequired();
+
+            token.Property(x => x.TokenHash)
+                .HasMaxLength(64)
+                .IsRequired();
+
+            token.HasIndex(x => x.TokenHash)
+                .IsUnique();
+
+            token.Property(x => x.SecurityStamp)
+                .HasMaxLength(256)
+                .IsRequired();
+
+            token.Property(x => x.RowVersion)
+                .IsRowVersion();
+
+            token.HasIndex(x => x.FamilyId);
+
+            token.HasIndex(x => new
+            {
+                x.UserId,
+                x.ExpiresAtUtc
+            });
+
+            token.HasOne(x => x.User)
+                .WithMany()
+                .HasForeignKey(x => x.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
         });
     }
 }
