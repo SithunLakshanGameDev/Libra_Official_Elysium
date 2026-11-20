@@ -7,6 +7,7 @@ using System.IdentityModel.Tokens.Jwt;
 using System.Net.Http.Headers;
 using System.Security.Claims;
 using Microsoft.IdentityModel.Tokens;
+using System.Text.Json;
 
 
 namespace Elysium.Identity.Tests;
@@ -134,5 +135,35 @@ public class AccountStatusEndpointTests
             response.StatusCode);
 
         Assert.True(response.Headers.Contains("X-Correlation-ID"));
+
+        Assert.Equal(
+            "application/problem+json",
+            response.Content.Headers.ContentType?.MediaType);
+
+        using var body = JsonDocument.Parse(
+            await response.Content.ReadAsStringAsync());
+
+        var problem = body.RootElement;
+
+        Assert.Equal(
+            (int)response.StatusCode,
+            problem.GetProperty("status").GetInt32());
+
+        Assert.False(string.IsNullOrWhiteSpace(
+            problem.GetProperty("title").GetString()));
+
+        Assert.Equal(
+            request.RequestUri!.AbsolutePath,
+            problem.GetProperty("instance").GetString());
+
+        var headerCorrelationId = Assert.Single(
+            response.Headers.GetValues("X-Correlation-ID"));
+
+        Assert.True(Guid.TryParse(headerCorrelationId, out var parsedId));
+        Assert.NotEqual(Guid.Empty, parsedId);
+
+        Assert.Equal(
+            headerCorrelationId,
+            problem.GetProperty("correlationId").GetString());
     }
 }
