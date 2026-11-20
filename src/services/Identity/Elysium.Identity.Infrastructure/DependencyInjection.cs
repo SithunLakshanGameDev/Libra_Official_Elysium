@@ -6,6 +6,8 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Elysium.Identity.Application.Users;
 using Elysium.Identity.Infrastructure.Users;
+using Elysium.Identity.Application.Authentication;
+using Elysium.Identity.Infrastructure.Authentication;
 
 namespace Elysium.Identity.Infrastructure;
 
@@ -29,12 +31,14 @@ public static class DependencyInjection
         })
         .AddRoles<IdentityRole>()
         .AddEntityFrameworkStores<IdentityDbContext>();
+
         services.Configure<DemoAccountOptions>(
         configuration.GetSection(DemoAccountOptions.SectionName));
 
         services.AddScoped<IdentitySeeder>();
         services.AddScoped<IAccountStatusService, AccountStatusService>();
         services.AddScoped<IUserRoleService, UserRoleService>();
+        services.AddScoped<IAuthenticationService, IdentityAuthenticationService>();
 
         return services;
     }

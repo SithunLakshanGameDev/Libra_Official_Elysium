@@ -5,6 +5,7 @@ using Elysium.Identity.Application.Authorization;
 using Elysium.Identity.Api.Middleware;
 using Elysium.Identity.Api.Authentication;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Identity;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -79,7 +80,13 @@ builder.Services.AddControllers()
 builder.Services.AddOpenApi();
 builder.Services.AddHealthChecks();
 builder.Services.AddInfrastructure(builder.Configuration);
+builder.Services.AddDataProtection();
 
+new IdentityBuilder(
+    typeof(ApplicationUser),
+    typeof(IdentityRole),
+    builder.Services)
+    .AddDefaultTokenProviders();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICurrentUser, CurrentUser>();
 
