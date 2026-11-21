@@ -37,6 +37,15 @@ internal static class AssistancePermissions
 
     public const string ResolveEscalation =
         "assistance.requests.resolve-escalation";
+
+    public const string CaptureAiRecommendation =
+    "assistance.requests.ai-recommendation.capture";
+
+    public const string ReviewAiRecommendation =
+        "assistance.requests.ai-review";
+
+    public const string ReadAiReviews =
+        "assistance.requests.ai-review.read";
 }
 
 internal static class AssistancePolicies
@@ -61,4 +70,14 @@ internal static class AssistancePolicies
 
     public const string ResolveEscalation =
         "AssistanceRequest.ResolveEscalation";
+
+    public const string CaptureAiRecommendation =
+    "AssistanceRequest.CaptureAiRecommendation";
+
+    public const string ReviewAiRecommendation =
+        "AssistanceRequest.ReviewAiRecommendation";
+
+    public const string ReadAiReviews =
+        "AssistanceRequest.ReadAiReviews";
+
 }
