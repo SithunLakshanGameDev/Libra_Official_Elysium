@@ -4,6 +4,7 @@ using Elysium.Resources.Domain.InventoryLocations;
 using Elysium.Resources.Domain.Reservations;
 using Elysium.Resources.Domain.ResourceItems;
 using Elysium.Resources.Domain.Shortages;
+using Elysium.Resources.Domain.StockBalances;
 using Elysium.Resources.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata;
@@ -19,6 +20,7 @@ public sealed class RowVersionModelTests
     [InlineData(typeof(Allocation))]
     [InlineData(typeof(Dispatch))]
     [InlineData(typeof(Shortage))]
+    [InlineData(typeof(StockBalance))]
     public void RowVersion_IsConfiguredAsConcurrencyToken(Type entityType)
     {
         var model = CreateModel();

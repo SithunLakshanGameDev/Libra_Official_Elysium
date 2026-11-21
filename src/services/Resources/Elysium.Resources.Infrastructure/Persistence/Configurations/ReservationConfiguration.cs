@@ -18,6 +18,9 @@ internal sealed class ReservationConfiguration : IEntityTypeConfiguration<Reserv
         builder.HasIndex(x => x.AssistanceRequestId);
         builder.HasIndex(x => new { x.ResourceItemId, x.InventoryLocationId });
 
-        builder.Property(x => x.RowVersion).IsRowVersion();
+        builder.Property(x => x.RowVersion)
+            .IsConcurrencyToken()
+            .HasMaxLength(8)
+            .IsRequired();
     }
 }

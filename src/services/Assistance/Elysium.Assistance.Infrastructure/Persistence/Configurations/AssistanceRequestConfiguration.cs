@@ -50,6 +50,13 @@ public sealed class AssistanceRequestConfiguration
         builder.Property(
                 request => request.AssignedCoordinatorUserId);
 
+        builder.Property(request => request.ClosedByUserId);
+
+        builder.Property(request => request.ClosedAtUtc);
+
+        builder.Property(request => request.ClosureReason)
+            .HasMaxLength(1000);
+
         builder.Property(request => request.SubmittedAtUtc)
             .IsRequired();
 
@@ -91,5 +98,9 @@ public sealed class AssistanceRequestConfiguration
             request.Status,
             request.SubmittedAtUtc
         });
+
+        builder.HasIndex(request => request.ClosedByUserId);
+
+        builder.HasIndex(request => request.ClosedAtUtc);
     }
 }

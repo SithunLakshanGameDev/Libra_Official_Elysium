@@ -1,0 +1,64 @@
+﻿namespace Elysium.Assistance.Api.Authorization;
+
+internal static class AssistanceClaimTypes
+{
+    public const string Permission = "permission";
+    public const string CrisisScope = "crisis_scope";
+
+    public const string OperationalAreaScope =
+        "operational_area_scope";
+}
+
+internal static class AssistancePermissions
+{
+    public const string Submit =
+        "assistance.requests.submit";
+
+    public const string ReadOwn =
+        "assistance.requests.read-own";
+
+    public const string ReadScoped =
+        "assistance.requests.read-scoped";
+
+    public const string ReadAll =
+        "assistance.requests.read-all";
+
+    public const string Assign =
+    "assistance.requests.assign";
+
+    public const string ChangeStatus =
+        "assistance.requests.change-status";
+
+    public const string Close =
+        "assistance.requests.close";
+
+    public const string Escalate =
+    "assistance.requests.escalate";
+
+    public const string ResolveEscalation =
+        "assistance.requests.resolve-escalation";
+}
+
+internal static class AssistancePolicies
+{
+    public const string Submit =
+        "AssistanceRequest.Submit";
+
+    public const string Read =
+        "AssistanceRequest.Read";
+
+    public const string Assign =
+    "AssistanceRequest.Assign";
+
+    public const string ChangeStatus =
+        "AssistanceRequest.ChangeStatus";
+
+    public const string Close =
+        "AssistanceRequest.Close";
+
+    public const string Escalate =
+    "AssistanceRequest.Escalate";
+
+    public const string ResolveEscalation =
+        "AssistanceRequest.ResolveEscalation";
+}

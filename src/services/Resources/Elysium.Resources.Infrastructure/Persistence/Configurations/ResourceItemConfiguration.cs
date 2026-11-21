@@ -19,6 +19,9 @@ internal sealed class ResourceItemConfiguration : IEntityTypeConfiguration<Resou
         builder.Property(x => x.Unit).HasMaxLength(32).IsRequired();
         builder.Property(x => x.Description).HasMaxLength(2000).IsRequired();
 
-        builder.Property(x => x.RowVersion).IsRowVersion();
+        builder.Property(x => x.RowVersion)
+            .IsConcurrencyToken()
+            .HasMaxLength(8)
+            .IsRequired();
     }
 }

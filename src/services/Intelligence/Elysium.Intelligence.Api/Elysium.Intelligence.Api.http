@@ -1,0 +1,6 @@
+@Elysium.Intelligence.Api_HostAddress = http://localhost:5312
+
+GET {{Elysium.Intelligence.Api_HostAddress}}/health
+Accept: application/json
+
+###
