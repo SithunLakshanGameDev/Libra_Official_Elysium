@@ -4,6 +4,7 @@ using Elysium.Assistance.Domain.OperationalAreas;
 using Microsoft.EntityFrameworkCore;
 using Elysium.Assistance.Domain.AssistanceRequests.Escalations;
 using Elysium.Assistance.Domain.AssistanceRequests.AiReviews;
+using Elysium.Assistance.Domain.IntegrationEvents;
 
 namespace Elysium.Assistance.Infrastructure.Persistence;
 
@@ -48,4 +49,7 @@ public sealed class AssistanceDbContext : DbContext
 
         base.OnModelCreating(modelBuilder);
     }
+
+    public DbSet<OutboxMessage> OutboxMessages =>
+    Set<OutboxMessage>();
 }

@@ -3,6 +3,7 @@ using Elysium.Assistance.Domain.AssistanceRequests;
 using Elysium.Assistance.Application.Common;
 using Elysium.Assistance.Domain.AssistanceRequests.Escalations;
 using Elysium.Assistance.Domain.AssistanceRequests.AiReviews;
+using Elysium.Assistance.Domain.IntegrationEvents;
 
 namespace Elysium.Assistance.Application.AssistanceRequests.Abstractions;
 
@@ -103,4 +104,7 @@ public interface IAssistanceRequestRepository
 
     void AddAiReview(
         AssistanceRequestAiReview review);
+
+    void AddOutboxMessage(
+    OutboxMessage outboxMessage);
 }

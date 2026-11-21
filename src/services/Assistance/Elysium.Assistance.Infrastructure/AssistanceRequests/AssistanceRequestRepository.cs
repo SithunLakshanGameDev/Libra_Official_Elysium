@@ -7,6 +7,7 @@ using Microsoft.EntityFrameworkCore;
 using Elysium.Assistance.Domain.AssistanceRequests.Escalations;
 using Microsoft.Data.SqlClient;
 using Elysium.Assistance.Domain.AssistanceRequests.AiReviews;
+using Elysium.Assistance.Domain.IntegrationEvents;
 
 namespace Elysium.Assistance.Infrastructure.AssistanceRequests;
 
@@ -424,5 +425,15 @@ public sealed class AssistanceRequestRepository
                 "IX_AssistanceRequestAiRecommendations_" +
                 "IntelligenceRecommendationId",
                 StringComparison.OrdinalIgnoreCase);
+    }
+
+    public void AddOutboxMessage(
+    OutboxMessage outboxMessage)
+    {
+        ArgumentNullException.ThrowIfNull(
+            outboxMessage);
+
+        _dbContext.OutboxMessages.Add(
+            outboxMessage);
     }
 }

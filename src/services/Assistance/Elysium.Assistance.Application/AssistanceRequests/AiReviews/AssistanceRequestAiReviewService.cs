@@ -4,6 +4,8 @@ using Elysium.Assistance.Application.Common;
 using Elysium.Assistance.Contracts.AssistanceRequests.AiReviews;
 using Elysium.Assistance.Domain.AssistanceRequests;
 using Elysium.Assistance.Domain.AssistanceRequests.AiReviews;
+using Elysium.Assistance.Contracts.IntegrationEvents;
+using Elysium.Assistance.Domain.IntegrationEvents;
 
 namespace Elysium.Assistance.Application.AssistanceRequests.AiReviews;
 
@@ -11,12 +13,17 @@ public sealed class AssistanceRequestAiReviewService
     : IAssistanceRequestAiReviewService
 {
     private readonly IAssistanceRequestRepository _repository;
+    private readonly IIntegrationEventSerializer _eventSerializer;
 
-    public AssistanceRequestAiReviewService(
-        IAssistanceRequestRepository repository)
+    public AssistanceRequestAiReviewService(IAssistanceRequestRepository repository, IIntegrationEventSerializer eventSerializer)
     {
+        ArgumentNullException.ThrowIfNull(repository);
+        ArgumentNullException.ThrowIfNull(eventSerializer);
+
         _repository = repository;
+        _eventSerializer = eventSerializer;
     }
+
 
     public async Task<AiRecommendationCaptureResult>
         CaptureAsync(
@@ -303,6 +310,44 @@ public sealed class AssistanceRequestAiReviewService
             suppliedRequestVersion);
 
         _repository.AddAiReview(review);
+
+        var reviewedEvent = new AIRecommendationReviewed(
+            EventId: Guid.NewGuid(),
+            EventVersion: 1,
+            OccurredAtUtc: review.ReviewedAtUtc,
+            CorrelationId: review.CorrelationId,
+            Producer: "Assistance",
+            AssistanceRequestId: assistanceRequest.Id,
+            IntelligenceRecommendationId:
+                snapshot.IntelligenceRecommendationId,
+            AiReviewId: review.Id,
+            ReviewSequence: review.ReviewSequence,
+            OriginalRecommendationKind:
+                snapshot.RecommendationKind,
+            OriginalRecommendedPriority:
+                snapshot.RecommendedPriority,
+            HumanDecision: review.Decision.ToString(),
+            WasOverridden: review.WasOverridden,
+            ModifiedPriority: review.ModifiedPriority,
+            ModifiedCoordinatorUserId:
+                review.ModifiedCoordinatorUserId,
+            OverrideReason: review.OverrideReason,
+            ReviewedByUserId: review.ReviewerUserId,
+            ReviewedAtUtc: review.ReviewedAtUtc);
+
+        var payloadJson =
+            _eventSerializer.Serialize(reviewedEvent);
+
+        var outboxMessage = new OutboxMessage(
+            reviewedEvent.EventId,
+            eventType: "AIRecommendationReviewed",
+            eventVersion: reviewedEvent.EventVersion,
+            payloadJson,
+            reviewedEvent.CorrelationId,
+            reviewedEvent.Producer,
+            reviewedEvent.OccurredAtUtc);
+
+        _repository.AddOutboxMessage(outboxMessage);
 
         try
         {

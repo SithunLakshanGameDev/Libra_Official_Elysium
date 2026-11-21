@@ -4,6 +4,7 @@ using Elysium.Assistance.Application.Common;
 using Elysium.Assistance.Domain.AssistanceRequests;
 using Elysium.Assistance.Domain.AssistanceRequests.Escalations;
 using Elysium.Assistance.Domain.AssistanceRequests.AiReviews;
+using Elysium.Assistance.Domain.IntegrationEvents;
 
 namespace Elysium.Assistance.Tests.Application.AssistanceRequests;
 
@@ -14,37 +15,27 @@ internal sealed class FakeAssistanceRequestRepository
 
     public bool AreaBelongsToCrisis { get; set; } = true;
 
+    public List<OutboxMessage> OutboxMessages { get; } = [];
+
     public List<AssistanceRequest> Requests { get; } = [];
 
     public byte[]? OriginalRowVersion { get; private set; }
 
     public bool ThrowConcurrencyConflict { get; set; }
 
-    public List<AssistanceRequestEscalation>
-    Escalations
-    { get; } = [];
+    public List<AssistanceRequestEscalation> Escalations { get; } = [];
 
     public bool ThrowOpenEscalationConflict { get; set; }
 
-    public List<AssistanceRequestStatusHistory>
-        History
-    { get; } = [];
+    public List<AssistanceRequestStatusHistory> History { get; } = [];
 
     public List<EvidenceMetadata> Evidence { get; } = [];
 
-    public List<AssistanceRequestAiRecommendation>
-    AiRecommendations
-    { get; } = [];
+    public List<AssistanceRequestAiRecommendation> AiRecommendations { get; } = [];
 
-    public List<AssistanceRequestAiReview>
-        AiReviews
-    { get; } = [];
+    public List<AssistanceRequestAiReview> AiReviews { get; } = [];
 
-    public bool ThrowAiRecommendationConflict
-    {
-        get;
-        set;
-    }
+    public bool ThrowAiRecommendationConflict { get; set;}
 
     public Task<bool> HasOpenEscalationAsync(
     Guid requestId,
@@ -338,15 +329,12 @@ internal sealed class FakeAssistanceRequestRepository
         return Task.FromResult(reviews);
     }
 
-    public void AddAiRecommendation(
-        AssistanceRequestAiRecommendation recommendation)
-    {
-        AiRecommendations.Add(recommendation);
-    }
+    public void AddAiRecommendation( AssistanceRequestAiRecommendation recommendation)
+    { AiRecommendations.Add(recommendation);}
 
-    public void AddAiReview(
-        AssistanceRequestAiReview review)
-    {
-        AiReviews.Add(review);
-    }
+    public void AddAiReview(AssistanceRequestAiReview review)
+    { AiReviews.Add(review); }
+
+    public void AddOutboxMessage( OutboxMessage outboxMessage)
+    { OutboxMessages.Add(outboxMessage);}
 }

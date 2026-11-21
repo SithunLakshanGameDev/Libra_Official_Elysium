@@ -4,6 +4,7 @@ using Elysium.Assistance.Application.AssistanceRequests.Models;
 using Elysium.Assistance.Contracts.AssistanceRequests.AiReviews;
 using Elysium.Assistance.Domain.AssistanceRequests;
 using Elysium.Assistance.Domain.AssistanceRequests.AiReviews;
+using Elysium.Assistance.Infrastructure.IntegrationEvents;
 
 namespace Elysium.Assistance.Tests.Application
     .AssistanceRequests.AiReviews;
@@ -32,9 +33,7 @@ public sealed class AssistanceRequestAiReviewServiceTests
 
         repository.Requests.Add(assistanceRequest);
 
-        var service =
-            new AssistanceRequestAiReviewService(
-                repository);
+        var service = CreateService(repository);
 
         var intelligenceRecommendationId =
             Guid.NewGuid();
@@ -111,9 +110,7 @@ public sealed class AssistanceRequestAiReviewServiceTests
                 assistanceRequest.Id,
                 intelligenceRecommendationId));
 
-        var service =
-            new AssistanceRequestAiReviewService(
-                repository);
+        var service = CreateService(repository);
 
         var result = await service.CaptureAsync(
             assistanceRequest.Id,
@@ -150,9 +147,7 @@ public sealed class AssistanceRequestAiReviewServiceTests
 
         repository.Requests.Add(assistanceRequest);
 
-        var service =
-            new AssistanceRequestAiReviewService(
-                repository);
+        var service = CreateService(repository);
 
         var result = await service.CaptureAsync(
             assistanceRequest.Id,
@@ -178,9 +173,7 @@ public sealed class AssistanceRequestAiReviewServiceTests
 
         repository.Requests.Add(assistanceRequest);
 
-        var service =
-            new AssistanceRequestAiReviewService(
-                repository);
+        var service = CreateService(repository);
 
         var result = await service.CaptureAsync(
             assistanceRequest.Id,
@@ -218,9 +211,7 @@ public sealed class AssistanceRequestAiReviewServiceTests
         repository.AiRecommendations.Add(
             recommendation);
 
-        var service =
-            new AssistanceRequestAiReviewService(
-                repository);
+        var service = CreateService(repository);
 
         var reviewerId = Guid.NewGuid();
 
@@ -246,6 +237,8 @@ public sealed class AssistanceRequestAiReviewServiceTests
         Assert.Equal(
             AssistanceRequestStatus.Submitted,
             assistanceRequest.Status);
+
+        Assert.Empty( repository.OutboxMessages);
     }
 
     [Fact]
@@ -254,9 +247,7 @@ public sealed class AssistanceRequestAiReviewServiceTests
         var context =
             CreateAwaitingReviewContext();
 
-        var service =
-            new AssistanceRequestAiReviewService(
-                context.Repository);
+        var service = CreateService(context.Repository);
 
         var reviewerId = Guid.NewGuid();
 
@@ -309,6 +300,45 @@ public sealed class AssistanceRequestAiReviewServiceTests
             Convert.FromBase64String(
                 AssistanceRowVersion),
             context.Repository.OriginalRowVersion);
+        var outboxMessage =
+    Assert.Single(
+        context.Repository.OutboxMessages);
+
+        Assert.Equal(
+            "AIRecommendationReviewed",
+            outboxMessage.EventType);
+
+        Assert.Equal(
+            1,
+            outboxMessage.EventVersion);
+
+        Assert.Equal(
+            "Assistance",
+            outboxMessage.Producer);
+
+        Assert.Equal(
+            CorrelationId,
+            outboxMessage.CorrelationId);
+
+        Assert.False(
+            outboxMessage.IsPublished);
+
+        Assert.Equal(
+            0,
+            outboxMessage.AttemptCount);
+
+        Assert.Contains(
+            "\"humanDecision\":\"Approved\"",
+            outboxMessage.PayloadJson);
+
+        Assert.Contains(
+            "\"wasOverridden\":false",
+            outboxMessage.PayloadJson);
+
+        Assert.Contains(
+            context.Request.Id.ToString(),
+            outboxMessage.PayloadJson,
+            StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]
@@ -317,9 +347,7 @@ public sealed class AssistanceRequestAiReviewServiceTests
         var context =
             CreateAwaitingReviewContext();
 
-        var service =
-            new AssistanceRequestAiReviewService(
-                context.Repository);
+        var service = CreateService(context.Repository);
 
         var reviewerId = Guid.NewGuid();
         var coordinatorId = Guid.NewGuid();
@@ -370,6 +398,22 @@ public sealed class AssistanceRequestAiReviewServiceTests
 
         Assert.Single(context.Repository.AiReviews);
         Assert.Single(context.Repository.History);
+
+        var outboxMessage =
+    Assert.Single(
+        context.Repository.OutboxMessages);
+
+        Assert.Contains(
+            "\"humanDecision\":\"Modified\"",
+            outboxMessage.PayloadJson);
+
+        Assert.Contains(
+            "\"wasOverridden\":true",
+            outboxMessage.PayloadJson);
+
+        Assert.Contains(
+            "\"modifiedPriority\":2",
+            outboxMessage.PayloadJson);
     }
 
     [Fact]
@@ -378,9 +422,7 @@ public sealed class AssistanceRequestAiReviewServiceTests
         var context =
             CreateAwaitingReviewContext();
 
-        var service =
-            new AssistanceRequestAiReviewService(
-                context.Repository);
+        var service = CreateService(context.Repository);
 
         var reviewerId = Guid.NewGuid();
 
@@ -437,9 +479,7 @@ public sealed class AssistanceRequestAiReviewServiceTests
         var context =
             CreateAwaitingReviewContext();
 
-        var service =
-            new AssistanceRequestAiReviewService(
-                context.Repository);
+        var service = CreateService(context.Repository);
 
         var reviewerId = Guid.NewGuid();
 
@@ -480,6 +520,22 @@ public sealed class AssistanceRequestAiReviewServiceTests
         Assert.Equal(1, review.ReviewSequence);
 
         Assert.Empty(context.Repository.History);
+
+        var outboxMessage =
+    Assert.Single(
+        context.Repository.OutboxMessages);
+
+        Assert.Equal(
+            "AIRecommendationReviewed",
+            outboxMessage.EventType);
+
+        Assert.Contains(
+            "\"humanDecision\":\"Deferred\"",
+            outboxMessage.PayloadJson);
+
+        Assert.Contains(
+            "\"wasOverridden\":false",
+            outboxMessage.PayloadJson);
     }
 
     [Fact]
@@ -501,8 +557,7 @@ public sealed class AssistanceRequestAiReviewServiceTests
             firstReview);
 
         var service =
-            new AssistanceRequestAiReviewService(
-                context.Repository);
+            CreateService(context.Repository);
 
         var reviewerId = Guid.NewGuid();
 
@@ -549,8 +604,7 @@ public sealed class AssistanceRequestAiReviewServiceTests
             finalReview);
 
         var service =
-            new AssistanceRequestAiReviewService(
-                context.Repository);
+            CreateService(context.Repository);
 
         var reviewerId = Guid.NewGuid();
 
@@ -584,9 +638,7 @@ public sealed class AssistanceRequestAiReviewServiceTests
         var context =
             CreateAwaitingReviewContext();
 
-        var service =
-            new AssistanceRequestAiReviewService(
-                context.Repository);
+        var service = CreateService(context.Repository);
 
         var reviewerId = Guid.NewGuid();
 
@@ -632,8 +684,7 @@ public sealed class AssistanceRequestAiReviewServiceTests
             true;
 
         var service =
-            new AssistanceRequestAiReviewService(
-                context.Repository);
+            CreateService(context.Repository);
 
         var reviewerId = Guid.NewGuid();
 
@@ -688,9 +739,7 @@ public sealed class AssistanceRequestAiReviewServiceTests
         context.Repository.AiReviews.Add(later);
         context.Repository.AiReviews.Add(earlier);
 
-        var service =
-            new AssistanceRequestAiReviewService(
-                context.Repository);
+        var service = CreateService(context.Repository);
 
         var result = await service.ListReviewsAsync(
             context.Request.Id,
@@ -727,9 +776,7 @@ public sealed class AssistanceRequestAiReviewServiceTests
         var context =
             CreateAwaitingReviewContext();
 
-        var service =
-            new AssistanceRequestAiReviewService(
-                context.Repository);
+        var service = CreateService(context.Repository);
 
         var result = await service.ListReviewsAsync(
             context.Request.Id,
@@ -968,4 +1015,13 @@ public sealed class AssistanceRequestAiReviewServiceTests
         AssistanceRequest Request,
         AssistanceRequestAiRecommendation
             Recommendation);
+
+    private static AssistanceRequestAiReviewService
+    CreateService(
+        FakeAssistanceRequestRepository repository)
+    {
+        return new AssistanceRequestAiReviewService(
+            repository,
+            new SystemTextJsonIntegrationEventSerializer());
+    }
 }
