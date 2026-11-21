@@ -2,6 +2,7 @@
 using Elysium.Assistance.Domain.AssistanceRequests;
 using Elysium.Assistance.Application.Common;
 using Elysium.Assistance.Domain.AssistanceRequests.Escalations;
+using Elysium.Assistance.Domain.AssistanceRequests.AiReviews;
 
 namespace Elysium.Assistance.Application.AssistanceRequests.Abstractions;
 
@@ -80,4 +81,26 @@ public interface IAssistanceRequestRepository
 
     void AddEscalation(
         AssistanceRequestEscalation escalation);
+
+    Task<AssistanceRequestAiRecommendation?>
+    GetAiRecommendationAsync(
+        Guid requestId,
+        Guid intelligenceRecommendationId,
+        CancellationToken cancellationToken);
+
+    Task<AssistanceRequestAiReview?>
+        GetLatestAiReviewAsync(
+            Guid aiRecommendationSnapshotId,
+            CancellationToken cancellationToken);
+
+    Task<IReadOnlyCollection<AssistanceRequestAiReview>>
+        GetAiReviewsAsync(
+            Guid requestId,
+            CancellationToken cancellationToken);
+
+    void AddAiRecommendation(
+        AssistanceRequestAiRecommendation recommendation);
+
+    void AddAiReview(
+        AssistanceRequestAiReview review);
 }

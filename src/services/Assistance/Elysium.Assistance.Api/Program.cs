@@ -11,6 +11,7 @@ using Elysium.Assistance.Api.Authentication;
 using Microsoft.AspNetCore.Authentication;
 using Elysium.Assistance.Application.AssistanceRequests.Lifecycle;
 using Elysium.Assistance.Application.AssistanceRequests.Escalations;
+using Elysium.Assistance.Application.AssistanceRequests.AiReviews;
 
 var builder = WebApplication.CreateBuilder(args);
 var assistanceConnectionString =
@@ -142,6 +143,9 @@ builder.Services.AddAuthorization(options =>
 builder.Services.AddScoped<
     IAssistanceRequestEscalationService,
     AssistanceRequestEscalationService>();
+builder.Services.AddScoped<
+    IAssistanceRequestAiReviewService,
+    AssistanceRequestAiReviewService>();
 
 var app = builder.Build();
 app.UseExceptionHandler();
