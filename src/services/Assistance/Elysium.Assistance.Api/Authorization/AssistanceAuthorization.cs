@@ -22,6 +22,21 @@ internal static class AssistancePermissions
 
     public const string ReadAll =
         "assistance.requests.read-all";
+
+    public const string Assign =
+    "assistance.requests.assign";
+
+    public const string ChangeStatus =
+        "assistance.requests.change-status";
+
+    public const string Close =
+        "assistance.requests.close";
+
+    public const string Escalate =
+    "assistance.requests.escalate";
+
+    public const string ResolveEscalation =
+        "assistance.requests.resolve-escalation";
 }
 
 internal static class AssistancePolicies
@@ -31,4 +46,19 @@ internal static class AssistancePolicies
 
     public const string Read =
         "AssistanceRequest.Read";
+
+    public const string Assign =
+    "AssistanceRequest.Assign";
+
+    public const string ChangeStatus =
+        "AssistanceRequest.ChangeStatus";
+
+    public const string Close =
+        "AssistanceRequest.Close";
+
+    public const string Escalate =
+    "AssistanceRequest.Escalate";
+
+    public const string ResolveEscalation =
+        "AssistanceRequest.ResolveEscalation";
 }

@@ -9,6 +9,8 @@ using Elysium.Assistance.Api.Endpoints;
 using Elysium.Assistance.Api.Authorization;
 using Elysium.Assistance.Api.Authentication;
 using Microsoft.AspNetCore.Authentication;
+using Elysium.Assistance.Application.AssistanceRequests.Lifecycle;
+using Elysium.Assistance.Application.AssistanceRequests.Escalations;
 
 var builder = WebApplication.CreateBuilder(args);
 var assistanceConnectionString =
@@ -20,6 +22,9 @@ builder.Services.AddDbContext<AssistanceDbContext>(options =>
     options.UseSqlServer(assistanceConnectionString));
 builder.Services.AddOpenApi();
 builder.Services.AddHealthChecks();
+builder.Services.AddScoped<
+    IAssistanceRequestLifecycleService,
+    AssistanceRequestLifecycleService>();
 builder.Services.AddValidatorsFromAssemblyContaining<
     SubmitAssistanceRequestRequestValidator>(); // Register FluentValidation validators
 builder.Services.AddScoped<
@@ -77,7 +82,66 @@ builder.Services.AddAuthorization(options =>
                     AssistanceClaimTypes.Permission,
                     AssistancePermissions.ReadAll));
         });
+
+    options.AddPolicy(
+    AssistancePolicies.Assign,
+    policy =>
+    {
+        policy.RequireAuthenticatedUser();
+
+        policy.RequireClaim(
+            AssistanceClaimTypes.Permission,
+            AssistancePermissions.Assign);
+    });
+
+    options.AddPolicy(
+        AssistancePolicies.ChangeStatus,
+        policy =>
+        {
+            policy.RequireAuthenticatedUser();
+
+            policy.RequireClaim(
+                AssistanceClaimTypes.Permission,
+                AssistancePermissions.ChangeStatus);
+        });
+
+    options.AddPolicy(
+        AssistancePolicies.Close,
+        policy =>
+        {
+            policy.RequireAuthenticatedUser();
+
+            policy.RequireClaim(
+                AssistanceClaimTypes.Permission,
+                AssistancePermissions.Close);
+        });
+
+    options.AddPolicy(
+    AssistancePolicies.Escalate,
+    policy =>
+    {
+        policy.RequireAuthenticatedUser();
+
+        policy.RequireClaim(
+            AssistanceClaimTypes.Permission,
+            AssistancePermissions.Escalate);
+    });
+
+    options.AddPolicy(
+        AssistancePolicies.ResolveEscalation,
+        policy =>
+        {
+            policy.RequireAuthenticatedUser();
+
+            policy.RequireClaim(
+                AssistanceClaimTypes.Permission,
+                AssistancePermissions.ResolveEscalation);
+        });
 });
+
+builder.Services.AddScoped<
+    IAssistanceRequestEscalationService,
+    AssistanceRequestEscalationService>();
 
 var app = builder.Build();
 app.UseExceptionHandler();
@@ -95,5 +159,7 @@ app.UseAuthorization();
 
 app.MapHealthChecks("/health");
 app.MapAssistanceRequestEndpoints();
+app.MapAssistanceRequestLifecycleEndpoints();
+app.MapAssistanceRequestEscalationEndpoints();
 
 app.Run();

@@ -6,6 +6,7 @@ using Elysium.Assistance.Contracts.AssistanceRequests;
 using FluentValidation;
 using Microsoft.AspNetCore.Mvc;
 using Elysium.Assistance.Api.Authorization;
+using Elysium.Assistance.Contracts.AssistanceRequests.Lifecycle;
 
 namespace Elysium.Assistance.Api.Endpoints;
 
@@ -39,6 +40,14 @@ public static class AssistanceRequestEndpoints
             .RequireAuthorization(AssistancePolicies.Read)
             .ProducesValidationProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status401Unauthorized);
+
+        group.MapGet("/{id:guid}/history", GetHistoryAsync)
+            .WithName("GetAssistanceRequestStatusHistory")
+            .RequireAuthorization(AssistancePolicies.Read)
+            .Produces<IReadOnlyCollection<AssistanceRequestStatusHistoryResponse>>(StatusCodes.Status200OK)
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status404NotFound);
 
         return endpoints;
     }
@@ -184,6 +193,7 @@ public static class AssistanceRequestEndpoints
         };
     }
 
+
     private static async Task<IResult> ListAsync(
     [AsParameters]
     ListAssistanceRequestsRequest request,
@@ -233,5 +243,52 @@ public static class AssistanceRequestEndpoints
             cancellationToken);
 
         return Results.Ok(response);
+    }
+
+    private static async Task<IResult> GetHistoryAsync(
+    Guid id,
+    HttpContext httpContext,
+    IAssistanceRequestService service,
+    CancellationToken cancellationToken)
+    {
+        if (!CurrentUserIdentity.TryGetUserId(
+                httpContext.User,
+                out _))
+        {
+            return Results.Problem(
+                statusCode:
+                    StatusCodes.Status401Unauthorized,
+                title:
+                    "Authentication is required.",
+                detail:
+                    "A valid subject claim is required.",
+                instance:
+                    httpContext.Request.Path);
+        }
+
+        var accessContext =
+            CurrentUserIdentity.CreateAccessContext(
+                httpContext.User);
+
+        var result = await service.GetHistoryAsync(
+            id,
+            accessContext,
+            cancellationToken);
+
+        if (!result.IsSuccess || result.Items is null)
+        {
+            return Results.Problem(
+                statusCode:
+                    StatusCodes.Status404NotFound,
+                title:
+                    "Assistance request was not found.",
+                detail:
+                    "The requested assistance request " +
+                    "could not be found.",
+                instance:
+                    httpContext.Request.Path);
+        }
+
+        return Results.Ok(result.Items);
     }
 }

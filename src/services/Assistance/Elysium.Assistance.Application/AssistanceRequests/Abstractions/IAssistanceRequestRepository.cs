@@ -1,5 +1,7 @@
 ﻿using Elysium.Assistance.Application.AssistanceRequests.Models;
 using Elysium.Assistance.Domain.AssistanceRequests;
+using Elysium.Assistance.Application.Common;
+using Elysium.Assistance.Domain.AssistanceRequests.Escalations;
 
 namespace Elysium.Assistance.Application.AssistanceRequests.Abstractions;
 
@@ -36,6 +38,19 @@ public interface IAssistanceRequestRepository
             Guid? crisisId,
             string? requestType,
             CancellationToken cancellationToken);
+    Task<AssistanceRequest?> GetForUpdateAsync(
+    Guid requestId,
+    CancellationToken cancellationToken);
+
+    Task<IReadOnlyCollection<
+    AssistanceRequestStatusHistory>>
+    GetStatusHistoryAsync(
+        Guid requestId,
+        CancellationToken cancellationToken);
+
+    void SetOriginalRowVersion(
+        AssistanceRequest request,
+        byte[] rowVersion);
 
     void AddRequest(AssistanceRequest request);
 
@@ -46,4 +61,23 @@ public interface IAssistanceRequestRepository
 
     Task<int> SaveChangesAsync(
         CancellationToken cancellationToken);
+
+    Task<bool> HasOpenEscalationAsync(
+    Guid requestId,
+    CancellationToken cancellationToken);
+
+    Task<AssistanceRequestEscalation?>
+        GetEscalationForUpdateAsync(
+            Guid requestId,
+            Guid escalationId,
+            CancellationToken cancellationToken);
+
+    Task<IReadOnlyCollection<
+        AssistanceRequestEscalation>>
+        GetEscalationsAsync(
+            Guid requestId,
+            CancellationToken cancellationToken);
+
+    void AddEscalation(
+        AssistanceRequestEscalation escalation);
 }

@@ -30,6 +30,16 @@ namespace Elysium.Assistance.Infrastructure.Persistence.Migrations
                     b.Property<Guid?>("AssignedCoordinatorUserId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<DateTime?>("ClosedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("ClosedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ClosureReason")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
                     b.Property<Guid>("CrisisId")
                         .HasColumnType("uniqueidentifier");
 
@@ -77,6 +87,10 @@ namespace Elysium.Assistance.Infrastructure.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("AssignedCoordinatorUserId");
+
+                    b.HasIndex("ClosedAtUtc");
+
+                    b.HasIndex("ClosedByUserId");
 
                     b.HasIndex("CrisisId");
 
@@ -133,6 +147,56 @@ namespace Elysium.Assistance.Infrastructure.Persistence.Migrations
                     b.HasIndex("AssistanceRequestId", "ChangedAtUtc");
 
                     b.ToTable("AssistanceRequestStatusHistory", (string)null);
+                });
+
+            modelBuilder.Entity("Elysium.Assistance.Domain.AssistanceRequests.Escalations.AssistanceRequestEscalation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("AssistanceRequestId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("EscalatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("EscalatedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Priority")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("Resolution")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<DateTime?>("ResolvedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("ResolvedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AssistanceRequestId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_AssistanceRequestEscalations_OpenRequest")
+                        .HasFilter("[ResolvedAtUtc] IS NULL");
+
+                    b.HasIndex("EscalatedByUserId");
+
+                    b.HasIndex("ResolvedByUserId");
+
+                    b.HasIndex("AssistanceRequestId", "EscalatedAtUtc");
+
+                    b.ToTable("AssistanceRequestEscalations", (string)null);
                 });
 
             modelBuilder.Entity("Elysium.Assistance.Domain.AssistanceRequests.EvidenceMetadata", b =>
@@ -283,6 +347,15 @@ namespace Elysium.Assistance.Infrastructure.Persistence.Migrations
                 });
 
             modelBuilder.Entity("Elysium.Assistance.Domain.AssistanceRequests.AssistanceRequestStatusHistory", b =>
+                {
+                    b.HasOne("Elysium.Assistance.Domain.AssistanceRequests.AssistanceRequest", null)
+                        .WithMany()
+                        .HasForeignKey("AssistanceRequestId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Elysium.Assistance.Domain.AssistanceRequests.Escalations.AssistanceRequestEscalation", b =>
                 {
                     b.HasOne("Elysium.Assistance.Domain.AssistanceRequests.AssistanceRequest", null)
                         .WithMany()
