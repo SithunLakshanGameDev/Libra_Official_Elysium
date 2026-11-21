@@ -22,6 +22,143 @@ namespace Elysium.Assistance.Infrastructure.Persistence.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("Elysium.Assistance.Domain.AssistanceRequests.AiReviews.AssistanceRequestAiRecommendation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("AssistanceRequestId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("Confidence")
+                        .HasPrecision(5, 4)
+                        .HasColumnType("decimal(5,4)");
+
+                    b.Property<string>("CorrelationId")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Explanation")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<DateTime>("GeneratedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("IntelligenceRecommendationId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<byte[]>("IntelligenceRowVersion")
+                        .IsRequired()
+                        .HasColumnType("varbinary(max)");
+
+                    b.Property<string>("ProviderName")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("ProviderVersion")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<DateTime>("ReceivedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("RecommendationKind")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int?>("RecommendedPriority")
+                        .HasColumnType("int");
+
+                    b.Property<decimal?>("Score")
+                        .HasPrecision(5, 4)
+                        .HasColumnType("decimal(5,4)");
+
+                    b.Property<string>("SubjectType")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("IntelligenceRecommendationId")
+                        .IsUnique();
+
+                    b.HasIndex("AssistanceRequestId", "ReceivedAtUtc");
+
+                    b.ToTable("AssistanceRequestAiRecommendations", (string)null);
+                });
+
+            modelBuilder.Entity("Elysium.Assistance.Domain.AssistanceRequests.AiReviews.AssistanceRequestAiReview", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("AiRecommendationSnapshotId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("AssistanceRequestId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("CorrelationId")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Decision")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<Guid>("IntelligenceRecommendationId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("ModifiedCoordinatorUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int?>("ModifiedPriority")
+                        .HasColumnType("int");
+
+                    b.Property<string>("OverrideReason")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<string>("ReviewNotes")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<int>("ReviewSequence")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("ReviewedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("ReviewerUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ReviewerUserId");
+
+                    b.HasIndex("AiRecommendationSnapshotId", "ReviewSequence")
+                        .IsUnique();
+
+                    b.HasIndex("AssistanceRequestId", "ReviewedAtUtc");
+
+                    b.ToTable("AssistanceRequestAiReviews", (string)null);
+                });
+
             modelBuilder.Entity("Elysium.Assistance.Domain.AssistanceRequests.AssistanceRequest", b =>
                 {
                     b.Property<Guid>("Id")
@@ -330,6 +467,30 @@ namespace Elysium.Assistance.Infrastructure.Persistence.Migrations
                         .IsUnique();
 
                     b.ToTable("OperationalAreas", (string)null);
+                });
+
+            modelBuilder.Entity("Elysium.Assistance.Domain.AssistanceRequests.AiReviews.AssistanceRequestAiRecommendation", b =>
+                {
+                    b.HasOne("Elysium.Assistance.Domain.AssistanceRequests.AssistanceRequest", null)
+                        .WithMany()
+                        .HasForeignKey("AssistanceRequestId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Elysium.Assistance.Domain.AssistanceRequests.AiReviews.AssistanceRequestAiReview", b =>
+                {
+                    b.HasOne("Elysium.Assistance.Domain.AssistanceRequests.AiReviews.AssistanceRequestAiRecommendation", null)
+                        .WithMany()
+                        .HasForeignKey("AiRecommendationSnapshotId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Elysium.Assistance.Domain.AssistanceRequests.AssistanceRequest", null)
+                        .WithMany()
+                        .HasForeignKey("AssistanceRequestId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Elysium.Assistance.Domain.AssistanceRequests.AssistanceRequest", b =>

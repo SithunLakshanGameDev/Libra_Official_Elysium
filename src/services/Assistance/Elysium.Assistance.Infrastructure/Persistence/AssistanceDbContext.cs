@@ -3,6 +3,7 @@ using Elysium.Assistance.Domain.Crises;
 using Elysium.Assistance.Domain.OperationalAreas;
 using Microsoft.EntityFrameworkCore;
 using Elysium.Assistance.Domain.AssistanceRequests.Escalations;
+using Elysium.Assistance.Domain.AssistanceRequests.AiReviews;
 
 namespace Elysium.Assistance.Infrastructure.Persistence;
 
@@ -30,6 +31,14 @@ public sealed class AssistanceDbContext : DbContext
     public DbSet<AssistanceRequestEscalation>
     AssistanceRequestEscalations =>
         Set<AssistanceRequestEscalation>();
+
+    public DbSet<AssistanceRequestAiRecommendation>
+    AssistanceRequestAiRecommendations =>
+        Set<AssistanceRequestAiRecommendation>();
+
+    public DbSet<AssistanceRequestAiReview>
+        AssistanceRequestAiReviews =>
+            Set<AssistanceRequestAiReview>();
 
     protected override void OnModelCreating(
         ModelBuilder modelBuilder)
