@@ -54,6 +54,26 @@ public static class JwtAuthenticationExtensions
                 JwtBearerDefaults.AuthenticationScheme)
             .AddJwtBearer(options =>
             {
+                options.Events = new JwtBearerEvents
+                {
+                    OnTokenValidated = async context =>
+                    {
+                        var userId = context.Principal?.FindFirst("sub")?.Value;
+                        var stamp = context.Principal?.FindFirst("security_stamp")?.Value;
+                        var session = context.Principal?.FindFirst("sid")?.Value;
+                        if (string.IsNullOrWhiteSpace(userId) || string.IsNullOrWhiteSpace(stamp) ||
+                            !Guid.TryParse(session, out var familyId) || familyId == Guid.Empty)
+                        {
+                            context.Fail("Invalid session.");
+                            return;
+                        }
+                        var validator = context.HttpContext.RequestServices.GetRequiredService<
+                            Elysium.Identity.Application.Authentication.IAccessSessionValidator>();
+                        if (!await validator.IsValidAsync(userId, familyId, stamp,
+                                context.HttpContext.RequestAborted))
+                            context.Fail("Session has ended.");
+                    }
+                };
                 options.MapInboundClaims = false;
                 options.SaveToken = false;
                 options.IncludeErrorDetails = false;

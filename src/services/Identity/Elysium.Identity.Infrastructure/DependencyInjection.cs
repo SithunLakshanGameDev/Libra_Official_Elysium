@@ -40,6 +40,9 @@ public static class DependencyInjection
         services.AddScoped<IUserRoleService, UserRoleService>();
         services.AddScoped<IAuthenticationService, IdentityAuthenticationService>();
 
+        services.AddScoped<IAccessSessionValidator, AccessSessionValidator>();
+        services.AddScoped<Elysium.Identity.Application.Organisations.IOrganisationService,
+            Elysium.Identity.Infrastructure.Organisations.OrganisationService>();
         return services;
     }
 }

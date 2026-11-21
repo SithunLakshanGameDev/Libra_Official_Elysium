@@ -168,6 +168,14 @@ public sealed class UserRoleService : IUserRoleService
 
             return ChangeUserRoleResult.Conflict;
         }
+        catch (DbUpdateException exception) when (
+            exception.InnerException is Microsoft.Data.SqlClient.SqlException { Number: 2601 or 2627 })
+        {
+            // Concurrent assignment can hit the unique user/role key before the user-stamp check.
+            // SaveChanges has rolled back the role change and its audit record together.
+            _db.ChangeTracker.Clear();
+            return ChangeUserRoleResult.Conflict;
+        }
 
         return ChangeUserRoleResult.Updated;
     }

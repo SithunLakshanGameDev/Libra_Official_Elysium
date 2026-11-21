@@ -23,6 +23,7 @@ public class AccountStatusValidationTests
             .WithWebHostBuilder(builder =>
             {
                 builder.UseEnvironment("Testing");
+                builder.ConfigureServices(services => SessionTestSupport.UseIsolatedValidator(services));
 
                 builder.UseSetting(
                     "ConnectionStrings:IdentityDatabase",
@@ -50,6 +51,8 @@ public class AccountStatusValidationTests
             claims: new[]
             {
                 new Claim("sub", Guid.NewGuid().ToString()),
+                new Claim("sid", Guid.NewGuid().ToString()),
+                new Claim("security_stamp", "isolated-test-stamp"),
                 new Claim("role", "SystemAdministrator")
             },
             notBefore: DateTime.UtcNow.AddMinutes(-1),
