@@ -16,13 +16,15 @@ export function LoadingState({
       role="status"
       aria-live="polite"
       spacing={2}
-      alignItems="center"
-      justifyContent="center"
-      sx={{ minHeight: 240 }}
+      sx={{
+        minHeight: 240,
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
     >
       <CircularProgress aria-hidden="true" />
 
-      <Typography color="text.secondary">
+      <Typography sx={{ color: 'text.secondary' }}>
         {message}
       </Typography>
     </Stack>
