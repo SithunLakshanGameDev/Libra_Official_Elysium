@@ -6,4 +6,10 @@ public interface IAuthenticationService
         string email,
         string password,
         CancellationToken cancellationToken = default);
+
+    Task LogoutAsync(string refreshToken, CancellationToken cancellationToken = default);
+
+    Task<AuthenticationTokens?> RefreshAsync(
+        string refreshToken,
+        CancellationToken cancellationToken = default);
 }

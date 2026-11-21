@@ -77,7 +77,17 @@ builder.Services.AddControllers()
         };
     });
 
-builder.Services.AddOpenApi();
+builder.Services.AddOpenApi(options => options.AddDocumentTransformer<
+    Elysium.Identity.Api.Authentication.BearerDocumentTransformer>());
+builder.Services.AddAuthorization(options =>
+{
+    options.AddPolicy(OrganisationPolicies.Read, policy => policy.RequireAuthenticatedUser()
+        .AddRequirements(new OrganisationRequirement(false)));
+    options.AddPolicy(OrganisationPolicies.Manage, policy => policy.RequireAuthenticatedUser()
+        .AddRequirements(new OrganisationRequirement(true)));
+});
+builder.Services.AddScoped<Microsoft.AspNetCore.Authorization.IAuthorizationHandler,
+    OrganisationAuthorizationHandler>();
 builder.Services.AddHealthChecks();
 builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddDataProtection();

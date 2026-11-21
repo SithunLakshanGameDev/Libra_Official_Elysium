@@ -13,8 +13,14 @@ and organization membership.
 - Development startup seeds eight roles without duplicating existing roles
 - Optional fictional demo accounts, with passwords supplied through User Secrets
 
-Registration, login, JWTs, refresh tokens and organization management
-are not implemented yet.
+- JWT login, hashed refresh tokens, rotation, replay protection and logout
+- Database validation of active sessions and security stamps
+- Protected account-status and platform-role changes with durable audit records
+- Organisations, membership policies, pagination and transactional membership audit
+- Real SQL Server security/integration tests and Swagger bearer documentation
+
+Public registration is not implemented; the supplied Identity issues use seeded demonstration accounts.
+See [backend report](docs/IDENTITY_BACKEND_REPORT.md) for implementation, policy, evidence and limitations.
 
 ## Requirements
 
@@ -167,4 +173,23 @@ It checks the API response, not database connectivity or TLS certificates.
 
 - WeatherForecast is a starter endpoint, not an Identity feature.
 - The health endpoint checks application availability only.
-- Authentication and authorization tests will be added with those features.
+- SQL security/integration tests run with `scripts/Verify.ps1`; ordinary tests skip those checks when `IDENTITY_TEST_SQL` is absent.
+- Central audit-event delivery requires Intelligence-team transport integration; records currently remain in the local outbox.
+
+## Complete backend verification
+
+With Docker Desktop and the existing SQL container running, from this Identity folder:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\Verify.ps1
+```
+
+The runner reads the existing database User Secret without printing it, creates a separate GUID-named verification database, applies all migrations, tests the real SQL/HTTP paths and deletes only that temporary database. Evidence is saved under `evidence/`. The implementation's development database is preserved. Passing isolated tests with SQL tests skipped is not full integration evidence.
+
+After installing the completion changes, apply the included `AddOrganisationsAndMemberships` migration using the migration command above. Do not create another migration for the same change.
+
+JWT settings are `Jwt:Issuer`, `Jwt:Audience`, `Jwt:SigningKey` (Base64 of at least 32 random bytes) and `Jwt:AccessTokenMinutes` (1-30, currently 15). Use local secrets or deployment configuration. Session lifetime is seven days and refresh rotation does not extend it. Agree shared issuer/audience with the team.
+
+POST `/api/v1/auth/logout` takes the same refresh-token request shape as refresh and returns 204. It ends only that token family; subsequent requests with that family's access token receive 401. Role/account-state changes invalidate existing credentials through security-stamp checks.
+
+Organisation endpoints use organisation-local `Administrator` and `Member` roles. They do not grant platform roles. A system administrator creates organisations with an existing active user as the first administrator. Membership changes require an organisation administrator for that specific organisation or a system administrator. See [report](docs/IDENTITY_BACKEND_REPORT.md) and [event contracts](docs/IDENTITY_EVENT_CONTRACTS.md).

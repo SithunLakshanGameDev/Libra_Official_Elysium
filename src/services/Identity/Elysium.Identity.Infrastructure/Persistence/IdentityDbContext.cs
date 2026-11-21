@@ -16,9 +16,34 @@ public class IdentityDbContext
     public DbSet<OutboxMessage> OutboxMessages => Set<OutboxMessage>();
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
 
+    public DbSet<Elysium.Identity.Domain.Organisations.Organisation> Organisations =>
+        Set<Elysium.Identity.Domain.Organisations.Organisation>();
+    public DbSet<Elysium.Identity.Domain.Organisations.Membership> Memberships =>
+        Set<Elysium.Identity.Domain.Organisations.Membership>();
+
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
+        builder.Entity<Elysium.Identity.Domain.Organisations.Organisation>(org =>
+        {
+            org.ToTable("Organisations");
+            org.HasKey(x => x.Id);
+            org.Property(x => x.Name).HasMaxLength(200).IsRequired();
+            org.Property(x => x.NormalizedName).HasMaxLength(200).IsRequired();
+            org.HasIndex(x => x.NormalizedName).IsUnique();
+            org.Property(x => x.Version).IsConcurrencyToken();
+        });
+        builder.Entity<Elysium.Identity.Domain.Organisations.Membership>(member =>
+        {
+            member.ToTable("Memberships");
+            member.HasKey(x => new { x.OrganisationId, x.UserId });
+            member.Property(x => x.UserId).HasMaxLength(128);
+            member.Property(x => x.Role).HasMaxLength(30).IsRequired();
+            member.HasOne(x => x.Organisation).WithMany()
+                .HasForeignKey(x => x.OrganisationId).OnDelete(DeleteBehavior.Cascade);
+            member.HasOne<ApplicationUser>().WithMany()
+                .HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Restrict);
+        });
 
         builder.Entity<ApplicationUser>(user =>
         {

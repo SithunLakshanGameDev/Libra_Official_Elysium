@@ -31,7 +31,6 @@ public sealed class AuthenticationController : ControllerBase
         [FromBody] LoginRequest request,
         CancellationToken cancellationToken)
     {
-        // Responses containing tokens must not be cached.
         Response.Headers.CacheControl = "no-store";
         Response.Headers.Pragma = "no-cache";
 
@@ -42,27 +41,9 @@ public sealed class AuthenticationController : ControllerBase
 
         if (tokens is null)
         {
-            var problem = new ProblemDetails
-            {
-                Status = StatusCodes.Status401Unauthorized,
-                Title = "Login failed.",
-                Detail = "The credentials are invalid or login is unavailable.",
-                Instance = HttpContext.Request.Path.Value
-            };
-
-            problem.Extensions["correlationId"] =
-                HttpContext.Items[
-                    CorrelationIdMiddleware.ItemKey]?.ToString();
-
-            Response.Headers.WWWAuthenticate = "Bearer";
-
-            var response = new ObjectResult(problem)
-            {
-                StatusCode = StatusCodes.Status401Unauthorized
-            };
-
-            response.ContentTypes.Add("application/problem+json");
-            return response;
+            return AuthenticationError(
+                "Login failed.",
+                "The credentials are invalid or login is unavailable.");
         }
 
         return Ok(new LoginResponse(
@@ -70,5 +51,78 @@ public sealed class AuthenticationController : ControllerBase
             tokens.AccessTokenExpiresAtUtc,
             tokens.RefreshToken,
             tokens.RefreshTokenExpiresAtUtc));
+    }
+
+    [AllowAnonymous]
+    [HttpPost("refresh")]
+    [ProducesResponseType(typeof(LoginResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(
+        typeof(ValidationProblemDetails),
+        StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(
+        typeof(ProblemDetails),
+        StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> Refresh(
+        [FromBody] RefreshTokenRequest request,
+        CancellationToken cancellationToken)
+    {
+        Response.Headers.CacheControl = "no-store";
+        Response.Headers.Pragma = "no-cache";
+
+        var tokens = await _authenticationService.RefreshAsync(
+            request.RefreshToken,
+            cancellationToken);
+
+        if (tokens is null)
+        {
+            return AuthenticationError(
+                "Token refresh failed.",
+                "The refresh token is invalid or the session has ended.");
+        }
+
+        return Ok(new LoginResponse(
+            tokens.AccessToken,
+            tokens.AccessTokenExpiresAtUtc,
+            tokens.RefreshToken,
+            tokens.RefreshTokenExpiresAtUtc));
+    }
+
+    /// <summary>End the session represented by this refresh token. Repeated logout is harmless.</summary>
+    [AllowAnonymous]
+    [HttpPost("logout")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> Logout([FromBody] RefreshTokenRequest request,
+        CancellationToken cancellationToken)
+    {
+        Response.Headers.CacheControl = "no-store";
+        Response.Headers.Pragma = "no-cache";
+        await _authenticationService.LogoutAsync(request.RefreshToken, cancellationToken);
+        return NoContent();
+    }
+
+    private ObjectResult AuthenticationError(string title, string detail)
+    {
+        var problem = new ProblemDetails
+        {
+            Status = StatusCodes.Status401Unauthorized,
+            Title = title,
+            Detail = detail,
+            Instance = HttpContext.Request.Path.Value
+        };
+
+        problem.Extensions["correlationId"] =
+            HttpContext.Items[
+                CorrelationIdMiddleware.ItemKey]?.ToString();
+
+        Response.Headers.WWWAuthenticate = "Bearer";
+
+        var response = new ObjectResult(problem)
+        {
+            StatusCode = StatusCodes.Status401Unauthorized
+        };
+
+        response.ContentTypes.Add("application/problem+json");
+        return response;
     }
 }
