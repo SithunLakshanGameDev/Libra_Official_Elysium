@@ -2,6 +2,7 @@ using Elysium.Assistance.Domain.AssistanceRequests;
 using Elysium.Assistance.Domain.Crises;
 using Elysium.Assistance.Domain.OperationalAreas;
 using Microsoft.EntityFrameworkCore;
+using Elysium.Assistance.Domain.AssistanceRequests.Escalations;
 
 namespace Elysium.Assistance.Infrastructure.Persistence;
 
@@ -22,6 +23,13 @@ public sealed class AssistanceDbContext : DbContext
     public DbSet<AssistanceRequestStatusHistory>
         AssistanceRequestStatusHistory =>
             Set<AssistanceRequestStatusHistory>();
+
+    public DbSet<EvidenceMetadata> EvidenceMetadata =>
+    Set<EvidenceMetadata>();
+
+    public DbSet<AssistanceRequestEscalation>
+    AssistanceRequestEscalations =>
+        Set<AssistanceRequestEscalation>();
 
     protected override void OnModelCreating(
         ModelBuilder modelBuilder)

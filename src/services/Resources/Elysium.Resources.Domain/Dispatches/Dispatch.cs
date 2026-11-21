@@ -55,6 +55,7 @@ public sealed class Dispatch
         DispatchedByUserId = dispatchedByUserId;
         CreatedAtUtc = DateTime.UtcNow;
         UpdatedAtUtc = CreatedAtUtc;
+        RowVersion = new byte[8];
     }
 
     public Guid Id { get; private set; }

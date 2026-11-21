@@ -46,6 +46,7 @@ public sealed class Allocation
         AllocatedByUserId = allocatedByUserId;
         AllocatedAtUtc = DateTime.UtcNow;
         UpdatedAtUtc = AllocatedAtUtc;
+        RowVersion = new byte[8];
     }
 
     public Guid Id { get; private set; }
@@ -65,4 +66,26 @@ public sealed class Allocation
     public DateTime UpdatedAtUtc { get; private set; }
 
     public byte[] RowVersion { get; private set; } = [];
+
+    public void Approve()
+    {
+        if (Status != AllocationStatus.Proposed)
+        {
+            throw new InvalidOperationException("Only proposed allocations can be approved.");
+        }
+
+        Status = AllocationStatus.Approved;
+        UpdatedAtUtc = DateTime.UtcNow;
+    }
+
+    public void MarkDispatched()
+    {
+        if (Status != AllocationStatus.Approved)
+        {
+            throw new InvalidOperationException("Only approved allocations can be dispatched.");
+        }
+
+        Status = AllocationStatus.Dispatched;
+        UpdatedAtUtc = DateTime.UtcNow;
+    }
 }
