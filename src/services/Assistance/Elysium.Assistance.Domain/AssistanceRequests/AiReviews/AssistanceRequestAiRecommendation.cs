@@ -8,6 +8,9 @@ public sealed class AssistanceRequestAiRecommendation
     public const int MaxProviderVersionLength = 32;
     public const int MaxExplanationLength = 2000;
     public const int MaxCorrelationIdLength = 100;
+    public Guid SourceMessageId { get; private set; }
+
+    public Guid CorrelationId { get; private set; }
 
     private AssistanceRequestAiRecommendation()
     {
@@ -27,7 +30,8 @@ public sealed class AssistanceRequestAiRecommendation
         string explanation,
         DateTime generatedAtUtc,
         DateTime receivedAtUtc,
-        string correlationId)
+        Guid sourceMessageId,
+        Guid correlationId)
     {
         if (assistanceRequestId == Guid.Empty)
         {
@@ -41,6 +45,20 @@ public sealed class AssistanceRequestAiRecommendation
             throw new ArgumentException(
                 "Intelligence recommendation ID is required.",
                 nameof(intelligenceRecommendationId));
+        }
+
+        if (sourceMessageId == Guid.Empty)
+        {
+            throw new ArgumentException(
+                "Source message ID is required.",
+                nameof(sourceMessageId));
+        }
+
+        if (correlationId == Guid.Empty)
+        {
+            throw new ArgumentException(
+                "Correlation ID is required.",
+                nameof(correlationId));
         }
 
         ArgumentNullException.ThrowIfNull(
@@ -102,11 +120,6 @@ public sealed class AssistanceRequestAiRecommendation
                 nameof(receivedAtUtc));
         }
 
-        CorrelationId = NormalizeRequired(
-            correlationId,
-            MaxCorrelationIdLength,
-            nameof(correlationId));
-
         Id = Guid.NewGuid();
         AssistanceRequestId = assistanceRequestId;
         IntelligenceRecommendationId =
@@ -120,6 +133,8 @@ public sealed class AssistanceRequestAiRecommendation
         Score = score;
         GeneratedAtUtc = generatedAtUtc;
         ReceivedAtUtc = receivedAtUtc;
+        SourceMessageId = sourceMessageId;
+        CorrelationId = correlationId;
     }
 
     public Guid Id { get; private set; }
@@ -177,12 +192,6 @@ public sealed class AssistanceRequestAiRecommendation
     public DateTime GeneratedAtUtc { get; private set; }
 
     public DateTime ReceivedAtUtc { get; private set; }
-
-    public string CorrelationId
-    {
-        get;
-        private set;
-    } = string.Empty;
 
     private static string NormalizeRequired(
         string value,

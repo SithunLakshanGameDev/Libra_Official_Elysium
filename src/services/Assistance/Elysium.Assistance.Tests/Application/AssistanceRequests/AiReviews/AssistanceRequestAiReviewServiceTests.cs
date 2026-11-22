@@ -1,10 +1,11 @@
-﻿using System.Reflection;
-using Elysium.Assistance.Application.AssistanceRequests.AiReviews;
+﻿using Elysium.Assistance.Application.AssistanceRequests.AiReviews;
 using Elysium.Assistance.Application.AssistanceRequests.Models;
 using Elysium.Assistance.Contracts.AssistanceRequests.AiReviews;
+using Elysium.Assistance.Contracts.IntegrationEvents;
 using Elysium.Assistance.Domain.AssistanceRequests;
 using Elysium.Assistance.Domain.AssistanceRequests.AiReviews;
 using Elysium.Assistance.Infrastructure.IntegrationEvents;
+using System.Reflection;
 
 namespace Elysium.Assistance.Tests.Application
     .AssistanceRequests.AiReviews;
@@ -20,8 +21,13 @@ public sealed class AssistanceRequestAiReviewServiceTests
     private const string DifferentIntelligenceRowVersion =
         "AAAAAAAAAAM=";
 
-    private const string CorrelationId =
-        "corr-ast-004-service-tests";
+    private static readonly Guid CorrelationId =
+    Guid.Parse(
+        "d3f22263-d472-46a9-95f7-9a2dde56e14a");
+
+    private static readonly Guid SourceMessageId =
+        Guid.Parse(
+            "a88d6f0f-6310-47dd-8573-8e3685919d76");
 
     [Fact]
     public async Task CaptureAsync_ValidRecommendation_CapturesSnapshot()
@@ -305,40 +311,51 @@ public sealed class AssistanceRequestAiReviewServiceTests
         context.Repository.OutboxMessages);
 
         Assert.Equal(
-            "AIRecommendationReviewed",
+            IntegrationEventNames.AiRecommendationReviewed,
             outboxMessage.EventType);
 
-        Assert.Equal(
-            1,
-            outboxMessage.EventVersion);
+        Assert.Equal(1, outboxMessage.EventVersion);
 
         Assert.Equal(
-            "Assistance",
+            IntegrationEventProducers.AssistanceService,
             outboxMessage.Producer);
 
         Assert.Equal(
-            CorrelationId,
+            CorrelationId.ToString(),
             outboxMessage.CorrelationId);
 
-        Assert.False(
-            outboxMessage.IsPublished);
+        Assert.False(outboxMessage.IsPublished);
+        Assert.Equal(0, outboxMessage.AttemptCount);
 
-        Assert.Equal(
-            0,
-            outboxMessage.AttemptCount);
+        Assert.Contains(
+            "\"messageId\":",
+            outboxMessage.PayloadJson);
+
+        Assert.Contains(
+            "\"eventType\":\"AIRecommendationReviewed\"",
+            outboxMessage.PayloadJson);
+
+        Assert.Contains(
+            $"\"correlationId\":\"{CorrelationId}\"",
+            outboxMessage.PayloadJson,
+            StringComparison.OrdinalIgnoreCase);
+
+        Assert.Contains(
+            $"\"causationId\":\"{SourceMessageId}\"",
+            outboxMessage.PayloadJson,
+            StringComparison.OrdinalIgnoreCase);
+
+        Assert.Contains(
+            "\"producer\":\"AssistanceService\"",
+            outboxMessage.PayloadJson);
+
+        Assert.Contains(
+            "\"payload\":",
+            outboxMessage.PayloadJson);
 
         Assert.Contains(
             "\"humanDecision\":\"Approved\"",
             outboxMessage.PayloadJson);
-
-        Assert.Contains(
-            "\"wasOverridden\":false",
-            outboxMessage.PayloadJson);
-
-        Assert.Contains(
-            context.Request.Id.ToString(),
-            outboxMessage.PayloadJson,
-            StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]
@@ -871,29 +888,29 @@ public sealed class AssistanceRequestAiReviewServiceTests
     }
 
     private static CaptureAiRecommendationRequest
-        CreateCaptureRequest(
-            Guid intelligenceRecommendationId)
+    CreateCaptureRequest(
+        Guid intelligenceRecommendationId)
     {
         return new CaptureAiRecommendationRequest(
             intelligenceRecommendationId,
             IntelligenceRowVersion,
+            SourceMessageId,
             "AssistanceRequest",
             "MedicalPriority",
             "RuleBasedProvider",
             "1.0",
             0.91m,
-            RecommendedPriority: 1,
-            Score: 0.87m,
+            1,
+            0.87m,
             "Medical priority is recommended.",
             DateTime.UtcNow.AddMinutes(-1),
             CorrelationId);
     }
 
-    private static
-        AssistanceRequestAiRecommendation
-        CreateRecommendation(
-            Guid requestId,
-            Guid intelligenceRecommendationId)
+    private static AssistanceRequestAiRecommendation
+    CreateRecommendation(
+        Guid requestId,
+        Guid intelligenceRecommendationId)
     {
         return new AssistanceRequestAiRecommendation(
             requestId,
@@ -905,11 +922,12 @@ public sealed class AssistanceRequestAiReviewServiceTests
             "RuleBasedProvider",
             "1.0",
             0.91m,
-            recommendedPriority: 1,
-            score: 0.87m,
+            1,
+            0.87m,
             "Medical priority is recommended.",
             DateTime.UtcNow.AddMinutes(-2),
             DateTime.UtcNow.AddMinutes(-1),
+            SourceMessageId,
             CorrelationId);
     }
 

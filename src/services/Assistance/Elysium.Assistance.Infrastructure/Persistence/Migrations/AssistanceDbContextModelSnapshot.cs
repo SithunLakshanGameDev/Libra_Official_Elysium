@@ -34,10 +34,8 @@ namespace Elysium.Assistance.Infrastructure.Persistence.Migrations
                         .HasPrecision(5, 4)
                         .HasColumnType("decimal(5,4)");
 
-                    b.Property<string>("CorrelationId")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
+                    b.Property<Guid>("CorrelationId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("Explanation")
                         .IsRequired()
@@ -79,6 +77,9 @@ namespace Elysium.Assistance.Infrastructure.Persistence.Migrations
                         .HasPrecision(5, 4)
                         .HasColumnType("decimal(5,4)");
 
+                    b.Property<Guid>("SourceMessageId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<string>("SubjectType")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -87,6 +88,9 @@ namespace Elysium.Assistance.Infrastructure.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("IntelligenceRecommendationId")
+                        .IsUnique();
+
+                    b.HasIndex("SourceMessageId")
                         .IsUnique();
 
                     b.HasIndex("AssistanceRequestId", "ReceivedAtUtc");
@@ -105,10 +109,8 @@ namespace Elysium.Assistance.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("AssistanceRequestId")
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<string>("CorrelationId")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
+                    b.Property<Guid>("CorrelationId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("Decision")
                         .IsRequired()
