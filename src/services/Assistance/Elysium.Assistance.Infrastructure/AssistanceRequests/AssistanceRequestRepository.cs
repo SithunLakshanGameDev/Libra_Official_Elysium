@@ -6,6 +6,8 @@ using Elysium.Assistance.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Elysium.Assistance.Domain.AssistanceRequests.Escalations;
 using Microsoft.Data.SqlClient;
+using Elysium.Assistance.Domain.AssistanceRequests.AiReviews;
+using Elysium.Assistance.Domain.IntegrationEvents;
 
 namespace Elysium.Assistance.Infrastructure.AssistanceRequests;
 
@@ -245,6 +247,14 @@ public sealed class AssistanceRequestRepository
                 "an unresolved escalation.",
                 exception);
         }
+        catch (DbUpdateException exception)
+            when (IsAiRecommendationConflict(exception))
+        {
+            throw new AiRecommendationConflictException(
+                "The Intelligence recommendation has " +
+                "already been captured.",
+                exception);
+        }
     }
 
     private static bool IsOpenEscalationConflict(
@@ -319,5 +329,111 @@ public sealed class AssistanceRequestRepository
 
         _dbContext.AssistanceRequestEscalations.Add(
             escalation);
+    }
+
+    public Task<AssistanceRequestAiRecommendation?>
+    GetAiRecommendationAsync(
+        Guid requestId,
+        Guid intelligenceRecommendationId,
+        CancellationToken cancellationToken)
+    {
+        return _dbContext
+            .AssistanceRequestAiRecommendations
+            .AsNoTracking()
+            .SingleOrDefaultAsync(
+                recommendation =>
+                    recommendation.AssistanceRequestId
+                        == requestId
+                    && recommendation
+                        .IntelligenceRecommendationId
+                        == intelligenceRecommendationId,
+                cancellationToken);
+    }
+
+    public Task<AssistanceRequestAiReview?>
+    GetLatestAiReviewAsync(
+        Guid aiRecommendationSnapshotId,
+        CancellationToken cancellationToken)
+    {
+        return _dbContext
+            .AssistanceRequestAiReviews
+            .AsNoTracking()
+            .Where(review =>
+                review.AiRecommendationSnapshotId
+                    == aiRecommendationSnapshotId)
+            .OrderByDescending(review =>
+                review.ReviewSequence)
+            .FirstOrDefaultAsync(
+                cancellationToken);
+    }
+
+    public async Task<
+    IReadOnlyCollection<AssistanceRequestAiReview>>
+    GetAiReviewsAsync(
+        Guid requestId,
+        CancellationToken cancellationToken)
+    {
+        return await _dbContext
+            .AssistanceRequestAiReviews
+            .AsNoTracking()
+            .Where(review =>
+                review.AssistanceRequestId == requestId)
+            .OrderBy(review =>
+                review.ReviewedAtUtc)
+            .ThenBy(review =>
+                review.ReviewSequence)
+            .ThenBy(review =>
+                review.Id)
+            .ToArrayAsync(cancellationToken);
+    }
+
+    public void AddAiRecommendation(
+    AssistanceRequestAiRecommendation recommendation)
+    {
+        ArgumentNullException.ThrowIfNull(
+            recommendation);
+
+        _dbContext
+            .AssistanceRequestAiRecommendations
+            .Add(recommendation);
+    }
+
+    public void AddAiReview(
+    AssistanceRequestAiReview review)
+    {
+        ArgumentNullException.ThrowIfNull(review);
+
+        _dbContext
+            .AssistanceRequestAiReviews
+            .Add(review);
+    }
+
+    private static bool IsAiRecommendationConflict(
+    DbUpdateException exception)
+    {
+        if (exception.InnerException
+            is not SqlException sqlException)
+        {
+            return false;
+        }
+
+        var isUniqueViolation =
+            sqlException.Number is 2601 or 2627;
+
+        return isUniqueViolation
+            && sqlException.Message.Contains(
+                "IX_AssistanceRequestAiRecommendations_" +
+                "IntelligenceRecommendationId",
+                StringComparison.OrdinalIgnoreCase);
+    }
+
+    public void AddOutboxMessage(
+    OutboxMessage outboxMessage)
+    {
+        ArgumentNullException.ThrowIfNull(
+            outboxMessage);
+
+        _dbContext.OutboxMessages.Add(
+            outboxMessage);
     }
 }
