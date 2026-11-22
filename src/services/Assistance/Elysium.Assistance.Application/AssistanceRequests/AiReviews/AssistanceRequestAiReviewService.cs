@@ -150,18 +150,6 @@ public sealed class AssistanceRequestAiReviewService
                     AssistanceRequestAiReviewFailure.NotFound);
         }
 
-        if (assistanceRequest.Status !=
-            AssistanceRequestStatus
-                .AwaitingHumanDecision)
-        {
-            return AssistanceRequestAiReviewOperationResult
-                .Failed(
-                    AssistanceRequestAiReviewFailure
-                        .InvalidOperation,
-                    "The assistance request must be in " +
-                    "AwaitingHumanDecision status.");
-        }
-
         var snapshot =
             await _repository.GetAiRecommendationAsync(
                 requestId,
@@ -236,6 +224,18 @@ public sealed class AssistanceRequestAiReviewService
                 .Failed(
                     AssistanceRequestAiReviewFailure.Conflict,
                     policy.Error);
+        }
+
+        if (assistanceRequest.Status !=
+            AssistanceRequestStatus
+                .AwaitingHumanDecision)
+        {
+            return AssistanceRequestAiReviewOperationResult
+                .Failed(
+                    AssistanceRequestAiReviewFailure
+                        .InvalidOperation,
+                    "The assistance request must be in " +
+                    "AwaitingHumanDecision status.");
         }
 
         var sequence =

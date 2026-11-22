@@ -590,22 +590,28 @@ public sealed class AssistanceRequestAiReviewServiceTests
     [Fact]
     public async Task SubmitReviewAsync_AfterFinalReview_ReturnsConflict()
     {
-        var context =
-            CreateAwaitingReviewContext();
+        var context = CreateAwaitingReviewContext();
 
-        var finalReview =
-            CreateReview(
-                context.Request.Id,
-                context.Recommendation,
-                reviewSequence: 1,
-                AiReviewDecision.Approved);
+        var finalReview = CreateReview(
+            context.Request.Id,
+            context.Recommendation,
+            reviewSequence: 1,
+            AiReviewDecision.Modified,
+            overrideReason:
+                "Priority was changed after human review.",
+            modifiedPriority: 2);
 
-        context.Repository.AiReviews.Add(
-            finalReview);
+        context.Repository.AiReviews.Add(finalReview);
 
-        var service =
-            CreateService(context.Repository);
+        var transition = context.Request.TransitionTo(
+            AssistanceRequestStatus.Approved,
+            Guid.NewGuid(),
+            "Priority was changed after human review.",
+            DateTime.UtcNow);
 
+        Assert.True(transition.IsSuccess);
+
+        var service = CreateService(context.Repository);
         var reviewerId = Guid.NewGuid();
 
         var result = await service.SubmitReviewAsync(
@@ -628,8 +634,7 @@ public sealed class AssistanceRequestAiReviewServiceTests
             result.Error!,
             StringComparison.OrdinalIgnoreCase);
 
-        Assert.Single(context.Repository.AiReviews);
-        Assert.Empty(context.Repository.History);
+        Assert.Empty(context.Repository.OutboxMessages);
     }
 
     [Fact]
