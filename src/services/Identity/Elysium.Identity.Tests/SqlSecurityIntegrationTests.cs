@@ -191,6 +191,18 @@ public sealed class SqlSecurityIntegrationTests(SqlIdentityFixture fixture) : IC
         Assert.Contains(jwt.Claims, c => c.Type == "sid");
         Assert.Contains(jwt.Claims, c => c.Type == "security_stamp");
         Assert.InRange((login.AccessTokenExpiresAtUtc - DateTimeOffset.UtcNow).TotalMinutes, 13, 16);
+        using var anonymous = fixture.Client();
+        using var denied = await anonymous.GetAsync("/api/v1/auth/session");
+        Assert.Equal(HttpStatusCode.Unauthorized, denied.StatusCode);
+        using var authenticated = fixture.Client(login.AccessToken);
+        using var response = await authenticated.GetAsync("/api/v1/auth/session");
+        response.EnsureSuccessStatusCode();
+        var profile = await response.Content.ReadFromJsonAsync<SessionResponse>();
+        Assert.NotNull(profile);
+        Assert.Equal(user.Id, profile.UserId);
+        Assert.Equal("Fictional Integration Account", profile.DisplayName);
+        Assert.Contains(IdentityRoles.Citizen, profile.Roles);
+        Assert.True(response.Headers.CacheControl?.NoStore);
         await using var scope = fixture.Factory.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<IdentityDbContext>();
         var stored = await db.RefreshTokens.SingleAsync(x => x.UserId == user.Id);
