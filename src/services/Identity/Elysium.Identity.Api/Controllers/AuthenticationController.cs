@@ -18,6 +18,23 @@ public sealed class AuthenticationController : ControllerBase
         _authenticationService = authenticationService;
     }
 
+    [Authorize]
+    [HttpGet("session")]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    [ProducesResponseType(typeof(SessionResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> Session(CancellationToken cancellationToken)
+    {
+        var userId = User.FindFirst("sub")?.Value;
+        if (string.IsNullOrEmpty(userId)) return Challenge();
+
+        var name = await _authenticationService.GetDisplayNameAsync(userId, cancellationToken);
+        if (name is null) return Challenge();
+
+        var roles = User.FindAll("role").Select(claim => claim.Value).ToArray();
+        return Ok(new SessionResponse(userId, name, roles));
+    }
+
     [AllowAnonymous]
     [HttpPost("login")]
     [ProducesResponseType(typeof(LoginResponse), StatusCodes.Status200OK)]

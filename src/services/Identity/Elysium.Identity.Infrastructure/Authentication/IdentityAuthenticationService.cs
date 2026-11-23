@@ -28,6 +28,12 @@ public sealed class IdentityAuthenticationService : IAuthenticationService
         _jwtOptions = jwtOptions.Value;
     }
 
+    public Task<string?> GetDisplayNameAsync(string userId, CancellationToken cancellationToken) =>
+        _db.Users.AsNoTracking()
+            .Where(user => user.Id == userId && user.IsActive)
+            .Select(user => user.FullName == "" ? (user.UserName ?? user.Id) : user.FullName)
+            .SingleOrDefaultAsync(cancellationToken);
+
     public async Task<AuthenticationTokens?> LoginAsync(
         string email,
         string password,
