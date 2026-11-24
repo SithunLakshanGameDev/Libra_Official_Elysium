@@ -9,6 +9,7 @@ public sealed class SubmitAiReviewRequestValidatorTests
 {
     private readonly SubmitAiReviewRequestValidator
         _validator = new();
+    private static readonly Guid CorrelationId = Guid.Parse("d3f22263-d472-46a9-95f7-9a2dde56e14a");
 
     [Theory]
     [InlineData("Approved")]
@@ -130,53 +131,58 @@ public sealed class SubmitAiReviewRequestValidatorTests
     }
 
     private static SubmitAiReviewRequest
-        CreateValidRequest(string decision)
+    CreateValidRequest(
+        string decision)
     {
         return decision.ToLowerInvariant() switch
         {
-            "modified" => new SubmitAiReviewRequest(
-                Guid.NewGuid(),
-                "AAAAAAAAAAE=",
-                "AAAAAAAAAAI=",
-                decision,
-                "Priority was understated.",
-                null,
-                2,
-                null,
-                Guid.NewGuid().ToString()),
+            "modified" =>
+                new SubmitAiReviewRequest(
+                    Guid.NewGuid(),
+                    "AAAAAAAAAAE=",
+                    "AAAAAAAAAAI=",
+                    decision,
+                    "Priority was understated.",
+                    null,
+                    2,
+                    null,
+                    CorrelationId),
 
-            "rejected" => new SubmitAiReviewRequest(
-                Guid.NewGuid(),
-                "AAAAAAAAAAE=",
-                "AAAAAAAAAAI=",
-                decision,
-                "Recommendation conflicts with evidence.",
-                null,
-                null,
-                null,
-                Guid.NewGuid().ToString()),
+            "rejected" =>
+                new SubmitAiReviewRequest(
+                    Guid.NewGuid(),
+                    "AAAAAAAAAAE=",
+                    "AAAAAAAAAAI=",
+                    decision,
+                    "Recommendation conflicts with evidence.",
+                    null,
+                    null,
+                    null,
+                    CorrelationId),
 
-            "deferred" => new SubmitAiReviewRequest(
-                Guid.NewGuid(),
-                "AAAAAAAAAAE=",
-                "AAAAAAAAAAI=",
-                decision,
-                null,
-                "Additional evidence is required.",
-                null,
-                null,
-                Guid.NewGuid().ToString()),
+            "deferred" =>
+                new SubmitAiReviewRequest(
+                    Guid.NewGuid(),
+                    "AAAAAAAAAAE=",
+                    "AAAAAAAAAAI=",
+                    decision,
+                    null,
+                    "Additional evidence is required.",
+                    null,
+                    null,
+                    CorrelationId),
 
-            _ => new SubmitAiReviewRequest(
-                Guid.NewGuid(),
-                "AAAAAAAAAAE=",
-                "AAAAAAAAAAI=",
-                decision,
-                null,
-                null,
-                null,
-                null,
-                Guid.NewGuid().ToString())
+            _ =>
+                new SubmitAiReviewRequest(
+                    Guid.NewGuid(),
+                    "AAAAAAAAAAE=",
+                    "AAAAAAAAAAI=",
+                    decision,
+                    null,
+                    null,
+                    null,
+                    null,
+                    CorrelationId)
         };
     }
 }

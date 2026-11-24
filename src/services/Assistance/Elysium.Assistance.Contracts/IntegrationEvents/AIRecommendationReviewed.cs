@@ -1,11 +1,6 @@
 ﻿namespace Elysium.Assistance.Contracts.IntegrationEvents;
 
 public sealed record AIRecommendationReviewed(
-    Guid EventId,
-    int EventVersion,
-    DateTime OccurredAtUtc,
-    string CorrelationId,
-    string Producer,
     Guid AssistanceRequestId,
     Guid IntelligenceRecommendationId,
     Guid AiReviewId,

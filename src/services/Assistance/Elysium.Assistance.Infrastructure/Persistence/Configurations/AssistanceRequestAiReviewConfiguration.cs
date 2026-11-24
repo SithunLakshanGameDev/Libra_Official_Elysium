@@ -53,25 +53,17 @@ public sealed class AssistanceRequestAiReviewConfiguration
                 AssistanceRequestAiReview
                     .MaxReviewNotesLength);
 
-        builder.Property(review =>
-            review.ModifiedPriority);
+        builder.Property(review => review.ModifiedPriority);
 
-        builder.Property(review =>
-            review.ModifiedCoordinatorUserId);
+        builder.Property(review => review.ModifiedCoordinatorUserId);
 
-        builder.Property(review =>
-                review.ReviewerUserId)
+        builder.Property(review => review.ReviewerUserId)
             .IsRequired();
 
-        builder.Property(review =>
-                review.ReviewedAtUtc)
+        builder.Property(review => review.ReviewedAtUtc)
             .IsRequired();
 
-        builder.Property(review =>
-                review.CorrelationId)
-            .HasMaxLength(
-                AssistanceRequestAiReview
-                    .MaxCorrelationIdLength)
+        builder.Property(review => review.CorrelationId)
             .IsRequired();
 
         builder.Property(review => review.RowVersion)
@@ -80,29 +72,18 @@ public sealed class AssistanceRequestAiReviewConfiguration
 
         builder.HasOne<AssistanceRequest>()
             .WithMany()
-            .HasForeignKey(review =>
-                review.AssistanceRequestId)
+            .HasForeignKey(review => review.AssistanceRequestId)
             .OnDelete(DeleteBehavior.Cascade);
 
-        builder.HasOne<
-                AssistanceRequestAiRecommendation>()
+        builder.HasOne< AssistanceRequestAiRecommendation>()
             .WithMany()
-            .HasForeignKey(review =>
-                review.AiRecommendationSnapshotId)
+            .HasForeignKey(review => review.AiRecommendationSnapshotId)
             .OnDelete(DeleteBehavior.Restrict);
 
-        builder.HasIndex(review => new
-        {
-            review.AiRecommendationSnapshotId,
-            review.ReviewSequence
-        })
+        builder.HasIndex(review => new { review.AiRecommendationSnapshotId, review.ReviewSequence })
         .IsUnique();
 
-        builder.HasIndex(review => new
-        {
-            review.AssistanceRequestId,
-            review.ReviewedAtUtc
-        });
+        builder.HasIndex(review => new { review.AssistanceRequestId, review.ReviewedAtUtc });
 
         builder.HasIndex(review =>
             review.ReviewerUserId);

@@ -10,6 +10,14 @@ public sealed class AssistanceRequestAiReviewTests
     private static readonly DateTime ReceivedAtUtc =
         GeneratedAtUtc.AddMinutes(1);
 
+    private static readonly Guid CorrelationId =
+    Guid.Parse(
+        "d3f22263-d472-46a9-95f7-9a2dde56e14a");
+
+    private static readonly Guid SourceMessageId =
+        Guid.Parse(
+            "a88d6f0f-6310-47dd-8573-8e3685919d76");
+
     [Fact]
     public void Recommendation_WithValidValues_CreatesSnapshot()
     {
@@ -28,9 +36,8 @@ public sealed class AssistanceRequestAiReviewTests
         Assert.Equal(0.91m, recommendation.Confidence);
         Assert.Equal(1, recommendation.RecommendedPriority);
         Assert.Equal(0.87m, recommendation.Score);
-        Assert.Equal(
-            "corr-ast-004-001",
-            recommendation.CorrelationId);
+        Assert.Equal(CorrelationId, recommendation.CorrelationId);
+        Assert.Equal(SourceMessageId,recommendation.SourceMessageId);
     }
 
     [Fact]
@@ -67,7 +74,8 @@ public sealed class AssistanceRequestAiReviewTests
                 "Explanation.",
                 GeneratedAtUtc,
                 ReceivedAtUtc,
-                "corr-1");
+                SourceMessageId,
+                CorrelationId);
 
         Assert.Throws<
             ArgumentOutOfRangeException>(action);
@@ -91,7 +99,8 @@ public sealed class AssistanceRequestAiReviewTests
                 "Explanation.",
                 GeneratedAtUtc,
                 GeneratedAtUtc.AddSeconds(-1),
-                "corr-1");
+                SourceMessageId,
+                CorrelationId);
 
         Assert.Throws<ArgumentException>(action);
     }
@@ -270,16 +279,21 @@ public sealed class AssistanceRequestAiReviewTests
     {
         var action = () =>
             new AssistanceRequestAiReview(
-                Guid.NewGuid(),
-                Guid.NewGuid(),
-                Guid.NewGuid(),
-                1,
-                AiReviewDecision.Approved,
-                Guid.Empty,
-                DateTime.UtcNow,
-                "corr-1");
+                assistanceRequestId: Guid.NewGuid(),
+                aiRecommendationSnapshotId: Guid.NewGuid(),
+                intelligenceRecommendationId: Guid.NewGuid(),
+                reviewSequence: 1,
+                decision: AiReviewDecision.Approved,
+                reviewerUserId: Guid.Empty,
+                reviewedAtUtc: DateTime.UtcNow,
+                correlationId: CorrelationId);
 
-        Assert.Throws<ArgumentException>(action);
+        var exception =
+            Assert.Throws<ArgumentException>(action);
+
+        Assert.Equal(
+            "reviewerUserId",
+            exception.ParamName);
     }
 
     [Fact]
@@ -294,13 +308,14 @@ public sealed class AssistanceRequestAiReviewTests
                 AiReviewDecision.Approved,
                 Guid.NewGuid(),
                 DateTime.Now,
-                "corr-1");
+                CorrelationId);
 
         Assert.Throws<ArgumentException>(action);
     }
 
     private static AssistanceRequestAiRecommendation
-        CreateRecommendation(byte[] rowVersion)
+    CreateRecommendation(
+        byte[] rowVersion)
     {
         return new AssistanceRequestAiRecommendation(
             Guid.NewGuid(),
@@ -316,15 +331,11 @@ public sealed class AssistanceRequestAiReviewTests
             "The request should receive medical priority.",
             GeneratedAtUtc,
             ReceivedAtUtc,
-            "corr-ast-004-001");
+            SourceMessageId,
+            CorrelationId);
     }
 
-    private static AssistanceRequestAiReview CreateReview(
-        AiReviewDecision decision,
-        string? overrideReason = null,
-        string? reviewNotes = null,
-        int? modifiedPriority = null,
-        Guid? modifiedCoordinatorUserId = null)
+    private static AssistanceRequestAiReview CreateReview(AiReviewDecision decision,string? overrideReason = null,string? reviewNotes = null,int? modifiedPriority = null,Guid? modifiedCoordinatorUserId = null)
     {
         return new AssistanceRequestAiReview(
             Guid.NewGuid(),
@@ -334,7 +345,7 @@ public sealed class AssistanceRequestAiReviewTests
             decision,
             Guid.NewGuid(),
             DateTime.UtcNow,
-            "corr-ast-004-001",
+            CorrelationId,
             overrideReason,
             reviewNotes,
             modifiedPriority,
