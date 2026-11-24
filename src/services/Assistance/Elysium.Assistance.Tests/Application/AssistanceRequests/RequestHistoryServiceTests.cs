@@ -1,6 +1,8 @@
 ﻿using Elysium.Assistance.Application.AssistanceRequests.Models;
 using Elysium.Assistance.Application.AssistanceRequests.Services;
 using Elysium.Assistance.Domain.AssistanceRequests;
+using Elysium.Assistance.Infrastructure.IntegrationEvents;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using System.Reflection;
 
@@ -181,12 +183,12 @@ public sealed class RequestHistoryServiceTests
     }
 
     private static AssistanceRequestService CreateService(
-        FakeAssistanceRequestRepository repository)
+    FakeAssistanceRequestRepository repository)
     {
         return new AssistanceRequestService(
             repository,
-            NullLogger<
-                AssistanceRequestService>.Instance);
+            NullLogger<AssistanceRequestService>.Instance,
+            new SystemTextJsonIntegrationEventSerializer());
     }
 
     private static AssistanceRequest CreateRequest()

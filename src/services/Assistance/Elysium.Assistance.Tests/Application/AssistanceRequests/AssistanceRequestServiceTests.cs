@@ -1,7 +1,9 @@
 ﻿using Elysium.Assistance.Application.AssistanceRequests.Models;
 using Elysium.Assistance.Application.AssistanceRequests.Services;
 using Elysium.Assistance.Contracts.AssistanceRequests;
+using Elysium.Assistance.Contracts.IntegrationEvents;
 using Elysium.Assistance.Domain.AssistanceRequests;
+using Elysium.Assistance.Infrastructure.IntegrationEvents;
 using Microsoft.Extensions.Logging.Abstractions;
 
 
@@ -45,27 +47,17 @@ public sealed class AssistanceRequestServiceTests
 
         var savedRequest = Assert.Single(repository.Requests);
 
-        Assert.Equal(
-            result.Response.Id,
-            savedRequest.Id);
+        Assert.Equal(result.Response.Id,savedRequest.Id);
 
-        Assert.Equal(
-            requesterUserId,
-            savedRequest.RequesterUserId);
+        Assert.Equal(requesterUserId,savedRequest.RequesterUserId);
 
-        Assert.Equal(
-            AssistanceRequestStatus.Submitted,
-            savedRequest.Status);
+        Assert.Equal(AssistanceRequestStatus.Submitted,savedRequest.Status);
 
         var history = Assert.Single(repository.History);
 
         Assert.Equal(savedRequest.Id, history.AssistanceRequestId);
-        Assert.Equal(
-            AssistanceRequestStatus.Submitted,
-            history.FromStatus);
-        Assert.Equal(
-            AssistanceRequestStatus.Submitted,
-            history.ToStatus);
+        Assert.Equal(AssistanceRequestStatus.Submitted,history.FromStatus);
+        Assert.Equal(AssistanceRequestStatus.Submitted,history.ToStatus);
         Assert.Equal(requesterUserId, history.ChangedByUserId);
 
         var evidence = Assert.Single(repository.Evidence);
@@ -75,6 +67,15 @@ public sealed class AssistanceRequestServiceTests
         Assert.Equal("medical-report.pdf", evidence.FileName);
         Assert.Equal("application/pdf", evidence.ContentType);
         Assert.Equal(2048, evidence.FileSizeBytes);
+
+        var outboxMessage = Assert.Single(repository.OutboxMessages);
+
+        Assert.Equal(IntegrationEventNames.AssistanceRequestSubmitted,outboxMessage.EventType);
+        Assert.Equal(1,outboxMessage.EventVersion);
+        Assert.Equal(IntegrationEventProducers.AssistanceService,outboxMessage.Producer);
+        Assert.Contains("\"eventType\":\"AssistanceRequestSubmitted\"",outboxMessage.PayloadJson);
+        Assert.Contains("\"payload\":",outboxMessage.PayloadJson);
+        Assert.Contains("\"referenceNumber\"",outboxMessage.PayloadJson);
     }
 
     [Fact]
@@ -82,9 +83,7 @@ public sealed class AssistanceRequestServiceTests
     {
         // Arrange
         var repository = new FakeAssistanceRequestRepository
-        {
-            CrisisExists = false
-        };
+        {CrisisExists = false};
 
         var service = CreateService(repository);
 
@@ -103,6 +102,7 @@ public sealed class AssistanceRequestServiceTests
         Assert.Empty(repository.Requests);
         Assert.Empty(repository.History);
         Assert.Empty(repository.Evidence);
+        Assert.Empty(repository.OutboxMessages);
     }
 
     [Fact]
@@ -135,6 +135,7 @@ public sealed class AssistanceRequestServiceTests
         Assert.Empty(repository.Requests);
         Assert.Empty(repository.History);
         Assert.Empty(repository.Evidence);
+        Assert.Empty(repository.OutboxMessages);
     }
 
     [Fact]
@@ -376,9 +377,7 @@ public sealed class AssistanceRequestServiceTests
             evidence ?? []);
     }
 
-    private static AssistanceRequest CreateDomainRequest(
-        Guid requesterUserId,
-        string referenceNumber = "AST-TEST-001")
+    private static AssistanceRequest CreateDomainRequest(Guid requesterUserId,string referenceNumber = "AST-TEST-001")
     {
         return new AssistanceRequest(
             Guid.NewGuid(),
@@ -389,9 +388,7 @@ public sealed class AssistanceRequestServiceTests
             4);
     }
 
-    private static EvidenceMetadata CreateEvidence(
-        Guid requestId,
-        Guid uploaderUserId)
+    private static EvidenceMetadata CreateEvidence(Guid requestId,Guid uploaderUserId)
     {
         return new EvidenceMetadata(
             requestId,
@@ -403,8 +400,7 @@ public sealed class AssistanceRequestServiceTests
             "Medical report supplied by requester.");
     }
 
-    private static AssistanceRequestAccessContext
-    OwnerOnlyAccess(Guid userId)
+    private static AssistanceRequestAccessContext OwnerOnlyAccess(Guid userId)
     {
         return new AssistanceRequestAccessContext(
             userId,
@@ -413,8 +409,7 @@ public sealed class AssistanceRequestServiceTests
             new HashSet<Guid>());
     }
 
-    private static AssistanceRequestAccessContext
-        ReadAllAccess(Guid userId)
+    private static AssistanceRequestAccessContext ReadAllAccess(Guid userId)
     {
         return new AssistanceRequestAccessContext(
             userId,
@@ -423,37 +418,12 @@ public sealed class AssistanceRequestServiceTests
             new HashSet<Guid>());
     }
 
-    private static AssistanceRequestAccessContext
-        CrisisScopedAccess(
-            Guid userId,
-            Guid crisisId)
-    {
-        return new AssistanceRequestAccessContext(
-            userId,
-            CanReadAll: false,
-            new HashSet<Guid> { crisisId },
-            new HashSet<Guid>());
-    }
-
-    private static AssistanceRequestAccessContext
-        OperationalAreaScopedAccess(
-            Guid userId,
-            Guid operationalAreaId)
-    {
-        return new AssistanceRequestAccessContext(
-            userId,
-            CanReadAll: false,
-            new HashSet<Guid>(),
-            new HashSet<Guid>
-            {
-            operationalAreaId
-            });
-    }
     private static AssistanceRequestService CreateService(
     FakeAssistanceRequestRepository repository)
     {
         return new AssistanceRequestService(
             repository,
-            NullLogger<AssistanceRequestService>.Instance);
+            NullLogger<AssistanceRequestService>.Instance,
+            new SystemTextJsonIntegrationEventSerializer());
     }
 }
