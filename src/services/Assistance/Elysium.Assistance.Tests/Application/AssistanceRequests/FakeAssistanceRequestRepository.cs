@@ -37,6 +37,8 @@ internal sealed class FakeAssistanceRequestRepository
 
     public bool ThrowAiRecommendationConflict { get; set;}
 
+    public List<InboxMessage> InboxMessages {get;} = [];
+
     public Task<bool> HasOpenEscalationAsync(
     Guid requestId,
     CancellationToken cancellationToken)
@@ -346,6 +348,18 @@ internal sealed class FakeAssistanceRequestRepository
         return Task.FromResult(messages);
     }
 
+    public Task<InboxMessage?> GetInboxMessageAsync(Guid messageId,string consumerName,CancellationToken cancellationToken)
+    {
+        InboxMessage? inboxMessage =
+            InboxMessages.SingleOrDefault(
+                item =>
+                    item.MessageId == messageId
+                    && item.ConsumerName == consumerName);
+
+        return Task.FromResult(
+            inboxMessage);
+    }
+
     public void AddAiRecommendation( AssistanceRequestAiRecommendation recommendation)
     { AiRecommendations.Add(recommendation);}
 
@@ -357,4 +371,7 @@ internal sealed class FakeAssistanceRequestRepository
 
     public void UpdateOutboxMessage(OutboxMessage message)
     {}
+
+    public void AddInboxMessage(InboxMessage inboxMessage)
+    { InboxMessages.Add(inboxMessage); }
 }

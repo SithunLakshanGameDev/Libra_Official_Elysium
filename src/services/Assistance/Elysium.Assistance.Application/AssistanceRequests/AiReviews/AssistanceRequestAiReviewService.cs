@@ -375,6 +375,81 @@ public sealed class AssistanceRequestAiReviewService
 
         _repository.AddOutboxMessage(outboxMessage);
 
+        if (review.Decision is
+    AiReviewDecision.Approved
+    or AiReviewDecision.Modified)
+        {
+            var allocationPayload =
+                new ResourceAllocationRequested(
+                    AssistanceRequestId:
+                        assistanceRequest.Id,
+                    AiReviewId:
+                        review.Id,
+                    IntelligenceRecommendationId:
+                        snapshot.IntelligenceRecommendationId,
+                    RequestType:
+                        assistanceRequest.RequestType,
+                    PeopleAffected:
+                        assistanceRequest.PeopleAffected,
+                    Priority:
+                        review.ModifiedPriority
+                        ?? snapshot.RecommendedPriority,
+                    PreferredCoordinatorUserId:
+                        review.ModifiedCoordinatorUserId,
+                    RequestedByUserId:
+                        review.ReviewerUserId,
+                    RequestedAtUtc:
+                        review.ReviewedAtUtc);
+
+            var allocationEnvelope =
+                new IntegrationEventEnvelope<
+                    ResourceAllocationRequested>(
+                    MessageId:
+                        Guid.NewGuid(),
+                    EventType:
+                        IntegrationEventNames
+                            .ResourceAllocationRequested,
+                    EventVersion:
+                        1,
+                    OccurredAtUtc:
+                        review.ReviewedAtUtc,
+                    CorrelationId:
+                        review.CorrelationId,
+                    CausationId:
+                        envelope.MessageId,
+                    Producer:
+                        IntegrationEventProducers
+                            .AssistanceService,
+                    Payload:
+                        allocationPayload);
+
+            var allocationPayloadJson =
+                _eventSerializer.Serialize(
+                    allocationEnvelope);
+
+            var allocationOutboxMessage =
+                new OutboxMessage(
+                    eventId:
+                        allocationEnvelope.MessageId,
+                    eventType:
+                        allocationEnvelope.EventType,
+                    eventVersion:
+                        allocationEnvelope.EventVersion,
+                    payloadJson:
+                        allocationPayloadJson,
+                    correlationId:
+                        allocationEnvelope
+                            .CorrelationId
+                            .ToString(),
+                    producer:
+                        allocationEnvelope.Producer,
+                    occurredAtUtc:
+                        allocationEnvelope.OccurredAtUtc);
+
+            _repository.AddOutboxMessage(
+                allocationOutboxMessage);
+        }
+
         try
         {
             await _repository.SaveChangesAsync(

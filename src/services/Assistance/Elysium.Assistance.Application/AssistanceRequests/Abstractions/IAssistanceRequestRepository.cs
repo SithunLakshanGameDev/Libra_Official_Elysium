@@ -116,4 +116,13 @@ public interface IAssistanceRequestRepository
 
     void UpdateOutboxMessage(
     OutboxMessage message);
+
+    Task<InboxMessage?> GetInboxMessageAsync(
+    Guid messageId,
+    string consumerName,
+    CancellationToken cancellationToken);
+
+    void AddInboxMessage(
+        InboxMessage inboxMessage);
+
 }

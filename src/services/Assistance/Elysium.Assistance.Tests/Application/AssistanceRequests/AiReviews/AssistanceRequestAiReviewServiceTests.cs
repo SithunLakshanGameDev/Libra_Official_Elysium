@@ -306,9 +306,21 @@ public sealed class AssistanceRequestAiReviewServiceTests
             Convert.FromBase64String(
                 AssistanceRowVersion),
             context.Repository.OriginalRowVersion);
-        var outboxMessage =
-    Assert.Single(
-        context.Repository.OutboxMessages);
+
+        Assert.Equal(2,context.Repository.OutboxMessages.Count);
+
+        var outboxMessage =context.Repository.OutboxMessages.Single(message =>
+                        message.EventType ==IntegrationEventNames.AiRecommendationReviewed);
+
+        var allocationEvent =context.Repository.OutboxMessages.Single(message =>
+                        message.EventType ==IntegrationEventNames.ResourceAllocationRequested);
+
+        Assert.NotNull(allocationEvent);
+        Assert.Equal(IntegrationEventNames.ResourceAllocationRequested,allocationEvent.EventType);
+
+        Assert.Contains(
+            "\"eventType\":\"ResourceAllocationRequested\"",
+            allocationEvent.PayloadJson);
 
         Assert.Equal(
             IntegrationEventNames.AiRecommendationReviewed,
@@ -416,9 +428,17 @@ public sealed class AssistanceRequestAiReviewServiceTests
         Assert.Single(context.Repository.AiReviews);
         Assert.Single(context.Repository.History);
 
-        var outboxMessage =
-    Assert.Single(
-        context.Repository.OutboxMessages);
+        Assert.Equal(2,context.Repository.OutboxMessages.Count);
+
+        var outboxMessage =context.Repository.OutboxMessages.Single(message =>
+                        message.EventType ==IntegrationEventNames.AiRecommendationReviewed);
+
+        var allocationEvent =context.Repository.OutboxMessages.Single(message =>
+                message.EventType == IntegrationEventNames.ResourceAllocationRequested);
+
+        Assert.Contains(
+            "\"eventType\":\"ResourceAllocationRequested\"",
+            allocationEvent.PayloadJson);
 
         Assert.Contains(
             "\"humanDecision\":\"Modified\"",
@@ -431,6 +451,10 @@ public sealed class AssistanceRequestAiReviewServiceTests
         Assert.Contains(
             "\"modifiedPriority\":2",
             outboxMessage.PayloadJson);
+
+        Assert.Contains(context.Repository.OutboxMessages,message =>
+            message.EventType == IntegrationEventNames.ResourceAllocationRequested);
+
     }
 
     [Fact]
@@ -488,6 +512,9 @@ public sealed class AssistanceRequestAiReviewServiceTests
             "The recommendation conflicts with " +
             "verified evidence.",
             history.Reason);
+
+        Assert.DoesNotContain(context.Repository.OutboxMessages,message =>
+                message.EventType == IntegrationEventNames.ResourceAllocationRequested);
     }
 
     [Fact]
@@ -553,6 +580,9 @@ public sealed class AssistanceRequestAiReviewServiceTests
         Assert.Contains(
             "\"wasOverridden\":false",
             outboxMessage.PayloadJson);
+
+        Assert.DoesNotContain(context.Repository.OutboxMessages,message =>
+               message.EventType == IntegrationEventNames.ResourceAllocationRequested);
     }
 
     [Fact]

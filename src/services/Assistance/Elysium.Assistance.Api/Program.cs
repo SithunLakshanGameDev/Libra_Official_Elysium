@@ -11,6 +11,7 @@ using Elysium.Assistance.Application.Common;
 using Elysium.Assistance.Infrastructure.AssistanceRequests;
 using Elysium.Assistance.Infrastructure.IntegrationEvents;
 using Elysium.Assistance.Infrastructure.Messaging;
+using Elysium.Assistance.Infrastructure.Messaging.Consumers;
 using Elysium.Assistance.Infrastructure.Persistence;
 using FluentValidation;
 using MassTransit;
@@ -187,7 +188,15 @@ builder.Services.AddMassTransit(
                         host.Username(settings.Value.User);
                         host.Password(settings.Value.Password);
                     });
+
+            rabbitMq.ReceiveEndpoint("assistance-ai-recommendations",endpoint =>
+                    {
+                        endpoint.ConfigureConsumer<
+                            AIRecommendationGeneratedConsumer>(
+                                context);
+                    });
         });
+        configuration.AddConsumer<AIRecommendationGeneratedConsumer>();
     });
 
 var app = builder.Build();

@@ -460,4 +460,19 @@ public sealed class AssistanceRequestRepository
         _dbContext.OutboxMessages.Update(
             message);
     }
+
+    public async Task<InboxMessage?> GetInboxMessageAsync(
+    Guid messageId,
+    string consumerName,
+    CancellationToken cancellationToken)
+    {
+        return await _dbContext.InboxMessages.SingleOrDefaultAsync(
+                item =>item.MessageId == messageId && item.ConsumerName == consumerName,cancellationToken);
+    }
+
+    public void AddInboxMessage(
+        InboxMessage inboxMessage)
+    {
+        _dbContext.InboxMessages.Add(inboxMessage);
+    }
 }
