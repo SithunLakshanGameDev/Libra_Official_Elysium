@@ -1,3 +1,4 @@
+using Elysium.Resources.Application.Integration;
 using Elysium.Resources.Application.Inventory;
 using Elysium.Resources.Application.Workflow;
 using Microsoft.Extensions.DependencyInjection;
@@ -10,6 +11,7 @@ public static class DependencyInjection
     {
         services.AddScoped<InventoryService>();
         services.AddScoped<ReservationWorkflowService>();
+        services.AddScoped<ResourceAllocationEventService>();
         return services;
     }
 }
