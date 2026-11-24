@@ -436,4 +436,28 @@ public sealed class AssistanceRequestRepository
         _dbContext.OutboxMessages.Add(
             outboxMessage);
     }
+
+    public async Task<
+    IReadOnlyCollection<OutboxMessage>>
+    GetPendingOutboxMessagesAsync(
+        int maximumCount,
+        CancellationToken cancellationToken)
+    {
+        return await _dbContext.OutboxMessages
+            .Where(message =>
+                !message.PublishedAtUtc.HasValue)
+            .OrderBy(message =>
+                message.OccurredAtUtc)
+            .ThenBy(message =>
+                message.Id)
+            .Take(maximumCount)
+            .ToListAsync(cancellationToken);
+    }
+
+    public void UpdateOutboxMessage(
+    OutboxMessage message)
+    {
+        _dbContext.OutboxMessages.Update(
+            message);
+    }
 }
