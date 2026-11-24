@@ -151,7 +151,7 @@ export function SearchPage() {
                     borderRadius: '14px',
                     color: 'inherit',
                     textDecoration: 'none',
-                    backgroundColor: 'rgba(255,255,255,0.85)',
+                    backgroundColor: 'var(--panel-bg)',
                     border: `1px solid ${themeTokens.color.line.subtle}`,
                     '&:hover': { boxShadow: themeTokens.shadow.interactive },
                   }}

@@ -18,6 +18,8 @@ export const newsArticles: NewsArticle[] = [
     effectiveLabel: 'Effective now until 6:00 pm tomorrow',
     state: 'active',
     scene: 'storm',
+    coverImage: '/assets/images/news/rainfall-warning.jpg',
+    coverAlt: 'Illustrative photograph: heavy rainfall over a tropical landscape',
   },
   {
     id: 'temporary-shelter-opened',
@@ -34,6 +36,8 @@ export const newsArticles: NewsArticle[] = [
     affectedArea: 'Kandy District',
     state: 'active',
     scene: 'shelter',
+    coverImage: '/assets/images/news/shelter-college.jpg',
+    coverAlt: 'Illustrative photograph: temporary shelter tents at a community site',
   },
   {
     id: 'medical-deployment-matale',
@@ -50,6 +54,8 @@ export const newsArticles: NewsArticle[] = [
     affectedArea: 'Matale District',
     state: 'active',
     scene: 'medical',
+    coverImage: '/assets/images/news/medical-deployment.jpg',
+    coverAlt: 'Illustrative photograph: healthcare workers providing community medical support',
   },
   {
     id: 'road-closures-matale',

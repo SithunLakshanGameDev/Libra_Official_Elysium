@@ -1,9 +1,7 @@
 import { useRef, useState } from 'react';
 
-import ChevronLeftRoundedIcon from '@mui/icons-material/ChevronLeftRounded';
-import ChevronRightRoundedIcon from '@mui/icons-material/ChevronRightRounded';
-import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
-import { Box, Drawer, IconButton, Tooltip } from '@mui/material';
+import { ChevronLeft, ChevronRight, X } from 'lucide-react';
+import { Box, Drawer, IconButton, Link, Tooltip } from '@mui/material';
 import { Outlet, ScrollRestoration } from 'react-router-dom';
 
 import { useNavigationMode } from '../../hooks/useNavigationMode';
@@ -34,24 +32,75 @@ export function AppShell() {
     <Box
       data-navigation-mode={navigation.resolved}
       sx={{
+        position: 'relative',
         minHeight: '100dvh',
+        minWidth: 0,
+        overflowX: 'clip',
         backgroundColor: themeTokens.color.canvas.base,
-        backgroundImage: [
-          themeTokens.gradient.atmospheric,
-          themeTokens.gradient.application,
-        ].join(','),
       }}
     >
       <Box
+        aria-hidden="true"
         sx={{
+          position: 'fixed',
+          inset: 0,
+          zIndex: 0,
+          pointerEvents: 'none',
+          backgroundImage: [
+            'radial-gradient(ellipse 70% 48% at 12% 2%, var(--shader-1), transparent 62%)',
+            'radial-gradient(ellipse 62% 42% at 78% -6%, var(--shader-2), transparent 65%)',
+            'radial-gradient(ellipse 80% 38% at 88% 26%, var(--shader-3), transparent 66%)',
+            'radial-gradient(circle at 58% 82%, var(--shader-4), transparent 55%)',
+            'radial-gradient(circle at 18% 100%, var(--shader-5), transparent 60%)',
+            'url(/assets/patterns/topo.svg)',
+          ].join(', '),
+          backgroundRepeat: 'no-repeat, no-repeat, no-repeat, no-repeat, no-repeat, repeat',
+          backgroundSize: 'cover, cover, cover, cover, cover, 240px 240px',
+        }}
+      />
+
+      <Link
+        href="#main-content"
+        sx={{
+          position: 'absolute',
+          left: 16,
+          top: 16,
+          zIndex: 2000,
+          px: 1.5,
+          py: 1,
+          borderRadius: themeTokens.radius.control,
+          backgroundColor: themeTokens.color.brand.navy,
+          color: 'var(--text-inverse)',
+          fontWeight: 600,
+          fontSize: '0.875rem',
+          textDecoration: 'none',
+          transform: 'translateY(-200%)',
+          transition: `transform ${themeTokens.motion.immediate}ms ${themeTokens.motion.easeOut}`,
+
+          '&:focus': {
+            transform: 'translateY(0)',
+            outline: `2px solid ${themeTokens.color.focus}`,
+            outlineOffset: 2,
+          },
+        }}
+      >
+        Skip to main content
+      </Link>
+
+      <Box
+        sx={{
+          position: 'relative',
+          zIndex: 1,
           display: 'grid',
           gridTemplateColumns: usesDrawer
             ? 'minmax(0, 1fr)'
             : `${sidebarWidth} minmax(0, 1fr)`,
           width: '100%',
           maxWidth: themeTokens.layout.contentMaxWidth,
+          minWidth: 0,
           minHeight: '100dvh',
           mx: 'auto',
+          transition: `grid-template-columns ${themeTokens.motion.deliberate}ms ${themeTokens.motion.easeInOut}`,
         }}
       >
         {!usesDrawer && (
@@ -62,14 +111,16 @@ export function AppShell() {
               position: 'sticky',
               top: 0,
               alignSelf: 'start',
+              width: sidebarWidth,
               height: '100dvh',
               zIndex: 3,
-              // Glass panel that fades towards the bottom so the artwork
-              // behind it shows through, instead of a hard white column.
-              background:
-                'linear-gradient(180deg, rgba(255,255,255,0.78) 0%, rgba(255,255,255,0.46) 55%, rgba(255,255,255,0.14) 100%)',
-              backdropFilter: 'blur(18px)',
-              borderRight: '1px solid rgba(255, 255, 255, 0.65)',
+              overflow: 'hidden',
+              backgroundColor: 'var(--sidebar-bg)',
+              backgroundImage: 'url(/assets/patterns/topo.svg)',
+              backgroundRepeat: 'repeat',
+              backgroundSize: '240px 240px',
+              borderRight: `1px solid ${themeTokens.color.line.default}`,
+              transition: `width ${themeTokens.motion.deliberate}ms ${themeTokens.motion.easeInOut}`,
             }}
           >
             <Box sx={{ height: '100%', overflow: 'hidden' }}>
@@ -97,28 +148,40 @@ export function AppShell() {
                   }
                   sx={{
                     position: 'absolute',
-                    top: 34,
-                    right: -13,
-                    width: 28,
-                    height: 28,
-                    color: themeTokens.color.ink[800],
-                    backgroundColor: 'rgba(255,255,255,0.92)',
-                    border: '1px solid rgba(255,255,255,0.9)',
-                    boxShadow: '0 4px 12px rgba(60, 55, 94, 0.16)',
-                    '&:hover': { backgroundColor: '#FFFFFF' },
-                    // Larger invisible target so the small button is still easy to hit.
+                    top: 28,
+                    right: -12,
+                    width: 24,
+                    height: 24,
+                    color: themeTokens.color.ink[700],
+                    backgroundColor: 'var(--text-inverse)',
+                    border: `1px solid ${themeTokens.color.line.default}`,
+                    boxShadow: themeTokens.shadow.surface,
+                    transition: [
+                      `background-color ${themeTokens.motion.standard}ms ${themeTokens.motion.easeInOut}`,
+                      `color ${themeTokens.motion.standard}ms ${themeTokens.motion.easeInOut}`,
+                      `border-color ${themeTokens.motion.standard}ms ${themeTokens.motion.easeInOut}`,
+                      `box-shadow ${themeTokens.motion.standard}ms ${themeTokens.motion.easeOut}`,
+                    ].join(', '),
+                    '&:hover': {
+                      backgroundColor: themeTokens.color.canvas.cool,
+                      color: themeTokens.color.brand.teal,
+                      borderColor: themeTokens.color.line.strong,
+                    },
+                    '&:active': {
+                      backgroundColor: themeTokens.color.brand.tealSoft,
+                      boxShadow: 'none',
+                    },
                     '&::after': {
                       content: '""',
                       position: 'absolute',
                       inset: -8,
                     },
-                    '& svg': { fontSize: 18 },
                   }}
                 >
                   {navigation.resolved === 'compact' ? (
-                    <ChevronRightRoundedIcon />
+                    <ChevronRight size={16} strokeWidth={2} />
                   ) : (
-                    <ChevronLeftRoundedIcon />
+                    <ChevronLeft size={16} strokeWidth={2} />
                   )}
                 </IconButton>
               </Tooltip>
@@ -129,7 +192,8 @@ export function AppShell() {
         <Box
           sx={{
             minWidth: 0,
-            px: { xs: 1.5, sm: 2 },
+            overflowX: 'clip',
+            px: { xs: 1.5, sm: 2, lg: 2.5 },
             pb: 3,
           }}
         >
@@ -138,7 +202,7 @@ export function AppShell() {
             onOpenMenu={usesDrawer ? () => setDrawerOpen(true) : undefined}
           />
 
-          <Box component="main" id="main-content" sx={{ minWidth: 0 }}>
+          <Box component="main" id="main-content" tabIndex={-1} sx={{ minWidth: 0 }}>
             <Outlet />
           </Box>
         </Box>
@@ -151,20 +215,19 @@ export function AppShell() {
           anchor="left"
           open={drawerOpen}
           onClose={closeDrawer}
-          // Returns focus to the menu button when the drawer closes.
           ModalProps={{ disableRestoreFocus: false }}
           slotProps={{
             paper: {
               'aria-label': 'Application navigation',
               sx: {
-                width: 'min(88vw, 320px)',
+                width: 'min(88vw, 300px)',
                 border: 0,
-                background: themeTokens.gradient.navigation,
+                borderRight: `1px solid ${themeTokens.color.line.default}`,
+                backgroundColor: 'var(--text-inverse)',
                 boxShadow: themeTokens.shadow.floating,
               },
             },
           }}
-          // Restore focus to the opener explicitly: it is outside the drawer's tree.
           onTransitionExited={() => menuButtonRef.current?.focus()}
         >
           <Box sx={{ display: 'flex', justifyContent: 'flex-end', px: 1.5, pt: 1.5 }}>
@@ -174,7 +237,7 @@ export function AppShell() {
               onClick={closeDrawer}
               sx={{ width: 44, height: 44 }}
             >
-              <CloseRoundedIcon />
+              <X size={22} strokeWidth={1.75} />
             </IconButton>
           </Box>
 

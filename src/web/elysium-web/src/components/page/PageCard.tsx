@@ -13,7 +13,7 @@ interface PageCardProps {
   padded?: boolean;
 }
 
-/** The frosted white panel every page content block sits in. */
+/** White panel every page content block sits in. */
 export function PageCard({
   children,
   labelledBy,
@@ -51,9 +51,10 @@ export function RailTitle({
       id={id}
       component="h2"
       sx={{
-        color: themeTokens.color.ink[950],
+        color: themeTokens.color.ink[900],
+        fontFamily: themeTokens.typography.heading,
         fontSize: '1.05rem',
-        fontWeight: 750,
+        fontWeight: 700,
         lineHeight: 1.3,
       }}
     >

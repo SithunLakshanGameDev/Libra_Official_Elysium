@@ -5,10 +5,11 @@ import {
   within,
 } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router-dom';
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 
 import { AppProviders } from '../app/AppProviders';
 import { appRoutes } from '../routes/AppRouter';
+import { resolveMapLocations } from '../features/map/data/mapLocations';
 
 function renderAt(path: string) {
   const router = createMemoryRouter(appRoutes, {
@@ -130,19 +131,77 @@ describe('News & Updates', () => {
 });
 
 describe('Map', () => {
+  const userOrigin = { latitude: 6.9271, longitude: 79.8612 };
+
+  beforeEach(() => {
+    Object.defineProperty(navigator, 'geolocation', {
+      configurable: true,
+      writable: true,
+      value: {
+        watchPosition: (
+          success: PositionCallback,
+          _error?: PositionErrorCallback | null,
+        ) => {
+          success({
+            coords: {
+              latitude: userOrigin.latitude,
+              longitude: userOrigin.longitude,
+              accuracy: 10,
+              altitude: null,
+              altitudeAccuracy: null,
+              heading: null,
+              speed: null,
+              toJSON: () => ({}),
+            },
+            timestamp: Date.now(),
+            toJSON: () => ({}),
+          } as GeolocationPosition);
+          return 1;
+        },
+        clearWatch: () => undefined,
+        getCurrentPosition: () => undefined,
+      } satisfies Geolocation,
+    });
+  });
+
   it('filters locations and shows details for a selected pin', async () => {
     renderAt('/map');
 
     fireEvent.click(await screen.findByRole('button', { name: /^medical/i }));
     expect(screen.getByText('2 shown')).toBeInTheDocument();
 
-    fireEvent.click(
-      screen.getByRole('button', { name: /district general hospital, medical, open/i }),
-    );
+    fireEvent.click(screen.getByRole('button', { name: /^list view$/i }));
+    fireEvent.click(screen.getByRole('button', { name: /district general hospital/i }));
 
     expect(
       await screen.findByRole('region', { name: /details for district general hospital/i }),
     ).toBeInTheDocument();
+  });
+
+  it('resolves demo facilities around a non-Kandy device location', async () => {
+    const resolved = resolveMapLocations(userOrigin);
+    const hospital = resolved.locations.find(
+      (location) => location.id === 'district-general-hospital',
+    );
+
+    expect(hospital).toBeDefined();
+    expect(hospital!.latitude).toBeCloseTo(
+      userOrigin.latitude + (7.291 - 7.2906),
+      4,
+    );
+    expect(hospital!.longitude).toBeCloseTo(
+      userOrigin.longitude + (80.635 - 80.6337),
+      4,
+    );
+    expect(hospital!.district).toBe('Nearby');
+
+    renderAt('/map');
+    expect(
+      await screen.findByLabelText(
+        /map of shelters, medical support, resource hubs and volunteer points near you/i,
+      ),
+    ).toBeInTheDocument();
+    expect(await screen.findByText('Your location')).toBeInTheDocument();
   });
 });
 

@@ -1,20 +1,28 @@
-import KeyboardArrowDownRoundedIcon from '@mui/icons-material/KeyboardArrowDownRounded';
+import { useRef, useState } from 'react';
+
+import { ChevronDown, Settings, UserRound } from 'lucide-react';
 import {
   Avatar,
   Box,
   ButtonBase,
-  Tooltip,
+  ListItemIcon,
+  ListItemText,
+  Menu,
+  MenuItem,
   Typography,
 } from '@mui/material';
+import { Link as RouterLink } from 'react-router-dom';
 
 import { roleLabels, type AppRole } from '../../types/roles';
 import { roleAccents } from '../../theme/roleAccents';
 import { themeTokens } from '../../theme/tokens';
+import { routePaths } from '../../routes/routePaths';
 
 interface ProfileIdentityProps {
   displayName: string;
   role: AppRole;
   avatarUrl?: string;
+  /** Opens the identity account dialog (sign-in / profile). */
   onOpenAccount?: () => void;
 }
 
@@ -26,34 +34,45 @@ export function ProfileIdentity({
 }: ProfileIdentityProps) {
   const accent = roleAccents[role];
   const roleLabel = roleLabels[role];
+  const [menuOpen, setMenuOpen] = useState(false);
+  const anchorRef = useRef<HTMLButtonElement>(null);
+
+  const closeMenu = () => setMenuOpen(false);
 
   return (
-    <Tooltip title={`Signed in as ${roleLabel}`}>
+    <>
       <ButtonBase
+        ref={anchorRef}
         type="button"
-        onClick={onOpenAccount}
+        onClick={() => setMenuOpen(true)}
+        aria-haspopup="menu"
+        aria-expanded={menuOpen}
         aria-label={`Open account menu for ${displayName}. Role: ${roleLabel}.`}
         sx={{
           display: 'flex',
           alignItems: 'center',
           gap: 1.25,
-          minHeight: 48,
+          minHeight: 44,
           px: 0.75,
-          borderRadius: themeTokens.radius.pill,
+          py: 0.25,
+          borderRadius: themeTokens.radius.control,
+          transition: `background-color ${themeTokens.motion.standard}ms ease`,
+          '&:hover': {
+            backgroundColor: themeTokens.color.canvas.cool,
+          },
         }}
       >
         <Avatar
           src={avatarUrl}
           alt=""
           sx={{
-            width: 40,
-            height: 40,
-            border: `2px solid ${accent.main}`,
+            width: 36,
+            height: 36,
+            border: `1.5px solid ${accent.main}`,
             backgroundColor: accent.soft,
-            color: themeTokens.color.ink[950],
-            boxShadow: `0 0 12px ${accent.glow}`,
-            fontSize: '0.875rem',
-            fontWeight: 750,
+            color: themeTokens.color.ink[900],
+            fontSize: '0.8125rem',
+            fontWeight: 700,
           }}
         >
           {getInitials(displayName)}
@@ -73,11 +92,11 @@ export function ProfileIdentity({
             component="span"
             sx={{
               display: 'block',
-              maxWidth: 170,
+              maxWidth: 160,
               overflow: 'hidden',
-              color: 'text.primary',
-              fontSize: '0.92rem',
-              fontWeight: 650,
+              color: themeTokens.color.ink[900],
+              fontSize: '0.875rem',
+              fontWeight: 600,
               lineHeight: 1.25,
               textOverflow: 'ellipsis',
               whiteSpace: 'nowrap',
@@ -91,8 +110,8 @@ export function ProfileIdentity({
             aria-hidden="true"
             sx={{
               display: 'block',
-              color: 'text.secondary',
-              fontSize: '0.74rem',
+              color: themeTokens.color.ink[600],
+              fontSize: '0.72rem',
               lineHeight: 1.25,
             }}
           >
@@ -100,15 +119,72 @@ export function ProfileIdentity({
           </Typography>
         </Box>
 
-        <KeyboardArrowDownRoundedIcon
+        <ChevronDown
+          size={16}
+          strokeWidth={1.75}
           aria-hidden="true"
-          sx={{
-            color: 'text.secondary',
-            fontSize: 19,
-          }}
+          color={themeTokens.color.ink[600]}
         />
       </ButtonBase>
-    </Tooltip>
+
+      <Menu
+        anchorEl={anchorRef.current}
+        open={menuOpen}
+        onClose={closeMenu}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+        transformOrigin={{ vertical: 'top', horizontal: 'right' }}
+        slotProps={{
+          paper: {
+            sx: {
+              mt: 1,
+              minWidth: 200,
+              border: `1px solid ${themeTokens.color.line.default}`,
+              borderRadius: themeTokens.radius.control,
+              boxShadow: themeTokens.shadow.surface,
+            },
+          },
+        }}
+      >
+        <MenuItem
+          onClick={() => {
+            closeMenu();
+            onOpenAccount?.();
+          }}
+          sx={{ minHeight: 44, gap: 1 }}
+        >
+          <ListItemIcon sx={{ minWidth: 36, color: themeTokens.color.ink[700] }}>
+            <UserRound size={18} strokeWidth={1.75} />
+          </ListItemIcon>
+          <ListItemText
+            primary="Account"
+            slotProps={{
+              primary: {
+                sx: { fontSize: '0.875rem', fontWeight: 500 },
+              },
+            }}
+          />
+        </MenuItem>
+
+        <MenuItem
+          component={RouterLink}
+          to={routePaths.settings}
+          onClick={closeMenu}
+          sx={{ minHeight: 44, gap: 1 }}
+        >
+          <ListItemIcon sx={{ minWidth: 36, color: themeTokens.color.ink[700] }}>
+            <Settings size={18} strokeWidth={1.75} />
+          </ListItemIcon>
+          <ListItemText
+            primary="Settings"
+            slotProps={{
+              primary: {
+                sx: { fontSize: '0.875rem', fontWeight: 500 },
+              },
+            }}
+          />
+        </MenuItem>
+      </Menu>
+    </>
   );
 }
 

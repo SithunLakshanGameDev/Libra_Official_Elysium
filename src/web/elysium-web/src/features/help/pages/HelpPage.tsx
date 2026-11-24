@@ -101,7 +101,7 @@ export function HelpPage() {
 
           <PageCard
             sx={{
-              backgroundColor: '#FFF3F6',
+              backgroundColor: 'var(--danger-bg)',
               border: '1px solid rgba(235, 111, 152, 0.25)',
             }}
           >
@@ -191,7 +191,7 @@ function FaqPanel() {
           height: 42,
           mb: 2,
           borderRadius: themeTokens.radius.pill,
-          backgroundColor: 'rgba(255,255,255,0.92)',
+          backgroundColor: 'var(--panel-bg)',
           fontSize: '0.86rem',
         }}
       />
@@ -214,7 +214,7 @@ function FaqPanel() {
               sx={{
                 borderRadius: '14px !important',
                 border: `1px solid ${themeTokens.color.line.subtle}`,
-                backgroundColor: 'rgba(255,255,255,0.88)',
+                backgroundColor: 'var(--panel-bg)',
 
                 '&::before': { display: 'none' },
               }}
@@ -319,7 +319,7 @@ function SafetyPanel() {
           mb: 2,
           p: 1.75,
           borderRadius: '14px',
-          backgroundColor: '#FFF3F6',
+          backgroundColor: 'var(--danger-bg)',
           border: '1px solid rgba(235, 111, 152, 0.35)',
         }}
       >
@@ -356,7 +356,7 @@ function SafetyPanel() {
             sx={{
               p: 2,
               borderRadius: '16px',
-              backgroundColor: 'rgba(255,255,255,0.88)',
+              backgroundColor: 'var(--panel-bg)',
               border: `1px solid ${themeTokens.color.line.subtle}`,
             }}
           >

@@ -50,7 +50,7 @@ export function ChoiceCard({
         }`,
         backgroundColor: checked
           ? 'rgba(252, 232, 239, 0.7)'
-          : 'rgba(255,255,255,0.9)',
+          : 'var(--panel-bg)',
         boxShadow: checked ? '0 8px 20px rgba(235, 111, 152, 0.16)' : 'none',
         transition: 'border-color 160ms ease, box-shadow 160ms ease',
 

@@ -35,4 +35,8 @@ export interface NewsArticle {
   /** Required whenever `state` is not `active`. */
   stateNote?: string;
   scene: CoverScene;
+  /** Optional per-article illustrative photograph (path under public/). */
+  coverImage?: string;
+  /** Alt text for coverImage; defaults to a scene-based description. */
+  coverAlt?: string;
 }

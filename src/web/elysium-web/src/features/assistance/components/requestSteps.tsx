@@ -156,7 +156,7 @@ export function NeedStep({ form, errors, onChange }: StepProps) {
                       width: 22,
                       height: 22,
                       borderRadius: '50%',
-                      color: '#fff',
+                      color: 'var(--text-inverse)',
                       backgroundColor: themeTokens.color.brand.rose,
                     }}
                   >
@@ -454,7 +454,7 @@ export function ReviewStep({
               alignItems: 'start',
               px: 2,
               py: 1.4,
-              backgroundColor: 'rgba(255,255,255,0.85)',
+              backgroundColor: 'var(--panel-bg)',
 
               '&:not(:last-of-type)': {
                 borderBottom: `1px solid ${themeTokens.color.line.subtle}`,

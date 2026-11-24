@@ -178,7 +178,7 @@ function StoriesPanel() {
               flexDirection: 'column',
               overflow: 'hidden',
               borderRadius: '18px',
-              backgroundColor: 'rgba(255,255,255,0.9)',
+              backgroundColor: 'var(--panel-bg)',
               border: `1px solid ${themeTokens.color.line.subtle}`,
             }}
           >
@@ -231,7 +231,27 @@ function VolunteerPanel() {
     });
 
   return (
-    <Box component="ul" sx={{ display: 'grid', gap: 1.25, m: 0, p: 0, listStyle: 'none' }}>
+    <Box sx={{ display: 'grid', gap: 1.5 }}>
+      <Box
+        component="img"
+        src="/assets/images/volunteers/volunteer-team.jpg"
+        alt="Illustrative photograph: volunteers working together to support their community"
+        loading="lazy"
+        decoding="async"
+        onError={(event) => {
+          const target = event.currentTarget as HTMLImageElement;
+          target.src = '/assets/images/fallback.jpg';
+        }}
+        sx={{
+          display: 'block',
+          width: '100%',
+          height: 160,
+          objectFit: 'cover',
+          borderRadius: '16px',
+          border: `1px solid ${themeTokens.color.line.subtle}`,
+        }}
+      />
+      <Box component="ul" sx={{ display: 'grid', gap: 1.25, m: 0, p: 0, listStyle: 'none' }}>
       {opportunities.map((item) => {
         const isJoined = joined.has(item.id);
         const filled = item.filled + (isJoined ? 1 : 0);
@@ -249,7 +269,7 @@ function VolunteerPanel() {
               gap: 1.5,
               p: 1.75,
               borderRadius: '16px',
-              backgroundColor: 'rgba(255,255,255,0.85)',
+              backgroundColor: 'var(--panel-bg)',
               border: `1px solid ${themeTokens.color.line.subtle}`,
             }}
           >
@@ -293,6 +313,7 @@ function VolunteerPanel() {
         );
       })}
     </Box>
+    </Box>
   );
 }
 
@@ -309,7 +330,7 @@ function EventsPanel() {
             gap: 2,
             p: 1.75,
             borderRadius: '16px',
-            backgroundColor: 'rgba(255,255,255,0.85)',
+            backgroundColor: 'var(--panel-bg)',
             border: `1px solid ${themeTokens.color.line.subtle}`,
           }}
         >
@@ -365,7 +386,7 @@ function GuidesPanel() {
             gap: 0.5,
             p: 1.75,
             borderRadius: '16px',
-            backgroundColor: 'rgba(255,255,255,0.85)',
+            backgroundColor: 'var(--panel-bg)',
             border: `1px solid ${themeTokens.color.line.subtle}`,
           }}
         >

@@ -38,7 +38,48 @@ Object.defineProperty(window, 'matchMedia', {
 // jsdom does not implement scrolling; ScrollRestoration calls it on every navigation.
 window.scrollTo = () => {};
 
+const deniedGeolocation: Geolocation = {
+  watchPosition: (
+    _success: PositionCallback,
+    error?: PositionErrorCallback | null,
+  ) => {
+    error?.({
+      code: 1,
+      PERMISSION_DENIED: 1,
+      POSITION_UNAVAILABLE: 2,
+      TIMEOUT: 3,
+      message: 'User denied geolocation',
+    } as GeolocationPositionError);
+    return 0;
+  },
+  clearWatch: () => {},
+  getCurrentPosition: (
+    _success: PositionCallback,
+    error?: PositionErrorCallback | null,
+  ) => {
+    error?.({
+      code: 1,
+      PERMISSION_DENIED: 1,
+      POSITION_UNAVAILABLE: 2,
+      TIMEOUT: 3,
+      message: 'User denied geolocation',
+    } as GeolocationPositionError);
+  },
+};
+
+// jsdom has no Geolocation API; provide a stable denied stub so map pages render.
+Object.defineProperty(navigator, 'geolocation', {
+  configurable: true,
+  writable: true,
+  value: deniedGeolocation,
+});
+
 beforeEach(() => {
   viewportWidth = 1600;
   window.localStorage.clear();
+  Object.defineProperty(navigator, 'geolocation', {
+    configurable: true,
+    writable: true,
+    value: deniedGeolocation,
+  });
 });

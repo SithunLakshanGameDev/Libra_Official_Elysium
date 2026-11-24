@@ -21,7 +21,7 @@ export function ElysiumBrand({
       sx={{ alignItems: 'center' }}
       aria-label="Elysium. People, Support, Brighter Tomorrows."
     >
-      <ElysiumMark size={compact ? 30 : 34} />
+      <ElysiumMark size={compact ? 32 : 40} />
 
       <Box sx={{ minWidth: 0 }}>
         <Typography
@@ -29,12 +29,11 @@ export function ElysiumBrand({
           sx={{
             display: 'block',
             color: themeTokens.color.ink[950],
-            fontFamily:
-              '"Source Serif 4", Georgia, "Times New Roman", serif',
-            fontSize: compact ? '1.35rem' : '1.7rem',
-            fontWeight: 500,
-            lineHeight: 0.96,
-            letterSpacing: '-0.025em',
+            fontFamily: themeTokens.typography.heading,
+            fontSize: compact ? '1.2rem' : '1.35rem',
+            fontWeight: 700,
+            lineHeight: 1,
+            letterSpacing: '-0.02em',
           }}
         >
           Elysium
@@ -45,11 +44,12 @@ export function ElysiumBrand({
             component="span"
             sx={{
               display: 'block',
-              mt: 0.5,
+              mt: 0.4,
               color: themeTokens.color.ink[600],
-              fontSize: '0.52rem',
+              fontFamily: themeTokens.typography.body,
+              fontSize: '0.58rem',
               fontWeight: 500,
-              letterSpacing: '-0.005em',
+              letterSpacing: '0.01em',
               lineHeight: 1.2,
               whiteSpace: 'nowrap',
             }}

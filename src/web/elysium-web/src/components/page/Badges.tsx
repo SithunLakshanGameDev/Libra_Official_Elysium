@@ -78,11 +78,11 @@ export function AccentIcon({
         placeItems: 'center',
         width: size,
         height: size,
-        borderRadius: round ? '50%' : '14px',
+        borderRadius: round ? '50%' : themeTokens.radius.control,
         color: style.fg,
         backgroundColor: style.bg,
 
-        '& svg': { fontSize: size * 0.5 },
+        '& svg': { fontSize: size * 0.5, width: size * 0.45, height: size * 0.45 },
       }}
     >
       {children}

@@ -116,7 +116,7 @@ export function MyRequestsPage() {
                   sx={{
                     p: 1.5,
                     borderRadius: '14px',
-                    backgroundColor: 'rgba(255,255,255,0.8)',
+                    backgroundColor: 'var(--panel-bg)',
                     border: `1px solid ${themeTokens.color.line.subtle}`,
                   }}
                 >
@@ -270,7 +270,7 @@ function RequestRow({ request }: { request: AssistanceRequest }) {
         rowGap: 1.25,
         p: 1.75,
         borderRadius: '16px',
-        backgroundColor: 'rgba(255,255,255,0.85)',
+        backgroundColor: 'var(--panel-bg)',
         border: `1px solid ${themeTokens.color.line.subtle}`,
         transition: 'box-shadow 160ms ease',
 

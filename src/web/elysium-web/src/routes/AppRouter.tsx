@@ -60,7 +60,9 @@ export const appRoutes: RouteObject[] = [
     path: routePaths.root,
     element: <AppShell />,
     errorElement: <RouteErrorPage />,
-    HydrateFallback: () => <LoadingState message="Loading Elysium..." />,
+    HydrateFallback: () => (
+      <LoadingState variant="skeleton" message="Loading Elysium…" />
+    ),
     children: [
       {
         index: true,
