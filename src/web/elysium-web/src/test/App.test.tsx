@@ -1,37 +1,100 @@
 import {
   render,
   screen,
+  within,
 } from '@testing-library/react';
+import { createMemoryRouter, RouterProvider } from 'react-router-dom';
 import {
-  afterEach,
   describe,
   expect,
   it,
 } from 'vitest';
 
-import App from '../app/App';
+import { AppProviders } from '../app/AppProviders';
+import { appRoutes } from '../routes/AppRouter';
+
+// A memory router per test: the app's real browser router is created once at import
+// time, so changing window.history inside a test would not affect it.
+function renderAt(path: string) {
+  const router = createMemoryRouter(appRoutes, { initialEntries: [path] });
+
+  render(
+    <AppProviders>
+      <RouterProvider router={router} />
+    </AppProviders>,
+  );
+}
 
 describe('Elysium application foundation', () => {
-  afterEach(() => {
-    window.history.pushState({}, '', '/');
-  });
-
-  it('renders the dashboard through the application providers', async () => {
-    window.history.pushState({}, '', '/dashboard');
-
-    render(<App />);
+  it('renders the approved citizen home composition', async () => {
+    renderAt('/dashboard');
 
     expect(
       await screen.findByRole('heading', {
-        name: /elysium frontend foundation/i,
+        name: /you are not alone/i,
+      }),
+    ).toBeInTheDocument();
+
+    expect(
+      screen.getByRole('heading', {
+        name: /situation overview/i,
+      }),
+    ).toBeInTheDocument();
+
+    expect(
+      screen.getByRole('heading', {
+        name: /situation brief/i,
+      }),
+    ).toBeInTheDocument();
+
+    expect(
+      screen.getByRole('heading', {
+        name: /your support/i,
+      }),
+    ).toBeInTheDocument();
+
+    expect(
+      screen.getByRole('heading', {
+        name: /recent updates/i,
       }),
     ).toBeInTheDocument();
   });
 
-  it('renders the not found page for an unknown route', async () => {
-    window.history.pushState({}, '', '/unknown-page');
+  it('exposes the primary navigation', async () => {
+    renderAt('/dashboard');
 
-    render(<App />);
+    // jsdom does not evaluate media queries, so the desktop sidebar counts as hidden there.
+    const navigation = await screen.findByRole('navigation', {
+      name: /primary navigation/i,
+      hidden: true,
+    });
+
+    // Request Support also appears as a button on the page, so look inside the nav.
+    expect(
+      within(navigation).getByRole('link', {
+        name: /request support/i,
+        hidden: true,
+      }),
+    ).toBeInTheDocument();
+
+    expect(
+      within(navigation).getByRole('link', {
+        name: /news & updates/i,
+        hidden: true,
+      }),
+    ).toBeInTheDocument();
+
+    // The Notifications page was replaced by News & Updates.
+    expect(
+      within(navigation).queryByRole('link', {
+        name: /notifications/i,
+        hidden: true,
+      }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('renders the not found page for an unknown route', async () => {
+    renderAt('/unknown-page');
 
     expect(
       await screen.findByRole('heading', {

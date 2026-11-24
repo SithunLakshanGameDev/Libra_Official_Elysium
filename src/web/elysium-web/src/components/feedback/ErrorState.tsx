@@ -19,7 +19,7 @@ export function ErrorState({
   return (
     <Alert severity="error" role="alert">
       <Stack spacing={1.5}>
-        <Typography component="h2" fontWeight={700}>
+        <Typography component="h2" sx={{ fontWeight: 700 }}>
           {title}
         </Typography>
 

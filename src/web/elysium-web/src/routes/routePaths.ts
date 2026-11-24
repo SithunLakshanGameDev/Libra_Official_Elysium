@@ -1,26 +1,39 @@
+/**
+ * Every route the citizen application serves. Routes for services that do not
+ * exist yet (coordinator, administration, intelligence) are added with those
+ * services rather than reserved here.
+ */
 export const routePaths = {
   root: '/',
-  login: '/login',
   dashboard: '/dashboard',
 
   assistance: {
     root: '/assistance',
     create: '/assistance/new',
     details: '/assistance/:requestId',
-    review: '/assistance/:requestId/review',
   },
 
-  resources: '/resources',
-  shelters: '/shelters',
-  volunteers: '/volunteers',
   map: '/map',
-  intelligence: '/intelligence',
-  notifications: '/notifications',
 
-  administration: {
-    root: '/administration',
-    audit: '/administration/audit',
-  },
+  news: '/news',
+  resources: '/resources',
+
+  community: '/community',
+  help: '/help',
+  search: '/search',
+  settings: '/settings',
 
   forbidden: '/forbidden',
 } as const;
+
+export function assistanceDetailsPath(requestId: string) {
+  return `${routePaths.assistance.root}/${encodeURIComponent(requestId)}`;
+}
+
+export function resourceDetailsPath(resourceId: string) {
+  return `${routePaths.resources}/${encodeURIComponent(resourceId)}`;
+}
+
+export function newsDetailsPath(articleId: string) {
+  return `${routePaths.news}/${encodeURIComponent(articleId)}`;
+}

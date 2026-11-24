@@ -1,34 +1,25 @@
-import {
-  Button,
-  Stack,
-  Typography,
-} from '@mui/material';
+import { Button } from '@mui/material';
 import { Link as RouterLink } from 'react-router-dom';
 
+import { ResultState } from '../../components/feedback/ResultState';
 import { routePaths } from '../routePaths';
 
 export function NotFoundPage() {
   return (
-    <Stack
-      spacing={2}
-      alignItems="flex-start"
-      sx={{ py: 6 }}
-    >
-      <Typography component="h1" variant="h1">
-        Page not found
-      </Typography>
-
-      <Typography color="text.secondary">
-        The requested Elysium page does not exist or has moved.
-      </Typography>
-
-      <Button
-        component={RouterLink}
-        to={routePaths.dashboard}
-        variant="contained"
-      >
-        Return to dashboard
-      </Button>
-    </Stack>
+    <ResultState
+      kind="not-found"
+      headingLevel="h1"
+      title="Page not found"
+      message="The Elysium page you asked for does not exist or has moved."
+      actions={
+        <Button
+          component={RouterLink}
+          to={routePaths.dashboard}
+          variant="contained"
+        >
+          Back to Home
+        </Button>
+      }
+    />
   );
 }
