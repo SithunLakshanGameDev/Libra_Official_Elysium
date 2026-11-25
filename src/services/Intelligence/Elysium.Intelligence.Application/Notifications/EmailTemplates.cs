@@ -4,12 +4,13 @@ public static class EmailTemplates
 {
     public const string RecommendationRecorded = "recommendation-recorded";
     public const string ReviewDecided = "review-decided";
+    public const string WorkflowNotice = "workflow-notice";
 
     private static readonly string[] AllowedTokens = ["priority", "decision", "subjectType"];
 
     public static bool IsKnown(string? templateKey)
     {
-        return templateKey is RecommendationRecorded or ReviewDecided;
+        return templateKey is RecommendationRecorded or ReviewDecided or WorkflowNotice;
     }
 
     public static RenderedEmail Render(
@@ -28,6 +29,10 @@ public static class EmailTemplates
                 recipient,
                 "A recommendation was reviewed",
                 $"A reviewer recorded a decision for {Token(safe, "subjectType")}. Decision: {Token(safe, "decision")}."),
+            WorkflowNotice => new RenderedEmail(
+                recipient,
+                "An Elysium workflow update",
+                $"Update for {Token(safe, "subjectType")}: {Token(safe, "decision")}."),
             _ => throw new ArgumentException("Email template is not supported.", nameof(templateKey))
         };
     }

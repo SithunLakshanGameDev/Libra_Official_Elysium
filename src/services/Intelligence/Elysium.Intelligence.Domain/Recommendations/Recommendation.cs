@@ -172,9 +172,19 @@ public sealed class Recommendation
             throw new InvalidOperationException("Authorised human review is required.");
         }
 
-        Status = review.Decision == ReviewDecision.Approved
-            ? RecommendationStatus.Accepted
-            : RecommendationStatus.Rejected;
+        if (review.Decision == ReviewDecision.Deferred)
+        {
+            return;
+        }
+
+        if (review.Decision is not (ReviewDecision.Approved or ReviewDecision.Modified or ReviewDecision.Rejected))
+        {
+            throw new ArgumentOutOfRangeException(nameof(review), "Review decision is not supported.");
+        }
+
+        Status = review.Decision == ReviewDecision.Rejected
+            ? RecommendationStatus.Rejected
+            : RecommendationStatus.Accepted;
         UpdatedAtUtc = DateTime.UtcNow;
     }
 }
