@@ -81,12 +81,13 @@ public sealed class CaptureAiRecommendationRequestValidator
             .WithMessage(
                 "Generated timestamp must use UTC.");
 
+        RuleFor(request => request.SourceMessageId)
+            .NotEmpty()
+            .WithMessage("Source message ID is required.");
+
         RuleFor(request => request.CorrelationId)
             .NotEmpty()
-            .WithMessage("Correlation ID is required.")
-            .MaximumLength(
-                AssistanceRequestAiRecommendation
-                    .MaxCorrelationIdLength);
+            .WithMessage("Correlation ID is required.");
     }
 
     private static bool BeNonEmptyBase64(

@@ -3,6 +3,7 @@
 public sealed record CaptureAiRecommendationRequest(
     Guid IntelligenceRecommendationId,
     string IntelligenceRowVersion,
+    Guid SourceMessageId,
     string SubjectType,
     string RecommendationKind,
     string ProviderName,
@@ -12,4 +13,4 @@ public sealed record CaptureAiRecommendationRequest(
     decimal? Score,
     string Explanation,
     DateTime GeneratedAtUtc,
-    string CorrelationId);
+    Guid CorrelationId);

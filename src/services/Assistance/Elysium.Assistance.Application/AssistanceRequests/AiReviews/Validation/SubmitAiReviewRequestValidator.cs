@@ -122,10 +122,7 @@ public sealed class SubmitAiReviewRequestValidator
 
         RuleFor(request => request.CorrelationId)
             .NotEmpty()
-            .WithMessage("Correlation ID is required.")
-            .MaximumLength(
-                AssistanceRequestAiReview
-                    .MaxCorrelationIdLength);
+            .WithMessage("Correlation ID is required.");
     }
 
     private static bool BeValidDecision(

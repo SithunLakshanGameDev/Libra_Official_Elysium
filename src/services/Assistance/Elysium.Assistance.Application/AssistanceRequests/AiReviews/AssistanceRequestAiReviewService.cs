@@ -94,6 +94,7 @@ public sealed class AssistanceRequestAiReviewService
                 request.Explanation,
                 request.GeneratedAtUtc,
                 DateTime.UtcNow,
+                request.SourceMessageId,
                 request.CorrelationId);
 
         _repository.AddAiRecommendation(snapshot);
@@ -311,43 +312,143 @@ public sealed class AssistanceRequestAiReviewService
 
         _repository.AddAiReview(review);
 
-        var reviewedEvent = new AIRecommendationReviewed(
-            EventId: Guid.NewGuid(),
-            EventVersion: 1,
-            OccurredAtUtc: review.ReviewedAtUtc,
-            CorrelationId: review.CorrelationId,
-            Producer: "Assistance",
-            AssistanceRequestId: assistanceRequest.Id,
+        var payload = new AIRecommendationReviewed(
+            AssistanceRequestId:
+                assistanceRequest.Id,
             IntelligenceRecommendationId:
                 snapshot.IntelligenceRecommendationId,
-            AiReviewId: review.Id,
-            ReviewSequence: review.ReviewSequence,
+            AiReviewId:
+                review.Id,
+            ReviewSequence:
+                review.ReviewSequence,
             OriginalRecommendationKind:
                 snapshot.RecommendationKind,
             OriginalRecommendedPriority:
                 snapshot.RecommendedPriority,
-            HumanDecision: review.Decision.ToString(),
-            WasOverridden: review.WasOverridden,
-            ModifiedPriority: review.ModifiedPriority,
+            HumanDecision:
+                review.Decision.ToString(),
+            WasOverridden:
+                review.WasOverridden,
+            ModifiedPriority:
+                review.ModifiedPriority,
             ModifiedCoordinatorUserId:
                 review.ModifiedCoordinatorUserId,
-            OverrideReason: review.OverrideReason,
-            ReviewedByUserId: review.ReviewerUserId,
-            ReviewedAtUtc: review.ReviewedAtUtc);
+            OverrideReason:
+                review.OverrideReason,
+            ReviewedByUserId:
+                review.ReviewerUserId,
+            ReviewedAtUtc:
+                review.ReviewedAtUtc);
+
+        var envelope =
+            new IntegrationEventEnvelope<
+                AIRecommendationReviewed>(
+                MessageId: Guid.NewGuid(),
+                EventType:
+                    IntegrationEventNames
+                        .AiRecommendationReviewed,
+                EventVersion: 1,
+                OccurredAtUtc:
+                    review.ReviewedAtUtc,
+                CorrelationId:
+                    review.CorrelationId,
+                CausationId:
+                    snapshot.SourceMessageId,
+                Producer:
+                    IntegrationEventProducers
+                        .AssistanceService,
+                Payload:
+                    payload);
 
         var payloadJson =
-            _eventSerializer.Serialize(reviewedEvent);
+            _eventSerializer.Serialize(envelope);
 
         var outboxMessage = new OutboxMessage(
-            reviewedEvent.EventId,
-            eventType: "AIRecommendationReviewed",
-            eventVersion: reviewedEvent.EventVersion,
-            payloadJson,
-            reviewedEvent.CorrelationId,
-            reviewedEvent.Producer,
-            reviewedEvent.OccurredAtUtc);
+            eventId: envelope.MessageId,
+            eventType: envelope.EventType,
+            eventVersion: envelope.EventVersion,
+            payloadJson: payloadJson,
+            correlationId:
+                envelope.CorrelationId.ToString(),
+            producer: envelope.Producer,
+            occurredAtUtc: envelope.OccurredAtUtc);
 
         _repository.AddOutboxMessage(outboxMessage);
+
+        if (review.Decision is
+    AiReviewDecision.Approved
+    or AiReviewDecision.Modified)
+        {
+            var allocationPayload =
+                new ResourceAllocationRequested(
+                    AssistanceRequestId:
+                        assistanceRequest.Id,
+                    AiReviewId:
+                        review.Id,
+                    IntelligenceRecommendationId:
+                        snapshot.IntelligenceRecommendationId,
+                    RequestType:
+                        assistanceRequest.RequestType,
+                    PeopleAffected:
+                        assistanceRequest.PeopleAffected,
+                    Priority:
+                        review.ModifiedPriority
+                        ?? snapshot.RecommendedPriority,
+                    PreferredCoordinatorUserId:
+                        review.ModifiedCoordinatorUserId,
+                    RequestedByUserId:
+                        review.ReviewerUserId,
+                    RequestedAtUtc:
+                        review.ReviewedAtUtc);
+
+            var allocationEnvelope =
+                new IntegrationEventEnvelope<
+                    ResourceAllocationRequested>(
+                    MessageId:
+                        Guid.NewGuid(),
+                    EventType:
+                        IntegrationEventNames
+                            .ResourceAllocationRequested,
+                    EventVersion:
+                        1,
+                    OccurredAtUtc:
+                        review.ReviewedAtUtc,
+                    CorrelationId:
+                        review.CorrelationId,
+                    CausationId:
+                        envelope.MessageId,
+                    Producer:
+                        IntegrationEventProducers
+                            .AssistanceService,
+                    Payload:
+                        allocationPayload);
+
+            var allocationPayloadJson =
+                _eventSerializer.Serialize(
+                    allocationEnvelope);
+
+            var allocationOutboxMessage =
+                new OutboxMessage(
+                    eventId:
+                        allocationEnvelope.MessageId,
+                    eventType:
+                        allocationEnvelope.EventType,
+                    eventVersion:
+                        allocationEnvelope.EventVersion,
+                    payloadJson:
+                        allocationPayloadJson,
+                    correlationId:
+                        allocationEnvelope
+                            .CorrelationId
+                            .ToString(),
+                    producer:
+                        allocationEnvelope.Producer,
+                    occurredAtUtc:
+                        allocationEnvelope.OccurredAtUtc);
+
+            _repository.AddOutboxMessage(
+                allocationOutboxMessage);
+        }
 
         try
         {
@@ -419,7 +520,8 @@ public sealed class AssistanceRequestAiReviewService
             item.Explanation,
             item.GeneratedAtUtc,
             item.ReceivedAtUtc,
-            item.CorrelationId);
+            item.CorrelationId,
+            item.SourceMessageId);
     }
 
     private static AiReviewResponse MapReview(

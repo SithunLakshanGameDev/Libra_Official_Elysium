@@ -4,26 +4,27 @@ public sealed class AssistanceRequestAiReview
 {
     public const int MaxOverrideReasonLength = 2000;
     public const int MaxReviewNotesLength = 2000;
-    public const int MaxCorrelationIdLength = 100;
+    public Guid CorrelationId { get; private set; }
 
     private AssistanceRequestAiReview()
     {
     }
 
     public AssistanceRequestAiReview(
-        Guid assistanceRequestId,
-        Guid aiRecommendationSnapshotId,
-        Guid intelligenceRecommendationId,
-        int reviewSequence,
-        AiReviewDecision decision,
-        Guid reviewerUserId,
-        DateTime reviewedAtUtc,
-        string correlationId,
-        string? overrideReason = null,
-        string? reviewNotes = null,
-        int? modifiedPriority = null,
-        Guid? modifiedCoordinatorUserId = null)
+            Guid assistanceRequestId,
+            Guid aiRecommendationSnapshotId,
+            Guid intelligenceRecommendationId,
+            int reviewSequence,
+            AiReviewDecision decision,
+            Guid reviewerUserId,
+            DateTime reviewedAtUtc,
+            Guid correlationId,
+            string? overrideReason = null,
+            string? reviewNotes = null,
+            int? modifiedPriority = null,
+            Guid? modifiedCoordinatorUserId = null)
     {
+
         if (assistanceRequestId == Guid.Empty)
         {
             throw new ArgumentException(
@@ -64,13 +65,6 @@ public sealed class AssistanceRequestAiReview
             throw new ArgumentException(
                 "Reviewer user ID is required.",
                 nameof(reviewerUserId));
-        }
-
-        if (reviewedAtUtc.Kind != DateTimeKind.Utc)
-        {
-            throw new ArgumentException(
-                "Reviewed timestamp must use UTC.",
-                nameof(reviewedAtUtc));
         }
 
         var normalizedOverrideReason =
@@ -132,6 +126,27 @@ public sealed class AssistanceRequestAiReview
                 nameof(modifiedCoordinatorUserId));
         }
 
+        if (reviewerUserId == Guid.Empty)
+        {
+            throw new ArgumentException(
+                "Reviewer user ID is required.",
+                nameof(reviewerUserId));
+        }
+
+        if (reviewedAtUtc.Kind != DateTimeKind.Utc)
+        {
+            throw new ArgumentException(
+                "Reviewed timestamp must use UTC.",
+                nameof(reviewedAtUtc));
+        }
+
+        if (correlationId == Guid.Empty)
+        {
+            throw new ArgumentException(
+                "Correlation ID is required.",
+                nameof(correlationId));
+        }
+
         Id = Guid.NewGuid();
         AssistanceRequestId = assistanceRequestId;
         AiRecommendationSnapshotId =
@@ -147,27 +162,17 @@ public sealed class AssistanceRequestAiReview
             modifiedCoordinatorUserId;
         ReviewerUserId = reviewerUserId;
         ReviewedAtUtc = reviewedAtUtc;
-        CorrelationId = NormalizeRequired(
-            correlationId,
-            MaxCorrelationIdLength,
-            nameof(correlationId));
+        CorrelationId = correlationId;
+
     }
 
     public Guid Id { get; private set; }
 
     public Guid AssistanceRequestId { get; private set; }
 
-    public Guid AiRecommendationSnapshotId
-    {
-        get;
-        private set;
-    }
+    public Guid AiRecommendationSnapshotId { get; private set;}
 
-    public Guid IntelligenceRecommendationId
-    {
-        get;
-        private set;
-    }
+    public Guid IntelligenceRecommendationId { get; private set;}
 
     public int ReviewSequence { get; private set; }
 
@@ -179,21 +184,11 @@ public sealed class AssistanceRequestAiReview
 
     public int? ModifiedPriority { get; private set; }
 
-    public Guid? ModifiedCoordinatorUserId
-    {
-        get;
-        private set;
-    }
+    public Guid? ModifiedCoordinatorUserId { get; private set; }
 
     public Guid ReviewerUserId { get; private set; }
 
     public DateTime ReviewedAtUtc { get; private set; }
-
-    public string CorrelationId
-    {
-        get;
-        private set;
-    } = string.Empty;
 
     public bool IsFinalDecision =>
         Decision != AiReviewDecision.Deferred;
@@ -208,31 +203,6 @@ public sealed class AssistanceRequestAiReview
         get;
         private set;
     } = [];
-
-    private static string NormalizeRequired(
-        string value,
-        int maximumLength,
-        string parameterName)
-    {
-        if (string.IsNullOrWhiteSpace(value))
-        {
-            throw new ArgumentException(
-                "A value is required.",
-                parameterName);
-        }
-
-        var normalized = value.Trim();
-
-        if (normalized.Length > maximumLength)
-        {
-            throw new ArgumentException(
-                $"The value must not exceed " +
-                $"{maximumLength} characters.",
-                parameterName);
-        }
-
-        return normalized;
-    }
 
     private static string? NormalizeOptional(
         string? value,
