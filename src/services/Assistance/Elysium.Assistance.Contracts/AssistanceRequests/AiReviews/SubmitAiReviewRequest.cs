@@ -9,4 +9,4 @@ public sealed record SubmitAiReviewRequest(
     string? ReviewNotes,
     int? ModifiedPriority,
     Guid? ModifiedCoordinatorUserId,
-    string CorrelationId);
+    Guid CorrelationId);

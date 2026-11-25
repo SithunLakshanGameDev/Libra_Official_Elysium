@@ -82,9 +82,9 @@ public sealed class
             .IsRequired();
 
         builder.Property(item => item.CorrelationId)
-            .HasMaxLength(
-                AssistanceRequestAiRecommendation
-                    .MaxCorrelationIdLength)
+            .IsRequired();
+
+        builder.Property(item => item.SourceMessageId)
             .IsRequired();
 
         builder.HasOne<AssistanceRequest>()
@@ -102,5 +102,8 @@ public sealed class
             item.AssistanceRequestId,
             item.ReceivedAtUtc
         });
+
+        builder.HasIndex(item => item.SourceMessageId)
+            .IsUnique();
     }
 }

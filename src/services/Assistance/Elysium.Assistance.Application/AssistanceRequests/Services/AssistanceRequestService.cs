@@ -1,10 +1,13 @@
 ﻿using Elysium.Assistance.Application.AssistanceRequests.Abstractions;
 using Elysium.Assistance.Application.AssistanceRequests.Models;
 using Elysium.Assistance.Application.AssistanceRequests.Services;
+using Elysium.Assistance.Application.Common;
 using Elysium.Assistance.Contracts.AssistanceRequests;
 using Elysium.Assistance.Contracts.AssistanceRequests.Lifecycle;
 using Elysium.Assistance.Contracts.Common;
+using Elysium.Assistance.Contracts.IntegrationEvents;
 using Elysium.Assistance.Domain.AssistanceRequests;
+using Elysium.Assistance.Domain.IntegrationEvents;
 using Microsoft.Extensions.Logging;
 
 namespace Elysium.Assistance.Application.AssistanceRequests.Services;
@@ -15,10 +18,13 @@ public sealed class AssistanceRequestService
     private readonly IAssistanceRequestRepository _repository;
     private readonly ILogger<AssistanceRequestService> _logger;
 
-    public AssistanceRequestService(IAssistanceRequestRepository repository,ILogger<AssistanceRequestService> logger)
+    private readonly IIntegrationEventSerializer _eventSerializer;
+
+    public AssistanceRequestService(IAssistanceRequestRepository repository,ILogger<AssistanceRequestService> logger,IIntegrationEventSerializer eventSerializer)
     {
         _repository = repository;
         _logger = logger;
+        _eventSerializer = eventSerializer;
     }
 
     public async Task<SubmissionResult> SubmitAsync(
@@ -104,15 +110,60 @@ public sealed class AssistanceRequestService
             }
         }
 
-        await _repository.SaveChangesAsync(
-            cancellationToken);
-        _logger.LogInformation(
-            "Assistance request {RequestId} submitted with {EvidenceCount} evidence metadata records",
+        var payload = new AssistanceRequestSubmitted(
+            assistanceRequest.Id,
+            assistanceRequest.ReferenceNumber,
+            assistanceRequest.CrisisId,
+            assistanceRequest.OperationalAreaId,
+            assistanceRequest.RequestType.ToString(),
+            assistanceRequest.PeopleAffected,
+            requesterUserId,
+            assistanceRequest.SubmittedAtUtc);
+
+        var correlationId =
+    Guid.NewGuid();
+
+        var envelope =
+            new IntegrationEventEnvelope<
+                AssistanceRequestSubmitted>(
+                MessageId:
+                    Guid.NewGuid(),
+                EventType:
+                    IntegrationEventNames
+                        .AssistanceRequestSubmitted,
+                EventVersion:
+                    1,
+                OccurredAtUtc:
+                    assistanceRequest.SubmittedAtUtc,
+                CorrelationId:
+                    correlationId,
+                CausationId:
+                    correlationId,
+                Producer:
+                    IntegrationEventProducers
+                        .AssistanceService,
+                Payload:
+                    payload);
+
+        var payloadJson = _eventSerializer.Serialize(envelope);
+
+        var outboxMessage =new OutboxMessage(
+                eventId: envelope.MessageId,
+                eventType: envelope.EventType,
+                eventVersion: envelope.EventVersion,
+                payloadJson: payloadJson,
+                correlationId: envelope.CorrelationId.ToString(),
+                producer: envelope.Producer,
+                occurredAtUtc: envelope.OccurredAtUtc);
+
+        _repository.AddOutboxMessage(outboxMessage);
+
+        await _repository.SaveChangesAsync(cancellationToken);
+        _logger.LogInformation("Assistance request {RequestId} submitted with {EvidenceCount} evidence metadata records",
             assistanceRequest.Id,
             request.Evidence?.Count ?? 0);
 
-        var response =
-            new AssistanceRequestCreatedResponse(
+        var response = new AssistanceRequestCreatedResponse(
                 assistanceRequest.Id,
                 assistanceRequest.ReferenceNumber);
 

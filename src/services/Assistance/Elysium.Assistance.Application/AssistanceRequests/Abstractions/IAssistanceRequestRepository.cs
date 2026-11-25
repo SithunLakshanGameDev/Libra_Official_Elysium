@@ -99,6 +99,12 @@ public interface IAssistanceRequestRepository
             Guid requestId,
             CancellationToken cancellationToken);
 
+    Task<IReadOnlyCollection<OutboxMessage>>
+    GetPendingOutboxMessagesAsync(
+        int maximumCount,
+        CancellationToken cancellationToken);
+
+
     void AddAiRecommendation(
         AssistanceRequestAiRecommendation recommendation);
 
@@ -107,4 +113,16 @@ public interface IAssistanceRequestRepository
 
     void AddOutboxMessage(
     OutboxMessage outboxMessage);
+
+    void UpdateOutboxMessage(
+    OutboxMessage message);
+
+    Task<InboxMessage?> GetInboxMessageAsync(
+    Guid messageId,
+    string consumerName,
+    CancellationToken cancellationToken);
+
+    void AddInboxMessage(
+        InboxMessage inboxMessage);
+
 }

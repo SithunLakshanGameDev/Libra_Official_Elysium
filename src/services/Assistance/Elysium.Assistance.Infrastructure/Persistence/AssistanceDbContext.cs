@@ -52,4 +52,7 @@ public sealed class AssistanceDbContext : DbContext
 
     public DbSet<OutboxMessage> OutboxMessages =>
     Set<OutboxMessage>();
+
+    public DbSet<InboxMessage> InboxMessages =>
+    Set<InboxMessage>();
 }

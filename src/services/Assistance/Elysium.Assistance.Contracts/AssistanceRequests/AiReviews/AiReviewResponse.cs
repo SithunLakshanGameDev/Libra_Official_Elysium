@@ -1,5 +1,4 @@
 ﻿namespace Elysium.Assistance.Contracts.AssistanceRequests.AiReviews;
-
 public sealed record AiReviewResponse(
     Guid Id,
     Guid AssistanceRequestId,
@@ -15,5 +14,5 @@ public sealed record AiReviewResponse(
     Guid? ModifiedCoordinatorUserId,
     Guid ReviewerUserId,
     DateTime ReviewedAtUtc,
-    string CorrelationId,
+    Guid CorrelationId,
     string RowVersion);

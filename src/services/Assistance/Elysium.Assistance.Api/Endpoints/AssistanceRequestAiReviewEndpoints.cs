@@ -353,30 +353,33 @@ public static class AssistanceRequestAiReviewEndpoints
         };
     }
 
-    private static string GetCorrelationId(
-        HttpContext httpContext,
-        string requestCorrelationId)
+    private static Guid GetCorrelationId(
+    HttpContext httpContext,
+    Guid requestCorrelationId)
     {
         if (httpContext.Items.TryGetValue(
                 "CorrelationId",
                 out var contextValue)
-            && contextValue is not null
-            && !string.IsNullOrWhiteSpace(
-                contextValue.ToString()))
+            && Guid.TryParse(
+                contextValue?.ToString(),
+                out var contextCorrelationId))
         {
-            return contextValue.ToString()!;
+            return contextCorrelationId;
         }
 
         if (httpContext.Request.Headers.TryGetValue(
                 "X-Correlation-Id",
                 out var headerValue)
-            && !string.IsNullOrWhiteSpace(
-                headerValue.ToString()))
+            && Guid.TryParse(
+                headerValue.ToString(),
+                out var headerCorrelationId))
         {
-            return headerValue.ToString();
+            return headerCorrelationId;
         }
 
-        return requestCorrelationId;
+        return requestCorrelationId != Guid.Empty
+            ? requestCorrelationId
+            : Guid.NewGuid();
     }
 
     private static IResult NotFound(
