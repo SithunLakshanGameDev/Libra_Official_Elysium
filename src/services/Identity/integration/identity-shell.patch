@@ -1,0 +1,187 @@
+diff --git a/src/web/elysium-web/src/api/apiClient.ts b/src/web/elysium-web/src/api/apiClient.ts
+index 6c1385e9d92b0e58da311da93ad5cef20bf55e6c..3b8013dd483c46450b6f54717c580cc1be1785af 100644
+--- a/src/web/elysium-web/src/api/apiClient.ts
++++ b/src/web/elysium-web/src/api/apiClient.ts
+@@ -6,6 +6,8 @@
+
+ import { environment } from '../app/config/environment';
+ import { ApiError } from './apiError';
++import { apiEndpoints } from './apiEndpoints';
++import { IdentitySession, type AccountProfile, type SessionTokens } from '../features/identity/IdentitySession';
+ import type {
+   ApiRequestOptions,
+   ProblemDetails,
+@@ -78,10 +80,25 @@
+       },
+     });
+
++    this.client.interceptors.request.use(async (config) => {
++      const path = config.url ?? '';
++      const auth = apiEndpoints.identity;
++      if (!path.startsWith('/') || path.startsWith('//') || path.includes('\\') ||
++          path === auth.login || path === auth.refresh || path === auth.logout ||
++          config.headers.has('Authorization')) return config;
++      const token = await identitySession.accessToken();
++      if (token) config.headers.set('Authorization', `Bearer ${token}`);
++      return config;
++    });
++
+     this.client.interceptors.response.use(
+       (response) => response,
+       (error: unknown) => {
+         if (axios.isAxiosError(error)) {
++          const sent = error.config?.headers?.Authorization;
++          if (error.response?.status === 401 && typeof sent === 'string' && sent.startsWith('Bearer ')) {
++            identitySession.rejectAccessToken(sent.slice(7));
++          }
+           return Promise.reject(convertAxiosError(error));
+         }
+
+@@ -167,3 +184,15 @@
+ }
+
+ export const apiClient = new ApiClient();
++
++const auth = apiEndpoints.identity;
++export const identitySession = new IdentitySession({
++  login: (email, password) =>
++    apiClient.post<{ email: string; password: string }, SessionTokens>(auth.login, { email, password }),
++  profile: (accessToken) =>
++    apiClient.get<AccountProfile>(auth.session, { headers: { Authorization: `Bearer ${accessToken}` } }),
++  refresh: (refreshToken) =>
++    apiClient.post<{ refreshToken: string }, SessionTokens>(auth.refresh, { refreshToken }),
++  logout: (refreshToken) =>
++    apiClient.post<{ refreshToken: string }, void>(auth.logout, { refreshToken }),
++});
+diff --git a/src/web/elysium-web/src/api/apiEndpoints.ts b/src/web/elysium-web/src/api/apiEndpoints.ts
+index 740865262ae3578872ba06d98ca7e9aba1e6bd0b..652f4325cdb31ad44ff3fd2264296b1842202638 100644
+--- a/src/web/elysium-web/src/api/apiEndpoints.ts
++++ b/src/web/elysium-web/src/api/apiEndpoints.ts
+@@ -6,6 +6,7 @@
+     refresh: '/identity/auth/refresh',
+     logout: '/identity/auth/logout',
+     session: '/identity/auth/session',
++    organisations: '/identity/organisations',
+   },
+
+   assistance: {
+diff --git a/src/web/elysium-web/src/components/layout/AppHeader.tsx b/src/web/elysium-web/src/components/layout/AppHeader.tsx
+index 921e3cedb5a58c9b582f017d70f41c8fdfdf2f87..503f0c81eb157197a5729e309ae232ac26d88d92 100644
+--- a/src/web/elysium-web/src/components/layout/AppHeader.tsx
++++ b/src/web/elysium-web/src/components/layout/AppHeader.tsx
+@@ -15,7 +15,7 @@
+
+ import { routePaths } from '../../routes/routePaths';
+ import { themeTokens } from '../../theme/tokens';
+-import { ProfileIdentity } from './ProfileIdentity';
++import { IdentityAccount } from '../../features/identity/IdentityAccount';
+
+ interface AppHeaderProps {
+   /** Shown only when the navigation is a drawer. */
+@@ -155,7 +155,7 @@
+           </Badge>
+         </IconButton>
+
+-        <ProfileIdentity displayName="Jayasinghe" role="Citizen" />
++        <IdentityAccount />
+       </Box>
+     </Box>
+   );
+diff --git a/src/web/elysium-web/src/components/layout/ProfileIdentity.tsx b/src/web/elysium-web/src/components/layout/ProfileIdentity.tsx
+index 939549992f7a5dce00ff62afbd9cddfdbc351ce3..e086fe3bf09eeb1a768fde351b05501db60386c2 100644
+--- a/src/web/elysium-web/src/components/layout/ProfileIdentity.tsx
++++ b/src/web/elysium-web/src/components/layout/ProfileIdentity.tsx
+@@ -13,24 +13,28 @@
+
+ interface ProfileIdentityProps {
+   displayName: string;
+-  role: AppRole;
++  roles: string[];
+   avatarUrl?: string;
+   onOpenAccount?: () => void;
+ }
+
+ export function ProfileIdentity({
+   displayName,
+-  role,
++  roles,
+   avatarUrl,
+   onOpenAccount,
+ }: ProfileIdentityProps) {
+-  const accent = roleAccents[role];
+-  const roleLabel = roleLabels[role];
++  const role = roles.find((name): name is AppRole => Object.hasOwn(roleAccents, name));
++  const accent = role ? roleAccents[role] : { main: themeTokens.color.line.strong, soft: 'transparent', glow: 'transparent' };
++  const roleLabel = roles.map((name) => Object.hasOwn(roleLabels, name)
++    ? roleLabels[name as AppRole]
++    : name.replace(/([a-z])([A-Z])/g, '$1 $2')).join(', ') || 'Signed in';
+
+   return (
+     <Tooltip title={`Signed in as ${roleLabel}`}>
+       <ButtonBase
+         type="button"
++        aria-haspopup="dialog"
+         onClick={onOpenAccount}
+         aria-label={`Open account menu for ${displayName}. Role: ${roleLabel}.`}
+         sx={{
+diff --git a/src/web/elysium-web/src/components/layout/AppShell.test.tsx b/src/web/elysium-web/src/components/layout/AppShell.test.tsx
+index e179decc725a22aa62099e129e7434394420df50..845aa6e5bb9dccf7e2d31a994427be41f8917d2e 100644
+--- a/src/web/elysium-web/src/components/layout/AppShell.test.tsx
++++ b/src/web/elysium-web/src/components/layout/AppShell.test.tsx
+@@ -204,7 +204,7 @@
+     ).toBeInTheDocument();
+     expect(
+       screen.getByRole('button', {
+-        name: /open account menu for jayasinghe\. role: citizen/i,
++        name: /^sign in$/i,
+       }),
+     ).toBeInTheDocument();
+   });
+diff --git a/src/web/elysium-web/src/features/dashboard/components/CitizenHero.tsx b/src/web/elysium-web/src/features/dashboard/components/CitizenHero.tsx
+index 650401ed3da81faeb4c4c12be5648e88bc14096c..726afb79af4f9447758abb637d8c607ac11fb240 100644
+--- a/src/web/elysium-web/src/features/dashboard/components/CitizenHero.tsx
++++ b/src/web/elysium-web/src/features/dashboard/components/CitizenHero.tsx
+@@ -11,12 +11,15 @@
+ } from '@mui/material';
+ import { Link as RouterLink } from 'react-router-dom';
+
++import { useSyncExternalStore } from 'react';
++import { identitySession } from '../../../api/apiClient';
+ import { FallingPetal } from '../../../components/brand/BlossomArt';
+ import { routePaths } from '../../../routes/routePaths';
+ import { themeTokens } from '../../../theme/tokens';
+ import { HeroLandscape } from './HeroLandscape';
+
+ export function CitizenHero() {
++  const account = useSyncExternalStore(identitySession.subscribe, identitySession.getSnapshot);
+   return (
+     <Paper
+       component="section"
+@@ -74,7 +77,7 @@
+               fontWeight: 600,
+             }}
+           >
+-            Good morning, Jayasinghe.
++            {account ? `Welcome, ${account.displayName}.` : 'Welcome to Elysium.'}
+           </Typography>
+
+           <Typography
+diff --git a/src/web/elysium-web/vite.config.ts b/src/web/elysium-web/vite.config.ts
+index bb72cba010f2c64076a330c00281fa9a825b9dcd..0fcdef5bc8e6a6d9bd87dc6ceed632b98aa41b36 100644
+--- a/src/web/elysium-web/vite.config.ts
++++ b/src/web/elysium-web/vite.config.ts
+@@ -9,6 +9,14 @@
+   server: {
+     port: 5173,
+     strictPort: true,
++    // Local equivalent of the gateway's Identity route when both apps run on this machine.
++    proxy: {
++      '^/api/identity/': {
++        target: process.env.IDENTITY_DEV_ORIGIN || 'http://localhost:5101',
++        changeOrigin: true,
++        rewrite: (path) => path.replace(/^\/api\/identity\//, '/api/v1/'),
++      },
++    },
+   },
+
+   preview: {
