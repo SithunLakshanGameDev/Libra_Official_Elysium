@@ -32,7 +32,13 @@ export function ArticleDialog({ article, onClose }: ArticleDialogProps) {
       {article && (
         <>
           <Box sx={{ position: 'relative' }}>
-            <NewsCover scene={article.scene} height={200} />
+            <NewsCover
+              scene={article.scene}
+              src={article.coverImage}
+              alt={article.coverAlt}
+              height={200}
+              loading="eager"
+            />
 
             <IconButton
               aria-label="Close article"
@@ -41,8 +47,8 @@ export function ArticleDialog({ article, onClose }: ArticleDialogProps) {
                 position: 'absolute',
                 top: 10,
                 right: 10,
-                backgroundColor: 'rgba(255,255,255,0.92)',
-                '&:hover': { backgroundColor: '#fff' },
+                backgroundColor: 'var(--panel-bg)',
+                '&:hover': { backgroundColor: 'var(--text-inverse)' },
               }}
             >
               <CloseRounded />

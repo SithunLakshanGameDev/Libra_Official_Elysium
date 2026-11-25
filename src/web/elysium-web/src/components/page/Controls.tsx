@@ -18,28 +18,32 @@ const pillBase = {
   gap: 0.75,
   minHeight: 36,
   px: 1.75,
-  borderRadius: themeTokens.radius.pill,
+  borderRadius: themeTokens.radius.control,
   fontSize: '0.82rem',
-  fontWeight: 650,
+  fontWeight: 600,
   whiteSpace: 'nowrap',
-  transition: 'background-color 160ms ease, color 160ms ease',
+  transition: [
+    `background-color ${themeTokens.motion.standard}ms ${themeTokens.motion.easeInOut}`,
+    `color ${themeTokens.motion.standard}ms ${themeTokens.motion.easeInOut}`,
+    `border-color ${themeTokens.motion.standard}ms ${themeTokens.motion.easeInOut}`,
+  ].join(', '),
 } as const;
 
 const pillIdle = {
-  color: themeTokens.color.ink[800],
-  backgroundColor: 'rgba(255,255,255,0.9)',
+  color: themeTokens.color.ink[700],
+  backgroundColor: 'var(--text-inverse)',
   border: `1px solid ${themeTokens.color.line.default}`,
 
   '&:hover': {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: themeTokens.color.canvas.cool,
     borderColor: themeTokens.color.line.strong,
   },
 } as const;
 
 const pillActive = {
-  color: themeTokens.color.white,
-  backgroundColor: themeTokens.color.ink[900],
-  border: `1px solid ${themeTokens.color.ink[900]}`,
+  color: 'var(--text-inverse)',
+  backgroundColor: themeTokens.color.brand.navy,
+  border: `1px solid ${themeTokens.color.brand.navy}`,
 } as const;
 
 function CountBadge({
@@ -60,10 +64,10 @@ function CountBadge({
         fontWeight: 700,
         lineHeight: '18px',
         textAlign: 'center',
-        color: active ? themeTokens.color.ink[900] : themeTokens.color.ink[700],
+        color: active ? themeTokens.color.brand.navy : themeTokens.color.ink[700],
         backgroundColor: active
-          ? 'rgba(255,255,255,0.92)'
-          : 'rgba(31, 40, 75, 0.07)',
+          ? 'var(--text-inverse)'
+          : themeTokens.color.canvas.cool,
       }}
     >
       {count}
@@ -130,7 +134,7 @@ export function PillTabs<T extends string>({
               opacity: 1,
 
               '&.Mui-selected': {
-                color: themeTokens.color.white,
+                color: 'var(--text-inverse)',
               },
             }}
           />
@@ -179,6 +183,12 @@ export function FilterChips<T extends string>({
             sx={{
               ...pillBase,
               ...(active ? pillActive : pillIdle),
+              minHeight: 44,
+
+              '&:focus-visible': {
+                outline: `2px solid ${themeTokens.color.focus}`,
+                outlineOffset: 2,
+              },
 
               '& svg': { fontSize: 17 },
             }}

@@ -8,17 +8,18 @@ import {
 import { ReactQueryDevtools } from '@tanstack/react-query-devtools';
 import { SnackbarProvider } from 'notistack';
 
-import { appTheme } from '../theme/createAppTheme';
+import { createAppTheme } from '../theme/createAppTheme';
+import { ThemeModeProvider, useThemeMode } from '../theme/ThemeModeContext';
 import { environment } from './config/environment';
 import { queryClient } from './queryClient';
 
-export function AppProviders({
-  children,
-}: PropsWithChildren) {
-  return (
-    <ThemeProvider theme={appTheme}>
-      <CssBaseline />
+function ThemedProviders({ children }: PropsWithChildren) {
+  const { resolved } = useThemeMode();
+  const theme = createAppTheme(resolved);
 
+  return (
+    <ThemeProvider theme={theme}>
+      <CssBaseline />
       <QueryClientProvider client={queryClient}>
         <SnackbarProvider
           maxSnack={3}
@@ -30,11 +31,18 @@ export function AppProviders({
         >
           {children}
         </SnackbarProvider>
-
         {environment.appEnvironment === 'development' && (
           <ReactQueryDevtools initialIsOpen={false} />
         )}
       </QueryClientProvider>
     </ThemeProvider>
+  );
+}
+
+export function AppProviders({ children }: PropsWithChildren) {
+  return (
+    <ThemeModeProvider>
+      <ThemedProviders>{children}</ThemedProviders>
+    </ThemeModeProvider>
   );
 }

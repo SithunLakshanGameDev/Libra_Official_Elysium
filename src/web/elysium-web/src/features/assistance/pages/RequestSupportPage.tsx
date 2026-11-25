@@ -6,7 +6,7 @@ import {
   CheckRounded,
   TaskAltRounded,
 } from '@mui/icons-material';
-import { Box, Button, Typography } from '@mui/material';
+import { Box, Button, CircularProgress, Typography } from '@mui/material';
 import { Link as RouterLink } from 'react-router-dom';
 
 import {
@@ -211,8 +211,8 @@ export function RequestSupportPage() {
               mt: 2,
               p: 1.5,
               borderRadius: '14px',
-              backgroundColor: '#FFF3F6',
-              border: '1px solid rgba(235, 111, 152, 0.35)',
+              backgroundColor: 'var(--danger-bg)',
+              border: '1px solid var(--danger-border)',
             }}
           >
             <Typography
@@ -285,7 +285,7 @@ export function RequestSupportPage() {
                 py: 1.5,
                 mx: -0.5,
                 px: 0.5,
-                backgroundColor: 'rgba(255,255,255,0.96)',
+                backgroundColor: 'var(--panel-bg)',
                 borderTop: `1px solid ${themeTokens.color.line.subtle}`,
               }}
             >
@@ -319,6 +319,11 @@ export function RequestSupportPage() {
                   variant="contained"
                   disabled={submitting}
                   onClick={submit}
+                  startIcon={
+                    submitting ? (
+                      <CircularProgress size={16} color="inherit" aria-hidden="true" />
+                    ) : undefined
+                  }
                   sx={roseButtonSx}
                 >
                   {submitting ? 'Submitting…' : 'Submit request'}
@@ -388,12 +393,12 @@ function Stepper({ current }: { current: number }) {
                 borderRadius: '50%',
                 color:
                   complete || active
-                    ? '#fff'
+                    ? 'var(--text-inverse)'
                     : themeTokens.color.ink[600],
                 backgroundColor:
                   complete || active
                     ? themeTokens.color.brand.rose
-                    : '#EEF0F6',
+                    : 'var(--surface-secondary)',
                 boxShadow: active
                   ? '0 0 0 5px rgba(235, 111, 152, 0.2)'
                   : 'none',

@@ -2,6 +2,11 @@ import { useCallback, useState } from 'react';
 
 import { useMediaQuery } from '@mui/material';
 
+import {
+  choiceFromWidth,
+  drawerBelowWidth,
+} from '../theme/layoutBreakpoints';
+
 export type NavigationMode = 'expanded' | 'compact';
 
 /** What the shell actually renders once screen size has been taken into account. */
@@ -10,10 +15,7 @@ export type ResolvedNavigation = 'expanded' | 'compact' | 'drawer';
 /** Interface preference only. Never store tokens, permissions or request data here. */
 export const navigationModeStorageKey = 'elysium.navigation.mode';
 
-/** Below this width the navigation becomes a drawer. */
-export const drawerBelowWidth = 1024;
-/** From this width the person's expanded/compact choice is honoured. */
-export const choiceFromWidth = 1440;
+export { choiceFromWidth, drawerBelowWidth };
 
 export function readStoredNavigationMode(): NavigationMode {
   try {

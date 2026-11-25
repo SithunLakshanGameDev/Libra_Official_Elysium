@@ -29,16 +29,17 @@ export function EmptyState({
         textAlign: 'center',
       }}
     >
-      <AccentIcon tone="lavender" size={56} round>
+      <AccentIcon tone="mint" size={56}>
         {icon}
       </AccentIcon>
 
       <Typography
         component="h3"
         sx={{
-          color: themeTokens.color.ink[950],
+          color: themeTokens.color.ink[900],
+          fontFamily: themeTokens.typography.heading,
           fontSize: '1rem',
-          fontWeight: 750,
+          fontWeight: 700,
         }}
       >
         {title}

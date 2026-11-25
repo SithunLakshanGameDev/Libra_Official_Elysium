@@ -1,93 +1,100 @@
-import type { ReactNode } from 'react';
-
+import type { LucideIcon } from 'lucide-react';
 import {
-  DescriptionOutlined,
-  DescriptionRounded,
-  FavoriteBorderRounded,
-  FavoriteRounded,
-  Groups2Outlined,
-  Groups2Rounded,
-  HelpOutlineRounded,
-  HelpRounded,
-  HomeOutlined,
-  HomeRounded,
-  Inventory2Outlined,
-  Inventory2Rounded,
-  MapOutlined,
-  MapRounded,
-  NewspaperOutlined,
-  NewspaperRounded,
-} from '@mui/icons-material';
+  CircleHelp,
+  FileText,
+  HeartHandshake,
+  Home,
+  Map,
+  Newspaper,
+  Package,
+  Users,
+} from 'lucide-react';
 
 import { routePaths } from '../../routes/routePaths';
 
 export interface NavigationItem {
   label: string;
   path: string;
-  icon: ReactNode;
-  /** Filled version shown while this is the current page. */
-  activeIcon: ReactNode;
+  icon: LucideIcon;
   /** Shows an unread indicator. Replace with real state when notifications exist. */
   hasNotification?: boolean;
   /** Overrides the default "is this the current page?" test for routes that share a prefix. */
   isCurrent?: (pathname: string) => boolean;
 }
 
-/** The single definition used by the desktop sidebar, compact rail and mobile drawer. */
-export const navigationItems: NavigationItem[] = [
+export interface NavigationGroup {
+  id: string;
+  label: string;
+  items: NavigationItem[];
+}
+
+/** Core citizen actions. */
+export const primaryItems: NavigationItem[] = [
   {
     label: 'Home',
     path: routePaths.dashboard,
-    icon: <HomeOutlined />,
-    activeIcon: <HomeRounded />,
+    icon: Home,
   },
   {
     label: 'Request Support',
     path: routePaths.assistance.create,
-    icon: <FavoriteBorderRounded />,
-    activeIcon: <FavoriteRounded />,
-  },
-  {
-    label: 'Map',
-    path: routePaths.map,
-    icon: <MapOutlined />,
-    activeIcon: <MapRounded />,
+    icon: HeartHandshake,
   },
   {
     label: 'My Requests',
     path: routePaths.assistance.root,
-    icon: <DescriptionOutlined />,
-    activeIcon: <DescriptionRounded />,
+    icon: FileText,
     // /assistance and /assistance/:requestId, but not /assistance/new
     isCurrent: (pathname) =>
       pathname.startsWith(routePaths.assistance.root) &&
       pathname !== routePaths.assistance.create,
   },
+];
+
+/** Discovery and public information. */
+export const exploreItems: NavigationItem[] = [
+  {
+    label: 'Map',
+    path: routePaths.map,
+    icon: Map,
+  },
   {
     label: 'News & Updates',
     path: routePaths.news,
-    icon: <NewspaperOutlined />,
-    activeIcon: <NewspaperRounded />,
+    icon: Newspaper,
     hasNotification: true,
   },
   {
     label: 'Resources',
     path: routePaths.resources,
-    icon: <Inventory2Outlined />,
-    activeIcon: <Inventory2Rounded />,
+    icon: Package,
   },
   {
     label: 'Community',
     path: routePaths.community,
-    icon: <Groups2Outlined />,
-    activeIcon: <Groups2Rounded />,
+    icon: Users,
   },
+];
+
+/** Bottom utility links (Settings is rendered separately in the footer). */
+export const utilityItems: NavigationItem[] = [
   {
     label: 'Help & Support',
     path: routePaths.help,
-    icon: <HelpOutlineRounded />,
-    activeIcon: <HelpRounded />,
+    icon: CircleHelp,
   },
+];
+
+export const navigationGroups: NavigationGroup[] = [
+  { id: 'primary', label: 'Main', items: primaryItems },
+  { id: 'explore', label: 'Explore', items: exploreItems },
+];
+
+/** Flat list of every primary + explore + utility item (not Settings). */
+export const navigationItems: NavigationItem[] = [
+  ...primaryItems,
+  ...exploreItems,
+  ...utilityItems,
 ];
 
 export function isCurrentRoute(item: NavigationItem, pathname: string) {

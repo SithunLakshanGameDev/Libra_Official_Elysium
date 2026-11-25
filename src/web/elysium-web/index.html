@@ -2,9 +2,103 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/png" sizes="64x64" href="/favicon.png" />
+  <link rel="apple-touch-icon" href="/favicon.png" />
+  <style>
+    :root {
+      --app-bg: #EEF3F8;
+      --sidebar-bg: rgba(255,255,255,0.92);
+      --header-bg: rgba(255,255,255,0.94);
+      --panel-bg: rgba(255,255,255,0.90);
+      --panel-bg-strong: #FFFFFF;
+      --surface-secondary: #F1F5F9;
+      --surface-hover: #E8F1F3;
+      --text-primary: #172B43;
+      --text-secondary: #64748B;
+      --text-muted: #8291A5;
+      --text-inverse: #FFFFFF;
+      --border-color: #DFE7EF;
+      --input-bg: #FFFFFF;
+      --input-text: #172B43;
+      --placeholder-color: #94A3B8;
+      --primary: #087F78;
+      --primary-hover: #066A65;
+      --icon-color: #405A75;
+      --divider-color: rgba(23,43,67,0.10);
+      --danger-bg: #FFF3F6;
+      --danger-bg-strong: #FFF6F7;
+      --danger-border: rgba(235,111,152,0.35);
+      --shader-1: rgba(255,236,120,0.55);
+      --shader-2: rgba(70,220,200,0.50);
+      --shader-3: rgba(165,230,245,0.50);
+      --shader-4: rgba(135,230,140,0.38);
+      --shader-5: rgba(255,200,220,0.32);
+      --elysium-bg: var(--app-bg);
+      --elysium-sidebar: var(--sidebar-bg);
+      --elysium-card: var(--panel-bg);
+      --elysium-primary: var(--primary);
+      --elysium-text: var(--text-primary);
+      --elysium-text-secondary: var(--text-secondary);
+      --elysium-border: var(--border-color);
+    }
+    html[data-theme="dark"] {
+      --app-bg: #0B1420;
+      --sidebar-bg: rgba(15,29,44,0.96);
+      --header-bg: rgba(15,29,44,0.96);
+      --panel-bg: rgba(22,38,56,0.94);
+      --panel-bg-strong: #162638;
+      --surface-secondary: #1C3045;
+      --surface-hover: #253B50;
+      --text-primary: #E8F0F7;
+      --text-secondary: #B0C0D0;
+      --text-muted: #8FA2B6;
+      --text-inverse: #102033;
+      --border-color: #30465A;
+      --input-bg: #192D42;
+      --input-text: #E8F0F7;
+      --placeholder-color: #8FA2B6;
+      --primary: #00B5A5;
+      --primary-hover: #19C6B5;
+      --icon-color: #B0C0D0;
+      --divider-color: rgba(255,255,255,0.10);
+      --danger-bg: rgba(74,26,38,0.62);
+      --danger-bg-strong: rgba(74,26,38,0.72);
+      --danger-border: rgba(200,63,75,0.45);
+      --shader-1: rgba(8,14,26,0.92);
+      --shader-2: rgba(24,44,72,0.80);
+      --shader-3: rgba(96,138,188,0.24);
+      --shader-4: rgba(190,66,80,0.10);
+      --shader-5: rgba(54,112,124,0.12);
+      --elysium-bg: var(--app-bg);
+      --elysium-sidebar: var(--sidebar-bg);
+      --elysium-card: var(--panel-bg);
+      --elysium-primary: var(--primary);
+      --elysium-text: var(--text-primary);
+      --elysium-text-secondary: var(--text-secondary);
+      --elysium-border: var(--border-color);
+    }
+  </style>
+  <script>
+    (function () {
+      try {
+        var preference = localStorage.getItem('elysium-theme-preference') || 'system';
+        var resolved = preference;
+        if (preference === 'system') {
+          resolved = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        }
+        document.documentElement.dataset.theme = resolved;
+        document.documentElement.style.colorScheme = resolved;
+      } catch (e) {}
+    })();
+  </script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>elysium-web</title>
+    <title>Elysium</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&family=Noto+Sans+Sinhala:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
   </head>
   <body>
     <div id="root"></div>

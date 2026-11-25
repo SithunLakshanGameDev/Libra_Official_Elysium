@@ -6,6 +6,7 @@ export const apiEndpoints = {
     refresh: '/identity/auth/refresh',
     logout: '/identity/auth/logout',
     session: '/identity/auth/session',
+    organisations: '/identity/organisations',
   },
 
   assistance: {

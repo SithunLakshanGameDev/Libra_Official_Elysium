@@ -33,16 +33,26 @@ import {
   availabilityRank,
 } from '../../shared/availability';
 import { directionsUrl, MapCanvas } from '../components/MapCanvas';
-import { kindMeta, mapKinds, mapLocations } from '../data/mapLocations';
+import {
+  countMapLocationsByKind,
+  kindMeta,
+  mapKinds,
+  resolveMapLocations,
+} from '../data/mapLocations';
 import type { MapKind } from '../data/mapLocations';
+import {
+  distanceKmBetween,
+  roundDistanceKm,
+} from '../geo';
+import { useUserLocation } from '../hooks/useUserLocation';
 
 const filters = ['all', ...mapKinds] as const;
 type Filter = (typeof filters)[number];
 type Sort = 'nearest' | 'availability';
 type MobileView = 'map' | 'list';
 
-/** Shown beside the map until the Resource Service supplies real timestamps. */
-const mapDataNote = 'Sample data for layout review. Not live.';
+const mapDataNote =
+  'Demo facilities are placed near your location. Distances use your device position when allowed.';
 
 export function MapPage() {
   const [filter, setFilter] = useQueryState<Filter>('show', 'all', filters);
@@ -51,9 +61,22 @@ export function MapPage() {
   const [sort, setSort] = useState<Sort>('nearest');
   const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null);
   const [mobileView, setMobileView] = useState<MobileView>('map');
+  const userLocation = useUserLocation();
+
+  const resolved = useMemo(
+    () => resolveMapLocations(userLocation.position),
+    [userLocation.position],
+  );
 
   const visible = useMemo(() => {
-    const list = mapLocations.filter(
+    const withDistance = resolved.locations.map((location) => ({
+      ...location,
+      distanceKm: roundDistanceKm(
+        distanceKmBetween(userLocation.position, location),
+      ),
+    }));
+
+    const list = withDistance.filter(
       (location) =>
         (filter === 'all' || location.kind === filter) &&
         (!openOnly ||
@@ -72,15 +95,14 @@ export function MapPage() {
 
       return a.distanceKm - b.distanceKm;
     });
-  }, [filter, openOnly, sort]);
+  }, [filter, openOnly, resolved.locations, sort, userLocation.position]);
 
   // Drop the selection if a filter hides the selected place.
   const activeId = visible.some((l) => l.id === selectedId)
     ? selectedId
     : null;
 
-  const countFor = (kind: Filter) =>
-    mapLocations.filter((l) => kind === 'all' || l.kind === kind).length;
+  const countFor = (kind: Filter) => countMapLocationsByKind(kind);
 
   const rowRefs = useRef<Record<string, HTMLElement | null>>({});
 
@@ -203,6 +225,10 @@ export function MapPage() {
             locations={visible}
             selectedId={activeId}
             onSelect={setSelectedId}
+            userPosition={userLocation.position}
+            isDeviceLocation={userLocation.isDeviceLocation}
+            locationStatus={userLocation.status}
+            affectedAreaPolygon={resolved.affectedAreaPolygon}
           />
 
           <Legend />
@@ -232,7 +258,7 @@ export function MapPage() {
             maxHeight: { lg: 590 },
             borderRadius: '18px',
             border: `1px solid ${themeTokens.color.line.subtle}`,
-            backgroundColor: 'rgba(255,255,255,0.7)',
+            backgroundColor: 'var(--panel-bg)',
           }}
         >
           <Box
@@ -375,7 +401,11 @@ export function MapPage() {
                     </ButtonBase>
 
                     {active && (
-                      <Box sx={{ px: 1.5, pb: 1.5, pt: 0.5 }}>
+                      <Box
+                        role="region"
+                        aria-label={`Details for ${location.name}`}
+                        sx={{ px: 1.5, pb: 1.5, pt: 0.5 }}
+                      >
                         <Typography
                           sx={{
                             color: themeTokens.color.ink[700],
@@ -447,7 +477,7 @@ function Legend() {
               width: 20,
               height: 20,
               borderRadius: '50%',
-              color: '#fff',
+              color: 'var(--text-inverse)',
               backgroundColor: kindMeta[kind].color,
 
               '& svg': { fontSize: 12 },

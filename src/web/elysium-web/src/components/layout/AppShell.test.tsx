@@ -44,10 +44,16 @@ describe('AppShell: desktop navigation', () => {
 
     expect(sidebar()).toBeInTheDocument();
     expect(
-      within(sidebar()).getByText('A safer tomorrow is a kinder world.'),
+      within(sidebar()).getByRole('link', { name: /request support/i }),
     ).toBeInTheDocument();
     expect(
-      within(sidebar()).getByRole('link', { name: /request support/i }),
+      within(sidebar()).getByRole('navigation', { name: /support navigation/i }),
+    ).toBeInTheDocument();
+    expect(
+      within(sidebar()).getByRole('link', { name: /help & support/i }),
+    ).toBeInTheDocument();
+    expect(
+      within(sidebar()).getByRole('link', { name: /^settings$/i }),
     ).toBeInTheDocument();
     expect(
       screen.getByRole('button', { name: /collapse navigation/i }),
@@ -195,7 +201,7 @@ describe('AppShell: mobile drawer', () => {
 });
 
 describe('AppShell: header', () => {
-  it('has a real search form and a labelled account button', () => {
+  it('has a real search form and a sign-in control', () => {
     renderShell();
 
     expect(screen.getByRole('search')).toBeInTheDocument();
@@ -203,9 +209,63 @@ describe('AppShell: header', () => {
       screen.getByRole('searchbox', { name: /search resources, requests or news/i }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole('button', {
-        name: /open account menu for jayasinghe\. role: citizen/i,
-      }),
+      screen.getByRole('button', { name: /^sign in$/i }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('link', { name: /notifications: new alerts available/i }),
+    ).toBeInTheDocument();
+  });
+
+  it('exposes a skip link to main content', () => {
+    renderShell();
+
+    expect(
+      screen.getByRole('link', { name: /skip to main content/i }),
+    ).toHaveAttribute('href', '#main-content');
+    expect(document.getElementById('main-content')).toBeTruthy();
+  });
+});
+
+describe('AppShell: responsive breakpoints', () => {
+  it('uses a drawer at 320px and 768px', () => {
+    for (const width of [320, 768]) {
+      setViewportWidth(width);
+      const { unmount } = renderShell();
+
+      expect(
+        screen.queryByRole('complementary', { name: /application navigation/i }),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.getByRole('button', { name: /open navigation menu/i }),
+      ).toBeInTheDocument();
+      expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(
+        Math.max(width, document.documentElement.clientWidth || width),
+      );
+
+      unmount();
+    }
+  });
+
+  it('forces compact sidebar at 1024px without an expand control', () => {
+    setViewportWidth(1024);
+    renderShell();
+
+    expect(sidebar()).toBeInTheDocument();
+    expect(
+      within(sidebar()).queryByText('Request Support'),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: /expand navigation/i }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('allows expand/collapse choice at 1440px', () => {
+    setViewportWidth(1440);
+    renderShell();
+
+    expect(sidebar()).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: /collapse navigation/i }),
     ).toBeInTheDocument();
   });
 });

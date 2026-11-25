@@ -1,7 +1,7 @@
 import { useId, useState, useSyncExternalStore, type FormEvent } from 'react';
 import {
-  Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle,
-  List, ListItem, Stack, TextField, Typography,
+  Alert, Box, Button, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle,
+  List, ListItem, Skeleton, Stack, TextField, Typography,
 } from '@mui/material';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 
@@ -9,6 +9,8 @@ import { apiClient, identitySession } from '../../api/apiClient';
 import { apiEndpoints } from '../../api/apiEndpoints';
 import { ApiError } from '../../api/apiError';
 import { ProfileIdentity } from '../../components/layout/ProfileIdentity';
+import { appRoles, type AppRole } from '../../types/roles';
+import { themeTokens } from '../../theme/tokens';
 
 interface OrganisationPage {
   pageNumber: number;
@@ -17,8 +19,19 @@ interface OrganisationPage {
   items: { id: string; name: string }[];
 }
 
+function resolveAppRole(roles: string[] | undefined): AppRole {
+  const match = roles?.find((role): role is AppRole =>
+    (appRoles as readonly string[]).includes(role),
+  );
+
+  return match ?? 'Citizen';
+}
+
 export function IdentityAccount() {
-  const account = useSyncExternalStore(identitySession.subscribe, identitySession.getSnapshot);
+  const account = useSyncExternalStore(
+    identitySession.subscribe,
+    identitySession.getSnapshot,
+  );
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -76,9 +89,32 @@ export function IdentityAccount() {
 
   return (
     <>
-      {account
-        ? <ProfileIdentity displayName={account.displayName} roles={account.roles} onOpenAccount={openAccount} />
-        : <Button onClick={openAccount} aria-haspopup="dialog">Sign in</Button>}
+      {account ? (
+        <ProfileIdentity
+          displayName={account.displayName}
+          role={resolveAppRole(account.roles)}
+          onOpenAccount={openAccount}
+        />
+      ) : (
+        <Button
+          onClick={openAccount}
+          aria-haspopup="dialog"
+          sx={{
+            minHeight: 40,
+            px: 2,
+            borderRadius: themeTokens.radius.control,
+            color: themeTokens.color.ink[900],
+            border: `1px solid ${themeTokens.color.line.default}`,
+            backgroundColor: 'var(--text-inverse)',
+            '&:hover': {
+              backgroundColor: themeTokens.color.canvas.cool,
+              borderColor: themeTokens.color.line.strong,
+            },
+          }}
+        >
+          Sign in
+        </Button>
+      )}
 
       <Dialog open={open} onClose={() => { if (!busy) setOpen(false); }}
         aria-labelledby={titleId} fullWidth maxWidth="xs">
@@ -88,7 +124,15 @@ export function IdentityAccount() {
           {account ? (
             <Stack spacing={1}>
               <Typography component="h3" variant="subtitle1">Your organisations</Typography>
-              {organisations.isPending && <Typography role="status">Loading organisations…</Typography>}
+              {organisations.isPending && (
+                <Stack role="status" spacing={1} aria-live="polite">
+                  <Typography sx={{ color: themeTokens.color.ink[600], fontSize: '0.85rem' }}>
+                    Loading organisations…
+                  </Typography>
+                  <Skeleton variant="rounded" height={36} />
+                  <Skeleton variant="rounded" height={36} />
+                </Stack>
+              )}
               {organisations.isError && <Alert severity="error">Could not load your organisations.</Alert>}
               {organisations.data && (
                 <>
@@ -115,7 +159,17 @@ export function IdentityAccount() {
           <Button disabled={busy} onClick={() => setOpen(false)}>Close</Button>
           {account
             ? <Button disabled={busy} onClick={signOut}>Sign out</Button>
-            : <Button variant="contained" type="submit" form={formId} disabled={busy}>
+            : <Button
+                variant="contained"
+                type="submit"
+                form={formId}
+                disabled={busy}
+                startIcon={
+                  busy ? (
+                    <CircularProgress size={16} color="inherit" aria-hidden="true" />
+                  ) : undefined
+                }
+              >
                 {busy ? 'Signing in…' : 'Sign in'}
               </Button>}
         </DialogActions>

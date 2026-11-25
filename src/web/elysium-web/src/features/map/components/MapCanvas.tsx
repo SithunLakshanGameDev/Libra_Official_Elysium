@@ -1,264 +1,268 @@
 import {
-  AddRounded,
   CloseRounded,
   DirectionsOutlined,
   MyLocationRounded,
-  RemoveRounded,
 } from '@mui/icons-material';
 import {
   Box,
   Button,
-  ButtonBase,
   IconButton,
   Typography,
 } from '@mui/material';
-import { useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  MapContainer,
+  Marker,
+  Polygon,
+  TileLayer,
+  useMap,
+} from 'react-leaflet';
+import type { LatLngBoundsExpression } from 'leaflet';
 
 import { StatusChip } from '../../../components/page/Badges';
-import { themeTokens } from '../../../theme/tokens';
+import { directionsToCoordsUrl } from '../../shared/directions';
 import { availabilityMeta } from '../../shared/availability';
-import { kindMeta } from '../data/mapLocations';
-import type { MapLocation } from '../data/mapLocations';
-import { MapTerrain } from './MapTerrain';
+import { themeTokens } from '../../../theme/tokens';
+import { kindMeta, mapCategoryColors } from '../data/mapLocations';
+import type { MapLocationWithDistance } from '../data/mapLocations';
+import type { LatLng } from '../geo';
+import { facilityIcon, userLocationIcon } from './mapIcons';
 
-export function directionsUrl(location: MapLocation) {
-  const query = `${location.name}, ${location.district} District, Sri Lanka`;
+import 'leaflet/dist/leaflet.css';
 
-  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
+export function directionsUrl(location: MapLocationWithDistance) {
+  return directionsToCoordsUrl(location.latitude, location.longitude);
 }
 
-const MIN_ZOOM = 1;
-const MAX_ZOOM = 2.2;
-const ZOOM_STEP = 0.4;
-
-const controlSx = {
-  width: 38,
-  height: 38,
-  borderRadius: '10px',
-  color: themeTokens.color.ink[800],
-  '&:hover': { backgroundColor: 'rgba(31,40,75,0.05)' },
-} as const;
-
 interface MapCanvasProps {
-  locations: MapLocation[];
+  locations: MapLocationWithDistance[];
   selectedId: string | null;
   onSelect: (id: string | null) => void;
+  userPosition: LatLng;
+  isDeviceLocation: boolean;
+  locationStatus: 'loading' | 'ready' | 'denied' | 'unavailable';
+  affectedAreaPolygon: [number, number][];
+}
+
+function buildSceneBounds(
+  userPosition: LatLng,
+  locations: MapLocationWithDistance[],
+): LatLngBoundsExpression {
+  const points: [number, number][] = [
+    [userPosition.latitude, userPosition.longitude],
+    ...locations.map(
+      (location) =>
+        [location.latitude, location.longitude] as [number, number],
+    ),
+  ];
+
+  return points;
+}
+
+function MapViewController({
+  selected,
+  userPosition,
+  locations,
+  locationStatus,
+  recenterToken,
+}: {
+  selected: MapLocationWithDistance | undefined;
+  userPosition: LatLng;
+  locations: MapLocationWithDistance[];
+  locationStatus: MapCanvasProps['locationStatus'];
+  recenterToken: number;
+}) {
+  const map = useMap();
+  const fittedForOrigin = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!selected) {
+      return;
+    }
+
+    map.flyTo([selected.latitude, selected.longitude], Math.max(map.getZoom(), 14), {
+      duration: 0.6,
+    });
+  }, [map, selected]);
+
+  useEffect(() => {
+    if (recenterToken === 0) {
+      return;
+    }
+
+    map.flyTo([userPosition.latitude, userPosition.longitude], 14, {
+      duration: 0.6,
+    });
+  }, [map, recenterToken, userPosition.latitude, userPosition.longitude]);
+
+  useEffect(() => {
+    // Fit once for the initial origin, then again when device GPS becomes ready.
+    if (locationStatus === 'loading') {
+      return;
+    }
+
+    const originKey = `${locationStatus}:${userPosition.latitude.toFixed(5)},${userPosition.longitude.toFixed(5)}`;
+    if (fittedForOrigin.current === originKey) {
+      return;
+    }
+
+    fittedForOrigin.current = originKey;
+    map.fitBounds(buildSceneBounds(userPosition, locations), {
+      padding: [48, 48],
+      maxZoom: 14,
+      animate: locationStatus === 'ready',
+    });
+  }, [
+    locations,
+    locationStatus,
+    map,
+    userPosition.latitude,
+    userPosition.longitude,
+  ]);
+
+  return null;
 }
 
 export function MapCanvas({
   locations,
   selectedId,
   onSelect,
+  userPosition,
+  isDeviceLocation,
+  locationStatus,
+  affectedAreaPolygon,
 }: MapCanvasProps) {
-  const [zoom, setZoom] = useState(1);
+  const [recenterToken, setRecenterToken] = useState(0);
+  const [locateMessage, setLocateMessage] = useState<string | null>(null);
+
   const selected = locations.find((location) => location.id === selectedId);
 
-  // Pins keep a constant size, so zooming moves them instead of scaling them.
-  const place = (value: number) => 50 + (value - 50) * zoom;
+  const center = useMemo(
+    () =>
+      [userPosition.latitude, userPosition.longitude] as [number, number],
+    [userPosition.latitude, userPosition.longitude],
+  );
+
+  // Remount when the origin identity changes (fallback → device) so MapContainer
+  // is not stuck on the initial center.
+  const mapKey = isDeviceLocation
+    ? `device:${userPosition.latitude.toFixed(4)},${userPosition.longitude.toFixed(4)}`
+    : `fallback:${locationStatus}`;
+
+  const handleLocate = () => {
+    if (!isDeviceLocation) {
+      setLocateMessage(
+        locationStatus === 'denied'
+          ? 'Location permission is blocked. Showing an approximate area nearby.'
+          : 'Device location is unavailable. Showing an approximate area nearby.',
+      );
+      setRecenterToken((value) => value + 1);
+      return;
+    }
+
+    setLocateMessage(null);
+    setRecenterToken((value) => value + 1);
+  };
 
   return (
     <Box
       role="group"
-      aria-label="Map of shelters, medical support, resource hubs and volunteer points around Kandy"
+      aria-label="Map of shelters, medical support, resource hubs and volunteer points near you"
       sx={{
         position: 'relative',
         isolation: 'isolate',
         height: { xs: 380, md: 540 },
         overflow: 'hidden',
         borderRadius: '18px',
-        backgroundColor: '#E5EDDB',
         border: `1px solid ${themeTokens.color.line.subtle}`,
+
+        '& .leaflet-container': {
+          width: '100%',
+          height: '100%',
+          fontFamily: 'inherit',
+          zIndex: 0,
+        },
+
+        '& .elysium-facility-marker, & .elysium-user-marker': {
+          background: 'transparent',
+          border: 0,
+        },
       }}
     >
-      <Box
-        aria-hidden="true"
-        onClick={() => onSelect(null)}
-        sx={{
-          position: 'absolute',
-          inset: 0,
-          transform: `scale(${zoom})`,
-          transformOrigin: 'center',
-          transition: 'transform 220ms ease',
-        }}
+      <MapContainer
+        key={mapKey}
+        center={center}
+        zoom={12}
+        scrollWheelZoom
+        zoomControl
+        style={{ width: '100%', height: '100%' }}
       >
-        <MapTerrain />
+        <TileLayer
+          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+        />
 
-        <Box
-          component="svg"
-          viewBox="0 0 100 100"
-          preserveAspectRatio="none"
-          sx={{
-            position: 'absolute',
-            inset: 0,
-            width: '100%',
-            height: '100%',
-          }}
-        >
-          <polygon
-            points="71.2,15 80.8,43.6 75.7,72 66.2,73.6 57.2,49.8 62.3,28.6"
-            fill="rgba(236, 111, 152, 0.2)"
-            stroke="rgba(236, 111, 152, 0.65)"
-            strokeWidth="1.4"
-            vectorEffect="non-scaling-stroke"
-          />
-        </Box>
-      </Box>
-
-      <Box
-        sx={{
-          position: 'absolute',
-          zIndex: 1,
-          left: `${place(48)}%`,
-          top: `${place(41)}%`,
-          display: 'inline-flex',
-          alignItems: 'center',
-          gap: 1,
-          px: 2,
-          py: 0.85,
-          borderRadius: themeTokens.radius.pill,
-          color: '#fff',
-          backgroundColor: themeTokens.color.ink[900],
-          fontSize: '0.84rem',
-          fontWeight: 650,
-          boxShadow: themeTokens.shadow.interactive,
-          transform: 'translate(-50%, -50%)',
-          pointerEvents: 'none',
-          transition: 'left 220ms ease, top 220ms ease',
-        }}
-      >
-        <Box
-          component="span"
-          aria-hidden="true"
-          sx={{
-            width: 8,
-            height: 8,
-            borderRadius: '50%',
-            backgroundColor: themeTokens.color.brand.rose,
+        <Polygon
+          positions={affectedAreaPolygon}
+          pathOptions={{
+            color: mapCategoryColors.affected,
+            weight: 2,
+            fillColor: mapCategoryColors.affected,
+            fillOpacity: 0.18,
           }}
         />
-        Kandy
-      </Box>
 
-      {locations.map((location) => {
-        const left = place(location.left);
-        const top = place(location.top);
-        const meta = kindMeta[location.kind];
-        const active = location.id === selectedId;
-
-        if (left < 3 || left > 97 || top < 5 || top > 95) {
-          return null;
-        }
-
-        return (
-          <ButtonBase
+        {locations.map((location) => (
+          <Marker
             key={location.id}
-            type="button"
-            aria-label={`${location.name}, ${meta.label}, ${availabilityMeta[location.availability].label}`}
-            aria-pressed={active}
-            onClick={() => onSelect(active ? null : location.id)}
-            sx={{
-              position: 'absolute',
-              zIndex: active ? 3 : 2,
-              left: `${left}%`,
-              top: `${top}%`,
-              display: 'grid',
-              placeItems: 'center',
-              width: active ? 42 : 34,
-              height: active ? 42 : 34,
-              borderRadius: '50%',
-              color: '#fff',
-              backgroundColor: meta.color,
-              border: '3px solid rgba(255,255,255,0.96)',
-              boxShadow: active
-                ? `0 0 0 4px ${meta.color}55, 0 10px 22px rgba(51,45,88,0.3)`
-                : '0 8px 18px rgba(51,45,88,0.22)',
-              opacity: location.availability === 'closed' ? 0.7 : 1,
-              transform: 'translate(-50%, -62%)',
-              transition:
-                'left 220ms ease, top 220ms ease, width 160ms ease, height 160ms ease',
-
-              '&::after': {
-                content: '""',
-                position: 'absolute',
-                bottom: -7,
-                left: '50%',
-                width: 9,
-                height: 9,
-                backgroundColor: meta.color,
-                borderRight: '2px solid rgba(255,255,255,0.96)',
-                borderBottom: '2px solid rgba(255,255,255,0.96)',
-                transform: 'translateX(-50%) rotate(45deg)',
-                zIndex: -1,
-              },
-
-              '& svg': { fontSize: active ? 21 : 17 },
+            position={[location.latitude, location.longitude]}
+            icon={facilityIcon(location.kind, location.id === selectedId)}
+            eventHandlers={{
+              click: () =>
+                onSelect(location.id === selectedId ? null : location.id),
             }}
-          >
-            {meta.icon}
-          </ButtonBase>
-        );
-      })}
+            opacity={location.availability === 'closed' ? 0.7 : 1}
+          />
+        ))}
+
+        {isDeviceLocation ? (
+          <Marker
+            position={[userPosition.latitude, userPosition.longitude]}
+            icon={userLocationIcon()}
+            zIndexOffset={500}
+          />
+        ) : null}
+
+        <MapViewController
+          selected={selected}
+          userPosition={userPosition}
+          locations={locations}
+          locationStatus={locationStatus}
+          recenterToken={recenterToken}
+        />
+      </MapContainer>
 
       <Box
         sx={{
           position: 'absolute',
-          zIndex: 4,
+          zIndex: 500,
           top: 14,
           right: 14,
           display: 'grid',
           gap: 1,
         }}
       >
-        <Box
-          sx={{
-            display: 'grid',
-            borderRadius: '12px',
-            backgroundColor: 'rgba(255,255,255,0.96)',
-            boxShadow: '0 8px 20px rgba(60,55,94,0.14)',
-          }}
-        >
-          <IconButton
-            aria-label="Zoom in"
-            disabled={zoom >= MAX_ZOOM}
-            onClick={() =>
-              setZoom((value) => Math.min(MAX_ZOOM, value + ZOOM_STEP))
-            }
-            sx={controlSx}
-          >
-            <AddRounded fontSize="small" />
-          </IconButton>
-
-          <Box
-            sx={{
-              mx: 0.75,
-              height: '1px',
-              backgroundColor: themeTokens.color.line.subtle,
-            }}
-          />
-
-          <IconButton
-            aria-label="Zoom out"
-            disabled={zoom <= MIN_ZOOM}
-            onClick={() =>
-              setZoom((value) => Math.max(MIN_ZOOM, value - ZOOM_STEP))
-            }
-            sx={controlSx}
-          >
-            <RemoveRounded fontSize="small" />
-          </IconButton>
-        </Box>
-
         <IconButton
-          aria-label="Reset map view"
-          onClick={() => {
-            setZoom(1);
-            onSelect(null);
-          }}
+          aria-label="Show my location"
+          onClick={handleLocate}
           sx={{
-            ...controlSx,
-            backgroundColor: 'rgba(255,255,255,0.96)',
+            width: 38,
+            height: 38,
+            borderRadius: '10px',
+            color: themeTokens.color.ink[800],
+            backgroundColor: 'var(--panel-bg)',
             boxShadow: '0 8px 20px rgba(60,55,94,0.14)',
-            '&:hover': { backgroundColor: '#fff' },
+            '&:hover': { backgroundColor: 'var(--text-inverse)' },
           }}
         >
           <MyLocationRounded fontSize="small" />
@@ -268,7 +272,7 @@ export function MapCanvas({
       <Box
         sx={{
           position: 'absolute',
-          zIndex: 4,
+          zIndex: 500,
           top: 14,
           left: 14,
           display: 'inline-flex',
@@ -278,7 +282,7 @@ export function MapCanvas({
           py: 0.6,
           borderRadius: themeTokens.radius.pill,
           color: themeTokens.color.ink[800],
-          backgroundColor: 'rgba(255,255,255,0.94)',
+          backgroundColor: 'var(--panel-bg)',
           fontSize: '0.74rem',
           fontWeight: 700,
           boxShadow: '0 6px 16px rgba(60,55,94,0.1)',
@@ -291,11 +295,35 @@ export function MapCanvas({
             width: 8,
             height: 8,
             borderRadius: '50%',
-            backgroundColor: 'currentColor',
+            backgroundColor: isDeviceLocation
+              ? themeTokens.color.brand.blue
+              : themeTokens.color.semantic.warning,
           }}
         />
-        Sample data
+        {isDeviceLocation ? 'Your location' : 'Approximate location'}
       </Box>
+
+      {locateMessage ? (
+        <Typography
+          role="status"
+          sx={{
+            position: 'absolute',
+            zIndex: 500,
+            left: 14,
+            right: 60,
+            top: 52,
+            px: 1.25,
+            py: 0.75,
+            borderRadius: '10px',
+            backgroundColor: 'var(--panel-bg)',
+            boxShadow: '0 6px 16px rgba(60,55,94,0.12)',
+            color: themeTokens.color.ink[700],
+            fontSize: '0.74rem',
+          }}
+        >
+          {locateMessage}
+        </Typography>
+      ) : null}
 
       {selected ? (
         <Box
@@ -303,13 +331,13 @@ export function MapCanvas({
           aria-label={`Details for ${selected.name}`}
           sx={{
             position: 'absolute',
-            zIndex: 5,
+            zIndex: 500,
             left: 14,
             bottom: 14,
             width: 'min(340px, calc(100% - 28px))',
             p: 2,
             borderRadius: '16px',
-            backgroundColor: 'rgba(255,255,255,0.97)',
+            backgroundColor: 'var(--panel-bg)',
             boxShadow: themeTokens.shadow.floating,
           }}
         >
@@ -359,7 +387,6 @@ export function MapCanvas({
               label={availabilityMeta[selected.availability].label}
               icon={availabilityMeta[selected.availability].icon}
             />
-
           </Box>
 
           <Typography
@@ -385,7 +412,13 @@ export function MapCanvas({
             sx={{
               mt: 1.5,
               minHeight: 38,
-              background: themeTokens.gradient.roseAction,
+              borderRadius: themeTokens.radius.control,
+              backgroundColor: themeTokens.color.brand.navy,
+              backgroundImage: 'none',
+              '&:hover': {
+                backgroundColor: '#0E1F33',
+                backgroundImage: 'none',
+              },
             }}
           >
             Get directions

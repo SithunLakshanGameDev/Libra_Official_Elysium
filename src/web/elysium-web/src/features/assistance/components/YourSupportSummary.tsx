@@ -46,9 +46,10 @@ export function YourSupportSummary({ signedIn = true }: YourSupportSummaryProps)
           id="your-support-title"
           component="h2"
           sx={{
-            color: themeTokens.color.ink[950],
-            fontSize: '1.12rem',
-            fontWeight: 750,
+            color: themeTokens.color.ink[900],
+            fontFamily: themeTokens.typography.heading,
+            fontSize: '1.125rem',
+            fontWeight: 700,
             lineHeight: 1.25,
           }}
         >
@@ -82,7 +83,7 @@ export function YourSupportSummary({ signedIn = true }: YourSupportSummaryProps)
                   gap: 0.5,
                   p: 1.5,
                   borderRadius: '14px',
-                  backgroundColor: 'rgba(255,255,255,0.85)',
+                  backgroundColor: 'var(--panel-bg)',
                   border: `1px solid ${themeTokens.color.line.subtle}`,
                 }}
               >

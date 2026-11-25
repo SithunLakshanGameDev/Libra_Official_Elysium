@@ -192,7 +192,7 @@ export function NewsPage() {
               width: { xs: '100%', sm: 260 },
               height: 44,
               borderRadius: themeTokens.radius.pill,
-              backgroundColor: 'rgba(255,255,255,0.92)',
+              backgroundColor: 'var(--panel-bg)',
               fontSize: '0.86rem',
             }}
           />
@@ -260,7 +260,7 @@ function cardSurface(article: NewsArticle) {
   return {
     overflow: 'hidden',
     borderRadius: '18px',
-    backgroundColor: critical ? '#FFF6F7' : 'rgba(255,255,255,0.9)',
+    backgroundColor: critical ? 'var(--danger-bg-strong)' : 'var(--panel-bg)',
     border: critical
       ? '2px solid #B42336'
       : `1px solid ${themeTokens.color.line.subtle}`,
@@ -293,7 +293,13 @@ function FeaturedCard({ article, onOpen }: { article: NewsArticle; onOpen: () =>
         boxShadow: themeTokens.shadow.surface,
       }}
     >
-      <NewsCover scene={article.scene} height="100%" />
+      <NewsCover
+        scene={article.scene}
+        src={article.coverImage}
+        alt={article.coverAlt}
+        height="100%"
+        loading="eager"
+      />
 
       <Box sx={{ display: 'grid', alignContent: 'center', gap: 1.25, p: { xs: 2, md: 3 } }}>
         <NewsItemMeta article={article} />
@@ -330,7 +336,12 @@ function ArticleCard({ article, onOpen }: { article: NewsArticle; onOpen: () => 
         '&:hover': { boxShadow: themeTokens.shadow.interactive },
       }}
     >
-      <NewsCover scene={article.scene} height={130} />
+      <NewsCover
+        scene={article.scene}
+        src={article.coverImage}
+        alt={article.coverAlt}
+        height={130}
+      />
 
       <Box sx={{ display: 'flex', flexDirection: 'column', flexGrow: 1, gap: 1, p: 2 }}>
         <NewsItemMeta article={article} />

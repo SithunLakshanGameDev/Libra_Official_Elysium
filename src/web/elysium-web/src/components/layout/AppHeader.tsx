@@ -1,21 +1,22 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 
-import MenuRoundedIcon from '@mui/icons-material/MenuRounded';
-import NotificationsNoneRoundedIcon from '@mui/icons-material/NotificationsNoneRounded';
-import SearchRoundedIcon from '@mui/icons-material/SearchRounded';
+import { Bell, Menu, Moon, Search, Sun } from 'lucide-react';
 import {
   Badge,
   Box,
   IconButton,
   InputAdornment,
   OutlinedInput,
+  useMediaQuery,
 } from '@mui/material';
 import { Link as RouterLink, useNavigate } from 'react-router-dom';
 
+import { IdentityAccount } from '../../features/identity/IdentityAccount';
+import { useThemeMode } from '../../theme/ThemeModeContext';
 import { routePaths } from '../../routes/routePaths';
+import { layoutBreakpoints } from '../../theme/layoutBreakpoints';
 import { themeTokens } from '../../theme/tokens';
-import { ProfileIdentity } from './ProfileIdentity';
 
 interface AppHeaderProps {
   /** Shown only when the navigation is a drawer. */
@@ -25,7 +26,12 @@ interface AppHeaderProps {
 
 export function AppHeader({ menuButtonRef, onOpenMenu }: AppHeaderProps) {
   const navigate = useNavigate();
+  const { resolved, setPreference, preference } = useThemeMode();
   const [term, setTerm] = useState('');
+  const isCompactHeader = !useMediaQuery(
+    `(min-width:${layoutBreakpoints.drawer}px)`,
+    { noSsr: true },
+  );
 
   const submitSearch = (event: FormEvent) => {
     event.preventDefault();
@@ -41,7 +47,7 @@ export function AppHeader({ menuButtonRef, onOpenMenu }: AppHeaderProps) {
     <Box
       component="header"
       sx={{
-        position: { xs: 'sticky', lg: 'static' },
+        position: 'sticky',
         top: 0,
         zIndex: 10,
         display: 'grid',
@@ -51,12 +57,13 @@ export function AppHeader({ menuButtonRef, onOpenMenu }: AppHeaderProps) {
         alignItems: 'center',
         gap: { xs: 1, sm: 1.5, lg: 2 },
         minHeight: themeTokens.layout.headerHeight,
-        // Keeps headings and focused elements from sliding under the sticky bar.
-        backgroundColor: 'rgba(247, 246, 252, 0.94)',
-        '@media (min-width: 1024px)': {
-          position: 'static',
-          backgroundColor: 'transparent',
-        },
+        minWidth: 0,
+        backgroundColor: 'var(--header-bg)',
+        backdropFilter: 'blur(16px)',
+        borderBottom: `1px solid ${themeTokens.color.line.default}`,
+        mx: { xs: -1.5, sm: -2, lg: -2.5 },
+        px: { xs: 1.5, sm: 2, lg: 2.5 },
+        mb: 2,
       }}
     >
       {onOpenMenu && (
@@ -71,7 +78,7 @@ export function AppHeader({ menuButtonRef, onOpenMenu }: AppHeaderProps) {
             color: themeTokens.color.ink[900],
           }}
         >
-          <MenuRoundedIcon />
+          <Menu size={22} strokeWidth={1.75} />
         </IconButton>
       )}
 
@@ -85,24 +92,28 @@ export function AppHeader({ menuButtonRef, onOpenMenu }: AppHeaderProps) {
           type="search"
           value={term}
           onChange={(event) => setTerm(event.target.value)}
-          placeholder="Search resources, requests or news"
+          placeholder={
+            isCompactHeader
+              ? 'Search…'
+              : 'Search resources, requests or news'
+          }
           inputProps={{
             'aria-label': 'Search resources, requests or news',
             enterKeyHint: 'search',
           }}
           startAdornment={
             <InputAdornment position="start">
-              <SearchRoundedIcon aria-hidden="true" />
+              <Search size={18} strokeWidth={1.75} aria-hidden="true" />
             </InputAdornment>
           }
           sx={{
             width: '100%',
-            maxWidth: 656,
+            maxWidth: { xs: '100%', md: 560 },
+            minHeight: 44,
             height: 44,
-            fontSize: '0.9rem',
-            borderRadius: themeTokens.radius.pill,
-            backgroundColor: 'rgba(255, 255, 255, 0.9)',
-            boxShadow: '0 8px 24px rgba(72, 62, 104, 0.06)',
+            fontSize: '0.875rem',
+            borderRadius: themeTokens.radius.control,
+            backgroundColor: 'var(--input-bg)',
 
             '& .MuiOutlinedInput-notchedOutline': {
               borderColor: themeTokens.color.line.default,
@@ -111,13 +122,15 @@ export function AppHeader({ menuButtonRef, onOpenMenu }: AppHeaderProps) {
               borderColor: themeTokens.color.line.strong,
             },
             '&.Mui-focused .MuiOutlinedInput-notchedOutline': {
-              borderWidth: '2px',
-              borderColor: themeTokens.color.focus,
+              borderWidth: '1.5px',
+              borderColor: themeTokens.color.brand.teal,
             },
             '& input::placeholder': {
               overflow: 'hidden',
               textOverflow: 'ellipsis',
               whiteSpace: 'nowrap',
+              color: themeTokens.color.ink[500],
+              opacity: 1,
             },
           }}
         />
@@ -128,9 +141,31 @@ export function AppHeader({ menuButtonRef, onOpenMenu }: AppHeaderProps) {
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'flex-end',
-          gap: { xs: 0, sm: 1.5 },
+          gap: { xs: 0.5, sm: 1 },
+          minWidth: 0,
         }}
       >
+        <IconButton
+          type="button"
+          aria-label="Toggle color theme"
+          onClick={() =>
+            setPreference(
+              preference === 'light'
+                ? 'dark'
+                : preference === 'dark'
+                  ? 'system'
+                  : 'light',
+            )
+          }
+          sx={{ width: 44, height: 44, color: themeTokens.color.ink[800] }}
+        >
+          {resolved === 'dark' ? (
+            <Sun size={20} strokeWidth={1.75} aria-hidden="true" />
+          ) : (
+            <Moon size={20} strokeWidth={1.75} aria-hidden="true" />
+          )}
+        </IconButton>
+
         <IconButton
           component={RouterLink}
           to={`${routePaths.news}?type=alert`}
@@ -138,7 +173,11 @@ export function AppHeader({ menuButtonRef, onOpenMenu }: AppHeaderProps) {
           sx={{
             width: 44,
             height: 44,
-            color: themeTokens.color.ink[900],
+            color: themeTokens.color.ink[800],
+            '&:hover': {
+              color: themeTokens.color.brand.teal,
+              backgroundColor: themeTokens.color.canvas.cool,
+            },
           }}
         >
           <Badge
@@ -146,16 +185,16 @@ export function AppHeader({ menuButtonRef, onOpenMenu }: AppHeaderProps) {
             overlap="circular"
             sx={{
               '& .MuiBadge-badge': {
-                backgroundColor: themeTokens.color.brand.rose,
-                boxShadow: '0 0 0 2px #FFFFFF',
+                backgroundColor: themeTokens.color.semantic.critical,
+                boxShadow: `0 0 0 2px ${'var(--text-inverse)'}`,
               },
             }}
           >
-            <NotificationsNoneRoundedIcon />
+            <Bell size={20} strokeWidth={1.75} aria-hidden="true" />
           </Badge>
         </IconButton>
 
-        <ProfileIdentity displayName="Jayasinghe" role="Citizen" />
+        <IdentityAccount />
       </Box>
     </Box>
   );

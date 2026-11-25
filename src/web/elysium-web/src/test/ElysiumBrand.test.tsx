@@ -27,11 +27,12 @@ describe('ElysiumBrand', () => {
     ).toBeInTheDocument();
   });
 
-  it('does not expose decorative logo paths', () => {
+  it('renders the logo image', () => {
     const { container } = render(<ElysiumBrand />);
 
-    expect(
-      container.querySelector('svg'),
-    ).toHaveAttribute('aria-hidden', 'true');
+    expect(container.querySelector('img')).toHaveAttribute(
+      'src',
+      '/assets/brand/elysium-emblem.png',
+    );
   });
 });

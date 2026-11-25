@@ -186,7 +186,7 @@ export function RequestDetailsPage() {
               sx={{
                 p: 1.5,
                 borderRadius: '14px',
-                backgroundColor: 'rgba(255,255,255,0.8)',
+                backgroundColor: 'var(--panel-bg)',
                 border: `1px solid ${themeTokens.color.line.subtle}`,
               }}
             >
@@ -269,7 +269,7 @@ export function RequestDetailsPage() {
                     width: 30,
                     height: 30,
                     borderRadius: '50%',
-                    color: themeTokens.color.white,
+                    color: 'var(--text-inverse)',
                     backgroundColor: isLast
                       ? themeTokens.color.brand.rose
                       : themeTokens.color.brand.lavender,

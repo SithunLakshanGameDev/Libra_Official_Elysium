@@ -5,7 +5,9 @@ import axios, {
 } from 'axios';
 
 import { environment } from '../app/config/environment';
+import { IdentitySession } from '../features/identity/IdentitySession';
 import { ApiError } from './apiError';
+import { apiEndpoints } from './apiEndpoints';
 import type {
   ApiRequestOptions,
   ProblemDetails,
@@ -167,3 +169,18 @@ class ApiClient {
 }
 
 export const apiClient = new ApiClient();
+
+/** In-memory citizen session used by the header account control. */
+export const identitySession = new IdentitySession({
+  login: (email, password) =>
+    apiClient.post(apiEndpoints.identity.login, { email, password }),
+  profile: (accessToken) =>
+    apiClient.get(apiEndpoints.identity.session, {
+      headers: { Authorization: `Bearer ${accessToken}` },
+    }),
+  refresh: (refreshToken) =>
+    apiClient.post(apiEndpoints.identity.refresh, { refreshToken }),
+  logout: async (refreshToken) => {
+    await apiClient.post(apiEndpoints.identity.logout, { refreshToken });
+  },
+});
