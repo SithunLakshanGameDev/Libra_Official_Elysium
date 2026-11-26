@@ -13,9 +13,11 @@ import { themeTokens } from '../../theme/tokens';
 
 interface ProfileIdentityProps {
   displayName: string;
+  /** The role of the workspace in use. Drives the decorative accent and the accessible label only. */
   role: AppRole;
   avatarUrl?: string;
-  onOpenAccount?: () => void;
+  onOpenAccount?: (event: React.MouseEvent<HTMLElement>) => void;
+  expanded?: boolean;
 }
 
 export function ProfileIdentity({
@@ -23,6 +25,7 @@ export function ProfileIdentity({
   role,
   avatarUrl,
   onOpenAccount,
+  expanded = false,
 }: ProfileIdentityProps) {
   const accent = roleAccents[role];
   const roleLabel = roleLabels[role];
@@ -32,6 +35,8 @@ export function ProfileIdentity({
       <ButtonBase
         type="button"
         onClick={onOpenAccount}
+        aria-haspopup="menu"
+        aria-expanded={expanded}
         aria-label={`Open account menu for ${displayName}. Role: ${roleLabel}.`}
         sx={{
           display: 'flex',
@@ -86,18 +91,6 @@ export function ProfileIdentity({
             {displayName}
           </Typography>
 
-          <Typography
-            component="span"
-            aria-hidden="true"
-            sx={{
-              display: 'block',
-              color: 'text.secondary',
-              fontSize: '0.74rem',
-              lineHeight: 1.25,
-            }}
-          >
-            {roleLabel}
-          </Typography>
         </Box>
 
         <KeyboardArrowDownRoundedIcon
@@ -122,4 +115,4 @@ function getInitials(displayName: string): string {
     .join('');
 
   return initials || '?';
-}
+}

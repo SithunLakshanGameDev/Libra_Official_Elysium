@@ -8,13 +8,21 @@ import {
 import { ReactQueryDevtools } from '@tanstack/react-query-devtools';
 import { SnackbarProvider } from 'notistack';
 
+import { AuthProvider } from '../auth/AuthProvider';
+import type { IdentityService } from '../features/authentication/api/identityService';
 import { appTheme } from '../theme/createAppTheme';
 import { environment } from './config/environment';
 import { queryClient } from './queryClient';
 
+interface AppProvidersProps extends PropsWithChildren {
+  /** Replaces the configured identity adapter. Used by tests. */
+  identityService?: IdentityService;
+}
+
 export function AppProviders({
   children,
-}: PropsWithChildren) {
+  identityService,
+}: AppProvidersProps) {
   return (
     <ThemeProvider theme={appTheme}>
       <CssBaseline />
@@ -28,7 +36,7 @@ export function AppProviders({
             horizontal: 'right',
           }}
         >
-          {children}
+          <AuthProvider service={identityService}>{children}</AuthProvider>
         </SnackbarProvider>
 
         {environment.appEnvironment === 'development' && (
@@ -37,4 +45,4 @@ export function AppProviders({
       </QueryClientProvider>
     </ThemeProvider>
   );
-}
+}

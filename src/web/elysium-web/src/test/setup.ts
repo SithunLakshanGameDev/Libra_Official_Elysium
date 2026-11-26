@@ -1,5 +1,8 @@
 import '@testing-library/jest-dom/vitest';
-import { beforeEach } from 'vitest';
+import { beforeEach, vi } from 'vitest';
+
+// Tests always use the in-memory identity adapter. Set before any app module reads the environment.
+vi.stubEnv('VITE_ENABLE_MOCKS', 'true');
 
 /**
  * jsdom has no layout, so media queries are answered from a width the test
@@ -41,4 +44,6 @@ window.scrollTo = () => {};
 beforeEach(() => {
   viewportWidth = 1600;
   window.localStorage.clear();
+  // Starts every test signed out. Tests that need a session call seedMockSession().
+  window.sessionStorage.clear();
 });

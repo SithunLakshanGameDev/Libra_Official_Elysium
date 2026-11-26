@@ -34,4 +34,4 @@ describe('ElysiumBrand', () => {
       container.querySelector('svg'),
     ).toHaveAttribute('aria-hidden', 'true');
   });
-});
+});

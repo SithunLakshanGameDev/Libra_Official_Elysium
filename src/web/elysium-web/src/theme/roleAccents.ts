@@ -42,4 +42,4 @@ export const roleAccents: Record<AppRole, RoleAccent> = {
     soft: '#FFF1DC',
     glow: 'rgba(210, 138, 36, 0.32)',
   },
-};
+};

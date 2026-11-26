@@ -20,4 +20,4 @@ export class ApiError extends Error {
     this.correlationId = options.correlationId;
     this.isNetworkError = options.isNetworkError ?? false;
   }
-}
+}

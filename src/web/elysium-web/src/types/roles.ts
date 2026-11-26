@@ -16,4 +16,4 @@ export const roleLabels: Record<AppRole, string> = {
   OperationsOfficer: 'Operations Officer',
   IntelligenceAnalyst: 'Intelligence Analyst',
   Administrator: 'Administrator',
-};
+};

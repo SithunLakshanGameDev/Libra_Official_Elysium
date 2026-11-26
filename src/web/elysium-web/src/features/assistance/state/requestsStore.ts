@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react';
 
+import { registerPrivateStateCleanup } from '../../../auth/privateState';
 import { seedRequests } from '../data/mockRequests';
 import type { AssistanceRequest } from '../types';
 
@@ -12,6 +13,14 @@ let requests: AssistanceRequest[] = seedRequests;
 let counter = 149;
 
 const listeners = new Set<() => void>();
+
+// Requests are personal. Signing out returns the store to its starting state so
+// the next person never sees them.
+registerPrivateStateCleanup(() => {
+  requests = seedRequests;
+  counter = 149;
+  emit();
+});
 
 function emit() {
   listeners.forEach((listener) => listener());

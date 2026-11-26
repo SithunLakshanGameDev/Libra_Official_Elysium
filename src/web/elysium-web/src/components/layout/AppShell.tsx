@@ -10,6 +10,7 @@ import { useNavigationMode } from '../../hooks/useNavigationMode';
 import { themeTokens } from '../../theme/tokens';
 import { AppHeader } from './AppHeader';
 import { AppNavigation } from './AppNavigation';
+import { useActiveWorkspace } from './useActiveWorkspace';
 
 const { navigationWidth, compactNavigationWidth } = themeTokens.layout;
 
@@ -21,6 +22,7 @@ const { navigationWidth, compactNavigationWidth } = themeTokens.layout;
  */
 export function AppShell() {
   const navigation = useNavigationMode();
+  const workspace = useActiveWorkspace();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
 
@@ -74,6 +76,7 @@ export function AppShell() {
           >
             <Box sx={{ height: '100%', overflow: 'hidden' }}>
               <AppNavigation
+                items={workspace.items}
                 variant={navigation.resolved === 'compact' ? 'compact' : 'expanded'}
               />
             </Box>
@@ -136,6 +139,8 @@ export function AppShell() {
           <AppHeader
             menuButtonRef={menuButtonRef}
             onOpenMenu={usesDrawer ? () => setDrawerOpen(true) : undefined}
+            activeWorkspace={workspace.active}
+            heldWorkspaces={workspace.held}
           />
 
           <Box component="main" id="main-content" sx={{ minWidth: 0 }}>
@@ -179,7 +184,11 @@ export function AppShell() {
           </Box>
 
           <Box sx={{ flexGrow: 1, minHeight: 0 }}>
-            <AppNavigation variant="drawer" onNavigate={closeDrawer} />
+            <AppNavigation
+              items={workspace.items}
+              variant="drawer"
+              onNavigate={closeDrawer}
+            />
           </Box>
         </Drawer>
       )}

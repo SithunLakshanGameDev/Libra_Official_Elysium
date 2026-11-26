@@ -3,6 +3,8 @@ using Elysium.Assistance.Application.AssistanceRequests.Models;
 using Elysium.Assistance.Application.Common;
 using Elysium.Assistance.Domain.AssistanceRequests;
 using Elysium.Assistance.Domain.AssistanceRequests.Escalations;
+using Elysium.Assistance.Domain.AssistanceRequests.AiReviews;
+using Elysium.Assistance.Domain.IntegrationEvents;
 
 namespace Elysium.Assistance.Tests.Application.AssistanceRequests;
 
@@ -13,23 +15,27 @@ internal sealed class FakeAssistanceRequestRepository
 
     public bool AreaBelongsToCrisis { get; set; } = true;
 
+    public List<OutboxMessage> OutboxMessages { get; } = [];
+
     public List<AssistanceRequest> Requests { get; } = [];
 
     public byte[]? OriginalRowVersion { get; private set; }
 
     public bool ThrowConcurrencyConflict { get; set; }
 
-    public List<AssistanceRequestEscalation>
-    Escalations
-    { get; } = [];
+    public List<AssistanceRequestEscalation> Escalations { get; } = [];
 
     public bool ThrowOpenEscalationConflict { get; set; }
 
-    public List<AssistanceRequestStatusHistory>
-        History
-    { get; } = [];
+    public List<AssistanceRequestStatusHistory> History { get; } = [];
 
     public List<EvidenceMetadata> Evidence { get; } = [];
+
+    public List<AssistanceRequestAiRecommendation> AiRecommendations { get; } = [];
+
+    public List<AssistanceRequestAiReview> AiReviews { get; } = [];
+
+    public bool ThrowAiRecommendationConflict { get; set;}
 
     public Task<bool> HasOpenEscalationAsync(
     Guid requestId,
@@ -223,6 +229,11 @@ internal sealed class FakeAssistanceRequestRepository
             throw new OpenEscalationConflictException(
                 "Simulated open escalation conflict.");
         }
+        if (ThrowAiRecommendationConflict)
+        {
+            throw new AiRecommendationConflictException(
+                "Simulated AI recommendation conflict.");
+        }
 
         return Task.FromResult(1);
     }
@@ -263,4 +274,67 @@ internal sealed class FakeAssistanceRequestRepository
     {
         OriginalRowVersion = rowVersion.ToArray();
     }
+
+    public Task<AssistanceRequestAiRecommendation?>
+    GetAiRecommendationAsync(
+        Guid requestId,
+        Guid intelligenceRecommendationId,
+        CancellationToken cancellationToken)
+    {
+        return Task.FromResult(
+            AiRecommendations.SingleOrDefault(
+                recommendation =>
+                    recommendation.AssistanceRequestId
+                        == requestId
+                    && recommendation
+                        .IntelligenceRecommendationId
+                        == intelligenceRecommendationId));
+    }
+
+    public Task<AssistanceRequestAiReview?>
+        GetLatestAiReviewAsync(
+            Guid aiRecommendationSnapshotId,
+            CancellationToken cancellationToken)
+    {
+        return Task.FromResult(
+            AiReviews
+                .Where(review =>
+                    review.AiRecommendationSnapshotId
+                        == aiRecommendationSnapshotId)
+                .OrderByDescending(review =>
+                    review.ReviewSequence)
+                .FirstOrDefault());
+    }
+
+    public Task<IReadOnlyCollection<
+        AssistanceRequestAiReview>>
+        GetAiReviewsAsync(
+            Guid requestId,
+            CancellationToken cancellationToken)
+    {
+        IReadOnlyCollection<
+            AssistanceRequestAiReview> reviews =
+            AiReviews
+                .Where(review =>
+                    review.AssistanceRequestId
+                        == requestId)
+                .OrderBy(review =>
+                    review.ReviewedAtUtc)
+                .ThenBy(review =>
+                    review.ReviewSequence)
+                .ThenBy(review =>
+                    review.Id)
+                .ToArray();
+
+        return Task.FromResult(reviews);
+    }
+
+    public void AddAiRecommendation( AssistanceRequestAiRecommendation recommendation)
+    { AiRecommendations.Add(recommendation);}
+
+    public void AddAiReview(AssistanceRequestAiReview review)
+    { AiReviews.Add(review); }
+
+    public void AddOutboxMessage( OutboxMessage outboxMessage)
+    { OutboxMessages.Add(outboxMessage);}
 }

@@ -6,6 +6,9 @@ export const apiEndpoints = {
     refresh: '/identity/auth/refresh',
     logout: '/identity/auth/logout',
     session: '/identity/auth/session',
+    // Not yet confirmed by the Identity Service. See auth/CONTRACT_NOTES.md.
+    signup: '/identity/auth/signup',
+    passwordResetRequest: '/identity/auth/password-reset/request',
   },
 
   assistance: {
@@ -32,4 +35,4 @@ export const apiEndpoints = {
   notifications: {
     root: '/notifications',
   },
-} as const;
+} as const;

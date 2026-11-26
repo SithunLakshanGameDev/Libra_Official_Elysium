@@ -104,4 +104,4 @@ export function ElysiumMark({
       </g>
     </Box>
   );
-}
+}

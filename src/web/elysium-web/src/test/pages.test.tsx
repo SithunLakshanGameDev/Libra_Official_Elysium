@@ -5,7 +5,7 @@ import {
   within,
 } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router-dom';
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 
 import { AppProviders } from '../app/AppProviders';
 import { appRoutes } from '../routes/AppRouter';
@@ -26,6 +26,13 @@ function renderAt(path: string) {
 
 const type = (label: RegExp, value: string) =>
   fireEvent.change(screen.getByLabelText(label), { target: { value } });
+
+import { seedMockSession } from '../features/authentication/api/mockIdentityService';
+
+// Most pages here sit behind sign-in, so these tests start as the sample citizen.
+beforeEach(() => {
+  seedMockSession('citizen');
+});
 
 describe('My Requests', () => {
   it('lists requests and filters by status tab', async () => {

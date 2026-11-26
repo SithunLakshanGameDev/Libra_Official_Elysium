@@ -111,4 +111,4 @@ export const themeTokens = {
     standard: 200,
     deliberate: 280,
   },
-} as const;
+} as const;

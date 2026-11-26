@@ -9,6 +9,7 @@ import { createMemoryRouter, RouterProvider } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
 
 import { AppProviders } from '../../app/AppProviders';
+import { seedMockSession } from '../../features/authentication/api/mockIdentityService';
 import { navigationModeStorageKey } from '../../hooks/useNavigationMode';
 import { setViewportWidth } from '../../test/setup';
 import { AppShell } from './AppShell';
@@ -126,14 +127,15 @@ describe('AppShell: desktop navigation', () => {
     ).not.toHaveAttribute('aria-current');
   });
 
-  it('describes the unread indicator in words, not only colour', () => {
+  it('describes the unread indicator in words, not only colour', async () => {
+    seedMockSession('citizen');
     renderShell();
 
     expect(
       within(sidebar()).getByRole('link', { name: /news & updates.*new alerts/i }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole('link', { name: /notifications: new alerts available/i }),
+      await screen.findByRole('link', { name: /notifications: new alerts available/i }),
     ).toBeInTheDocument();
   });
 });
@@ -195,17 +197,34 @@ describe('AppShell: mobile drawer', () => {
 });
 
 describe('AppShell: header', () => {
-  it('has a real search form and a labelled account button', () => {
+  it('has a real search form', () => {
     renderShell();
 
     expect(screen.getByRole('search')).toBeInTheDocument();
     expect(
       screen.getByRole('searchbox', { name: /search resources, requests or news/i }),
     ).toBeInTheDocument();
+  });
+
+  it('offers Sign in and Create account to a signed-out visitor', async () => {
+    renderShell();
+
+    expect(await screen.findByRole('link', { name: 'Sign in' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Create account' })).toHaveAttribute('href', '/signup');
     expect(
-      screen.getByRole('button', {
-        name: /open account menu for jayasinghe\. role: citizen/i,
-      }),
-    ).toBeInTheDocument();
+      screen.queryByRole('button', { name: /open account menu/i }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('shows a labelled account menu, not a permanent role, once signed in', async () => {
+    seedMockSession('citizen');
+    renderShell();
+
+    const account = await screen.findByRole('button', {
+      name: /open account menu for jayasinghe perera\. role: citizen/i,
+    });
+
+    expect(account).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Sign in' })).not.toBeInTheDocument();
   });
 });

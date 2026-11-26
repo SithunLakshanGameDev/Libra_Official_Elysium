@@ -102,4 +102,4 @@ describe('Elysium application foundation', () => {
       }),
     ).toBeInTheDocument();
   });
-});
+});

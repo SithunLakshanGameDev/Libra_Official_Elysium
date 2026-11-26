@@ -14,4 +14,4 @@ export const handlers = [
       timestamp: new Date().toISOString(),
     });
   }),
-];
+];

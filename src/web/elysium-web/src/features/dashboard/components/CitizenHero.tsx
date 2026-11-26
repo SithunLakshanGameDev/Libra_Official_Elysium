@@ -12,11 +12,22 @@ import {
 import { Link as RouterLink } from 'react-router-dom';
 
 import { FallingPetal } from '../../../components/brand/BlossomArt';
+import { useAuth } from '../../../auth/useAuth';
 import { routePaths } from '../../../routes/routePaths';
 import { themeTokens } from '../../../theme/tokens';
 import { HeroLandscape } from './HeroLandscape';
 
+function greetingFor(hour: number, displayName?: string): string {
+  const part = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
+  const first = displayName?.trim().split(/\s+/)[0];
+
+  // Signed-out visitors get a welcome, not a made-up name.
+  return first ? `${part}, ${first}.` : `${part}. Welcome to Elysium.`;
+}
+
 export function CitizenHero() {
+  const { user } = useAuth();
+  const greeting = greetingFor(new Date().getHours(), user?.displayName);
   return (
     <Paper
       component="section"
@@ -74,7 +85,7 @@ export function CitizenHero() {
               fontWeight: 600,
             }}
           >
-            Good morning, Jayasinghe.
+            {greeting}
           </Typography>
 
           <Typography

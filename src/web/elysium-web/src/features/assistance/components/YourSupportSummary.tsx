@@ -11,6 +11,7 @@ import {
 import { Link as RouterLink } from 'react-router-dom';
 
 import { cardSurfaceSx, sectionIconSx } from '../../../theme/surfaces';
+import { useAuth } from '../../../auth/useAuth';
 import { assistanceDetailsPath, routePaths } from '../../../routes/routePaths';
 import { themeTokens } from '../../../theme/tokens';
 
@@ -18,13 +19,9 @@ import { statusMeta } from '../statusMeta';
 import { useRequests } from '../state/requestsStore';
 import { ongoingStatuses } from '../types';
 import { RequestStatusChip } from './RequestStatusChip';
-interface YourSupportSummaryProps {
-  /** Session state arrives with LEAD-007. Until then the citizen is treated as signed in. */
-  signedIn?: boolean;
-}
-
 /** Private module: it never blocks the public parts of Home and can fail on its own. */
-export function YourSupportSummary({ signedIn = true }: YourSupportSummaryProps) {
+export function YourSupportSummary() {
+  const { isAuthenticated: signedIn } = useAuth();
   const requests = useRequests();
   const active = signedIn
     ? requests.filter((request) => ongoingStatuses.includes(request.status))

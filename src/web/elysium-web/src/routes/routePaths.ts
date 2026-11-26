@@ -22,6 +22,12 @@ export const routePaths = {
   help: '/help',
   search: '/search',
   settings: '/settings',
+  settingsProfile: '/settings/profile',
+
+  login: '/login',
+  signup: '/signup',
+  forgotPassword: '/forgot-password',
+  resetPassword: '/reset-password',
 
   forbidden: '/forbidden',
 } as const;

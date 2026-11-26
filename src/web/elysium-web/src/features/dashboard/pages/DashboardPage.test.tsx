@@ -76,4 +76,4 @@ describe('DashboardPage', () => {
       document.querySelector('.leaflet-container'),
     ).not.toBeInTheDocument();
   });
-});
+});

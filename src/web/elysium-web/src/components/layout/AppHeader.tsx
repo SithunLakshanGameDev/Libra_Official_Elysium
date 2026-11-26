@@ -7,24 +7,41 @@ import SearchRoundedIcon from '@mui/icons-material/SearchRounded';
 import {
   Badge,
   Box,
+  Button,
   IconButton,
   InputAdornment,
   OutlinedInput,
 } from '@mui/material';
-import { Link as RouterLink, useNavigate } from 'react-router-dom';
+import { Link as RouterLink, useLocation, useNavigate } from 'react-router-dom';
 
+import type { WorkspaceKey } from '../../auth/auth.types';
+import { loginPathFor } from '../../auth/returnTo';
+import { useAuth } from '../../auth/useAuth';
 import { routePaths } from '../../routes/routePaths';
 import { themeTokens } from '../../theme/tokens';
-import { ProfileIdentity } from './ProfileIdentity';
+import { AccountMenu } from './AccountMenu';
 
 interface AppHeaderProps {
   /** Shown only when the navigation is a drawer. */
   menuButtonRef?: React.Ref<HTMLButtonElement>;
   onOpenMenu?: () => void;
+  activeWorkspace: WorkspaceKey;
+  heldWorkspaces: WorkspaceKey[];
 }
 
-export function AppHeader({ menuButtonRef, onOpenMenu }: AppHeaderProps) {
+export function AppHeader({
+  menuButtonRef,
+  onOpenMenu,
+  activeWorkspace,
+  heldWorkspaces,
+}: AppHeaderProps) {
   const navigate = useNavigate();
+  const location = useLocation();
+  const { isAuthenticated, status } = useAuth();
+  // While the session is being restored, show neither set of buttons, so the
+  // header does not flicker from "Sign in" to the account menu.
+  const restoring = status === 'initializing';
+  const here = `${location.pathname}${location.search}`;
   const [term, setTerm] = useState('');
 
   const submitSearch = (event: FormEvent) => {
@@ -131,31 +148,66 @@ export function AppHeader({ menuButtonRef, onOpenMenu }: AppHeaderProps) {
           gap: { xs: 0, sm: 1.5 },
         }}
       >
-        <IconButton
-          component={RouterLink}
-          to={`${routePaths.news}?type=alert`}
-          aria-label="Notifications: new alerts available"
-          sx={{
-            width: 44,
-            height: 44,
-            color: themeTokens.color.ink[900],
-          }}
-        >
-          <Badge
-            variant="dot"
-            overlap="circular"
+        {isAuthenticated && (
+          <IconButton
+            component={RouterLink}
+            to={`${routePaths.news}?type=alert`}
+            aria-label="Notifications: new alerts available"
             sx={{
-              '& .MuiBadge-badge': {
-                backgroundColor: themeTokens.color.brand.rose,
-                boxShadow: '0 0 0 2px #FFFFFF',
-              },
+              width: 44,
+              height: 44,
+              color: themeTokens.color.ink[900],
             }}
           >
-            <NotificationsNoneRoundedIcon />
-          </Badge>
-        </IconButton>
+            <Badge
+              variant="dot"
+              overlap="circular"
+              sx={{
+                '& .MuiBadge-badge': {
+                  backgroundColor: themeTokens.color.brand.rose,
+                  boxShadow: '0 0 0 2px #FFFFFF',
+                },
+              }}
+            >
+              <NotificationsNoneRoundedIcon />
+            </Badge>
+          </IconButton>
+        )}
 
-        <ProfileIdentity displayName="Jayasinghe" role="Citizen" />
+        {isAuthenticated && (
+          <AccountMenu
+            activeWorkspace={activeWorkspace}
+            heldWorkspaces={heldWorkspaces}
+          />
+        )}
+
+        {!isAuthenticated && !restoring && (
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <Button
+              component={RouterLink}
+              to={loginPathFor(here)}
+              variant="outlined"
+              sx={{ minHeight: 44, px: { xs: 1.75, sm: 2.5 }, whiteSpace: 'nowrap' }}
+            >
+              Sign in
+            </Button>
+            <Button
+              component={RouterLink}
+              to="/signup"
+              variant="contained"
+              sx={{
+                display: { xs: 'none', sm: 'inline-flex' },
+                minHeight: 44,
+                px: 2.5,
+                whiteSpace: 'nowrap',
+                background: themeTokens.gradient.roseAction,
+                '&:hover': { background: themeTokens.gradient.roseAction, filter: 'brightness(0.96)' },
+              }}
+            >
+              Create account
+            </Button>
+          </Box>
+        )}
       </Box>
     </Box>
   );

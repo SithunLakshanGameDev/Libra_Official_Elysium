@@ -11,7 +11,8 @@ import { Link as RouterLink, useLocation } from 'react-router-dom';
 import { themeTokens } from '../../theme/tokens';
 import { ElysiumBrand } from '../brand/ElysiumBrand';
 import { ElysiumMark } from '../brand/ElysiumMark';
-import { isCurrentRoute, navigationItems } from './navigationItems';
+import { isCurrentRoute } from './navigationItems';
+import type { NavigationItem } from './navigationItems';
 import { SidebarFooter } from './SidebarFooter';
 
 const visuallyHidden = {
@@ -25,13 +26,18 @@ const visuallyHidden = {
 } as const;
 
 interface AppNavigationProps {
+  items: NavigationItem[];
   /** `drawer` shows the full labels, like `expanded`, inside the mobile drawer. */
   variant: 'expanded' | 'compact' | 'drawer';
   /** Called after a route link is activated, so the drawer can close. */
   onNavigate?: () => void;
 }
 
-export function AppNavigation({ variant, onNavigate }: AppNavigationProps) {
+export function AppNavigation({
+  items,
+  variant,
+  onNavigate,
+}: AppNavigationProps) {
   const { pathname } = useLocation();
   const compact = variant === 'compact';
 
@@ -82,7 +88,7 @@ export function AppNavigation({ variant, onNavigate }: AppNavigationProps) {
           '@media (max-height: 720px)': { gap: 0 },
         }}
       >
-        {navigationItems.map((item) => {
+        {items.map((item) => {
           const current = isCurrentRoute(item, pathname);
 
           const button = (
