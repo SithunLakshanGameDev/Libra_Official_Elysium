@@ -1,4 +1,5 @@
 ﻿using Elysium.Assistance.Domain.AssistanceRequests;
+using static Elysium.Assistance.Tests.TestHelpers;
 
 namespace Elysium.Assistance.Tests.Domain;
 
@@ -319,20 +320,5 @@ public sealed class AssistanceRequestMutationTests
             AssistanceRequestStatus.Fulfilled);
 
         return request;
-    }
-
-    private static void ApplyTransition(
-        AssistanceRequest request,
-        AssistanceRequestStatus targetStatus)
-    {
-        var result = request.TransitionTo(
-            targetStatus,
-            Guid.NewGuid(),
-            reason: null,
-            DateTime.UtcNow);
-
-        Assert.True(
-            result.IsSuccess,
-            result.Error);
     }
 }

@@ -25,10 +25,7 @@ internal static class CurrentUserIdentity
         CreateAccessContext(ClaimsPrincipal user)
     {
         if (!TryGetUserId(user, out var userId))
-        {
-            throw new InvalidOperationException(
-                "A valid subject claim is required.");
-        }
+        { throw new InvalidOperationException("A valid subject claim is required.");}
 
         var permissions = user
             .FindAll(AssistanceClaimTypes.Permission)

@@ -6,6 +6,7 @@ using Elysium.Assistance.Domain.AssistanceRequests;
 using Elysium.Assistance.Domain.AssistanceRequests.AiReviews;
 using Elysium.Assistance.Infrastructure.IntegrationEvents;
 using System.Reflection;
+using static Elysium.Assistance.Tests.TestHelpers;
 
 namespace Elysium.Assistance.Tests.Application
     .AssistanceRequests.AiReviews;
@@ -51,7 +52,7 @@ public sealed class AssistanceRequestAiReviewServiceTests
         var result = await service.CaptureAsync(
             assistanceRequest.Id,
             request,
-            OwnerAccess(
+            OwnerOnlyAccess(
                 assistanceRequest.RequesterUserId),
             CancellationToken.None);
 
@@ -122,7 +123,7 @@ public sealed class AssistanceRequestAiReviewServiceTests
             assistanceRequest.Id,
             CreateCaptureRequest(
                 intelligenceRecommendationId),
-            OwnerAccess(
+            OwnerOnlyAccess(
                 assistanceRequest.RequesterUserId),
             CancellationToken.None);
 
@@ -158,7 +159,7 @@ public sealed class AssistanceRequestAiReviewServiceTests
         var result = await service.CaptureAsync(
             assistanceRequest.Id,
             CreateCaptureRequest(Guid.NewGuid()),
-            OwnerAccess(
+            OwnerOnlyAccess(
                 assistanceRequest.RequesterUserId),
             CancellationToken.None);
 
@@ -184,7 +185,7 @@ public sealed class AssistanceRequestAiReviewServiceTests
         var result = await service.CaptureAsync(
             assistanceRequest.Id,
             CreateCaptureRequest(Guid.NewGuid()),
-            OwnerAccess(Guid.NewGuid()),
+            OwnerOnlyAccess(Guid.NewGuid()),
             CancellationToken.None);
 
         Assert.False(result.IsSuccess);
@@ -795,7 +796,7 @@ public sealed class AssistanceRequestAiReviewServiceTests
 
         var result = await service.ListReviewsAsync(
             context.Request.Id,
-            OwnerAccess(
+            OwnerOnlyAccess(
                 context.Request.RequesterUserId),
             CancellationToken.None);
 
@@ -832,7 +833,7 @@ public sealed class AssistanceRequestAiReviewServiceTests
 
         var result = await service.ListReviewsAsync(
             context.Request.Id,
-            OwnerAccess(Guid.NewGuid()),
+            OwnerOnlyAccess(Guid.NewGuid()),
             CancellationToken.None);
 
         Assert.False(result.IsSuccess);
@@ -902,19 +903,6 @@ public sealed class AssistanceRequestAiReviewServiceTests
             "Medical",
             "Urgent medical assistance is required.",
             4);
-    }
-
-    private static void ApplyTransition(
-        AssistanceRequest request,
-        AssistanceRequestStatus targetStatus)
-    {
-        var result = request.TransitionTo(
-            targetStatus,
-            Guid.NewGuid(),
-            reason: null,
-            DateTime.UtcNow);
-
-        Assert.True(result.IsSuccess, result.Error);
     }
 
     private static CaptureAiRecommendationRequest
@@ -1024,43 +1012,11 @@ public sealed class AssistanceRequestAiReviewServiceTests
             modifiedCoordinatorUserId);
     }
 
-    private static AssistanceRequestAccessContext
-        OwnerAccess(Guid userId)
-    {
-        return new AssistanceRequestAccessContext(
-            userId,
-            CanReadAll: false,
-            new HashSet<Guid>(),
-            new HashSet<Guid>());
-    }
-
-    private static AssistanceRequestAccessContext
-        ReadAllAccess(Guid userId)
-    {
-        return new AssistanceRequestAccessContext(
-            userId,
-            CanReadAll: true,
-            new HashSet<Guid>(),
-            new HashSet<Guid>());
-    }
-
     private static void SetRequestRowVersion(
         AssistanceRequest request,
         string base64Value)
     {
-        var property = typeof(AssistanceRequest)
-            .GetProperty(
-                nameof(AssistanceRequest.RowVersion),
-                BindingFlags.Instance
-                | BindingFlags.Public
-                | BindingFlags.NonPublic);
-
-        Assert.NotNull(property);
-
-        property.SetValue(
-            request,
-            Convert.FromBase64String(
-                base64Value));
+        SetRowVersion(request, Convert.FromBase64String(base64Value));
     }
 
     private sealed record AiReviewTestContext(

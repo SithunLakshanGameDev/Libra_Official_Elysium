@@ -6,11 +6,9 @@ using Microsoft.Extensions.Options;
 
 namespace Elysium.Assistance.Api.Authentication;
 
-internal sealed class DevelopmentAuthenticationHandler
-    : AuthenticationHandler<AuthenticationSchemeOptions>
+internal sealed class DevelopmentAuthenticationHandler : AuthenticationHandler<AuthenticationSchemeOptions>
 {
-    public const string SchemeName =
-        "Development";
+    public const string SchemeName = "Development";
 
     public DevelopmentAuthenticationHandler(
         IOptionsMonitor<AuthenticationSchemeOptions>
@@ -18,11 +16,9 @@ internal sealed class DevelopmentAuthenticationHandler
         ILoggerFactory logger,
         UrlEncoder encoder)
         : base(options, logger, encoder)
-    {
-    }
+    { }
 
-    protected override Task<AuthenticateResult>
-        HandleAuthenticateAsync()
+    protected override Task<AuthenticateResult> HandleAuthenticateAsync()
     {
         if (!Context.Request.Headers.TryGetValue(
                 "X-Test-User-Id",
@@ -36,10 +32,7 @@ internal sealed class DevelopmentAuthenticationHandler
                 AuthenticateResult.NoResult());
         }
 
-        var claims = new List<Claim>
-        {
-            new("sub", userId.ToString())
-        };
+        var claims = new List<Claim> { new("sub", userId.ToString()) };
 
         AddValuesAsClaims(
             claims,
@@ -57,18 +50,13 @@ internal sealed class DevelopmentAuthenticationHandler
             AssistanceClaimTypes
                 .OperationalAreaScope);
 
-        var identity = new ClaimsIdentity(
-            claims,
-            SchemeName);
+        var identity = new ClaimsIdentity(claims,SchemeName);
 
         var principal = new ClaimsPrincipal(identity);
 
-        var ticket = new AuthenticationTicket(
-            principal,
-            SchemeName);
+        var ticket = new AuthenticationTicket(principal,SchemeName);
 
-        return Task.FromResult(
-            AuthenticateResult.Success(ticket));
+        return Task.FromResult(AuthenticateResult.Success(ticket));
     }
 
     private void AddValuesAsClaims(
@@ -76,12 +64,8 @@ internal sealed class DevelopmentAuthenticationHandler
         string headerName,
         string claimType)
     {
-        if (!Context.Request.Headers.TryGetValue(
-                headerName,
-                out var values))
-        {
-            return;
-        }
+        if (!Context.Request.Headers.TryGetValue(headerName,out var values))
+        { return; }
 
         foreach (var value in values
                      .SelectMany(header =>
@@ -92,8 +76,7 @@ internal sealed class DevelopmentAuthenticationHandler
                                      .RemoveEmptyEntries
                                  | StringSplitOptions
                                      .TrimEntries)))
-        {
-            claims.Add(new Claim(claimType, value));
-        }
+
+        { claims.Add(new Claim(claimType, value)); }
     }
 }

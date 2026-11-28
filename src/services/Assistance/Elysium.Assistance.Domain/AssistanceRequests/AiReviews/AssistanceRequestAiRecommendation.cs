@@ -1,4 +1,6 @@
-﻿namespace Elysium.Assistance.Domain.AssistanceRequests.AiReviews;
+﻿using static Elysium.Assistance.Domain.UtcGuard;
+
+namespace Elysium.Assistance.Domain.AssistanceRequests.AiReviews;
 
 public sealed class AssistanceRequestAiRecommendation
 {
@@ -216,17 +218,5 @@ public sealed class AssistanceRequestAiRecommendation
         }
 
         return normalized;
-    }
-
-    private static void EnsureUtc(
-        DateTime value,
-        string parameterName)
-    {
-        if (value.Kind != DateTimeKind.Utc)
-        {
-            throw new ArgumentException(
-                "The timestamp must use UTC.",
-                parameterName);
-        }
     }
 }

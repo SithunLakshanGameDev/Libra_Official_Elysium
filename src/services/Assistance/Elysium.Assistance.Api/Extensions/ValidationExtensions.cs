@@ -4,8 +4,7 @@ namespace Elysium.Assistance.Api.Extensions;
 
 internal static class ValidationExtensions
 {
-    public static Dictionary<string, string[]> ToErrorDictionary(
-        this ValidationResult validationResult)
+    public static Dictionary<string, string[]> ToErrorDictionary(this ValidationResult validationResult)
     {
         return validationResult.Errors
             .GroupBy(error => ToCamelCase(error.PropertyName))
@@ -20,9 +19,7 @@ internal static class ValidationExtensions
     private static string ToCamelCase(string propertyName)
     {
         if (string.IsNullOrWhiteSpace(propertyName))
-        {
-            return propertyName;
-        }
+        { return propertyName; }
 
         return propertyName.Length == 1
             ? propertyName.ToLowerInvariant()

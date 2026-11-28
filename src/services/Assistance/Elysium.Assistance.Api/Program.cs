@@ -40,134 +40,16 @@ else
 { throw new InvalidOperationException("Production JWT authentication " + "has not been configured."); }
 builder.Services.AddAuthorization(options =>
 {
-    options.AddPolicy(
-        AssistancePolicies.Submit,
-        policy =>
-        {
-            policy.RequireAuthenticatedUser();
-
-            policy.RequireClaim(
-                AssistanceClaimTypes.Permission,
-                AssistancePermissions.Submit);
-        });
-
-    options.AddPolicy(
-        AssistancePolicies.Read,
-        policy =>
-        {
-            policy.RequireAuthenticatedUser();
-
-            policy.RequireAssertion(context =>
-                context.User.HasClaim(
-                    AssistanceClaimTypes.Permission,
-                    AssistancePermissions.ReadOwn)
-                || context.User.HasClaim(
-                    AssistanceClaimTypes.Permission,
-                    AssistancePermissions.ReadScoped)
-                || context.User.HasClaim(
-                    AssistanceClaimTypes.Permission,
-                    AssistancePermissions.ReadAll));
-        });
-
-    options.AddPolicy(
-    AssistancePolicies.Assign,
-    policy =>
-    {
-        policy.RequireAuthenticatedUser();
-
-        policy.RequireClaim(
-            AssistanceClaimTypes.Permission,
-            AssistancePermissions.Assign);
-    });
-
-    options.AddPolicy(
-        AssistancePolicies.ChangeStatus,
-        policy =>
-        {
-            policy.RequireAuthenticatedUser();
-
-            policy.RequireClaim(
-                AssistanceClaimTypes.Permission,
-                AssistancePermissions.ChangeStatus);
-        });
-
-    options.AddPolicy(
-        AssistancePolicies.Close,
-        policy =>
-        {
-            policy.RequireAuthenticatedUser();
-
-            policy.RequireClaim(
-                AssistanceClaimTypes.Permission,
-                AssistancePermissions.Close);
-        });
-
-    options.AddPolicy(
-    AssistancePolicies.Escalate,
-    policy =>
-    {
-        policy.RequireAuthenticatedUser();
-
-        policy.RequireClaim(
-            AssistanceClaimTypes.Permission,
-            AssistancePermissions.Escalate);
-    });
-
-    options.AddPolicy(
-        AssistancePolicies.ResolveEscalation,
-        policy =>
-        {
-            policy.RequireAuthenticatedUser();
-
-            policy.RequireClaim(
-                AssistanceClaimTypes.Permission,
-                AssistancePermissions.ResolveEscalation);
-        });
-
-    options.AddPolicy(
-    AssistancePolicies.CaptureAiRecommendation,
-    policy =>
-    {
-        policy.RequireAuthenticatedUser();
-
-        policy.RequireClaim(
-            AssistanceClaimTypes.Permission,
-            AssistancePermissions
-                .CaptureAiRecommendation);
-    });
-
-    options.AddPolicy(
-        AssistancePolicies.ReviewAiRecommendation,
-        policy =>
-        {
-            policy.RequireAuthenticatedUser();
-
-            policy.RequireClaim(
-                AssistanceClaimTypes.Permission,
-                AssistancePermissions
-                    .ReviewAiRecommendation);
-        });
-
-    options.AddPolicy(
-        AssistancePolicies.ReadAiReviews,
-        policy =>
-        {
-            policy.RequireAuthenticatedUser();
-
-            policy.RequireAssertion(context =>
-                context.User.HasClaim(
-                    AssistanceClaimTypes.Permission,
-                    AssistancePermissions.ReadAiReviews)
-                || context.User.HasClaim(
-                    AssistanceClaimTypes.Permission,
-                    AssistancePermissions.ReadOwn)
-                || context.User.HasClaim(
-                    AssistanceClaimTypes.Permission,
-                    AssistancePermissions.ReadScoped)
-                || context.User.HasClaim(
-                    AssistanceClaimTypes.Permission,
-                    AssistancePermissions.ReadAll));
-        });
+    options.AddPermissionPolicy(AssistancePolicies.Submit, AssistancePermissions.Submit);
+    options.AddPermissionPolicy(AssistancePolicies.Read,AssistancePermissions.ReadOwn,AssistancePermissions.ReadScoped,AssistancePermissions.ReadAll);
+    options.AddPermissionPolicy(AssistancePolicies.Assign, AssistancePermissions.Assign);
+    options.AddPermissionPolicy(AssistancePolicies.ChangeStatus, AssistancePermissions.ChangeStatus);
+    options.AddPermissionPolicy(AssistancePolicies.Close, AssistancePermissions.Close);
+    options.AddPermissionPolicy(AssistancePolicies.Escalate, AssistancePermissions.Escalate);
+    options.AddPermissionPolicy(AssistancePolicies.ResolveEscalation, AssistancePermissions.ResolveEscalation);
+    options.AddPermissionPolicy(AssistancePolicies.CaptureAiRecommendation, AssistancePermissions.CaptureAiRecommendation);
+    options.AddPermissionPolicy(AssistancePolicies.ReviewAiRecommendation, AssistancePermissions.ReviewAiRecommendation);
+    options.AddPermissionPolicy(AssistancePolicies.ReadAiReviews,AssistancePermissions.ReadAiReviews,AssistancePermissions.ReadOwn,AssistancePermissions.ReadScoped,AssistancePermissions.ReadAll);
 });
 
 builder.Services.AddScoped<IAssistanceRequestEscalationService,AssistanceRequestEscalationService>();
@@ -204,9 +86,7 @@ app.UseExceptionHandler();
 
 // Publish the OpenAPI document only in Development.
 if (app.Environment.IsDevelopment())
-{
-    app.MapOpenApi();
-}
+{ app.MapOpenApi(); }
 
 app.UseHttpsRedirection();
 app.Use(async (context, next) =>
@@ -223,9 +103,7 @@ app.Use(async (context, next) =>
             : Guid.NewGuid().ToString();
 
     context.Items["CorrelationId"] = correlationId;
-
     context.Response.Headers[headerName] = correlationId;
-
     await next();
 });
 

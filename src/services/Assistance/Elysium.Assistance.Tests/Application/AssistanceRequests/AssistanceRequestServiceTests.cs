@@ -5,6 +5,7 @@ using Elysium.Assistance.Contracts.IntegrationEvents;
 using Elysium.Assistance.Domain.AssistanceRequests;
 using Elysium.Assistance.Infrastructure.IntegrationEvents;
 using Microsoft.Extensions.Logging.Abstractions;
+using static Elysium.Assistance.Tests.TestHelpers;
 
 
 namespace Elysium.Assistance.Tests.Application.AssistanceRequests;
@@ -398,24 +399,6 @@ public sealed class AssistanceRequestServiceTests
             "evidence/requests/medical-report.pdf",
             uploaderUserId,
             "Medical report supplied by requester.");
-    }
-
-    private static AssistanceRequestAccessContext OwnerOnlyAccess(Guid userId)
-    {
-        return new AssistanceRequestAccessContext(
-            userId,
-            CanReadAll: false,
-            new HashSet<Guid>(),
-            new HashSet<Guid>());
-    }
-
-    private static AssistanceRequestAccessContext ReadAllAccess(Guid userId)
-    {
-        return new AssistanceRequestAccessContext(
-            userId,
-            CanReadAll: true,
-            new HashSet<Guid>(),
-            new HashSet<Guid>());
     }
 
     private static AssistanceRequestService CreateService(

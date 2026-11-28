@@ -207,22 +207,15 @@ public sealed class AssistanceRequestRepository
             .OriginalValue = rowVersion;
     }
 
-    public void AddRequest(AssistanceRequest request)
-    {
+    public void AddRequest(AssistanceRequest request) =>
         _dbContext.AssistanceRequests.Add(request);
-    }
 
     public void AddStatusHistory(
-        AssistanceRequestStatusHistory history)
-    {
-        _dbContext.AssistanceRequestStatusHistory
-            .Add(history);
-    }
+        AssistanceRequestStatusHistory history) =>
+        _dbContext.AssistanceRequestStatusHistory.Add(history);
 
-    public void AddEvidence(EvidenceMetadata evidence)
-    {
+    public void AddEvidence(EvidenceMetadata evidence) =>
         _dbContext.EvidenceMetadata.Add(evidence);
-    }
 
     public async Task<int> SaveChangesAsync(
     CancellationToken cancellationToken)
@@ -240,7 +233,9 @@ public sealed class AssistanceRequestRepository
                 exception);
         }
         catch (DbUpdateException exception)
-            when (IsOpenEscalationConflict(exception))
+            when (IsUniqueViolation(
+                exception,
+                "UX_AssistanceRequestEscalations_OpenRequest"))
         {
             throw new OpenEscalationConflictException(
                 "The assistance request already has " +
@@ -248,7 +243,10 @@ public sealed class AssistanceRequestRepository
                 exception);
         }
         catch (DbUpdateException exception)
-            when (IsAiRecommendationConflict(exception))
+            when (IsUniqueViolation(
+                exception,
+                "IX_AssistanceRequestAiRecommendations_" +
+                "IntelligenceRecommendationId"))
         {
             throw new AiRecommendationConflictException(
                 "The Intelligence recommendation has " +
@@ -257,21 +255,14 @@ public sealed class AssistanceRequestRepository
         }
     }
 
-    private static bool IsOpenEscalationConflict(
-    DbUpdateException exception)
+    private static bool IsUniqueViolation(
+        DbUpdateException exception,
+        string constraintName)
     {
-        if (exception.InnerException
-            is not SqlException sqlException)
-        {
-            return false;
-        }
-
-        var isUniqueViolation =
-            sqlException.Number is 2601 or 2627;
-
-        return isUniqueViolation
+        return exception.InnerException
+                is SqlException { Number: 2601 or 2627 } sqlException
             && sqlException.Message.Contains(
-                "UX_AssistanceRequestEscalations_OpenRequest",
+                constraintName,
                 StringComparison.OrdinalIgnoreCase);
     }
 
@@ -408,25 +399,6 @@ public sealed class AssistanceRequestRepository
             .Add(review);
     }
 
-    private static bool IsAiRecommendationConflict(
-    DbUpdateException exception)
-    {
-        if (exception.InnerException
-            is not SqlException sqlException)
-        {
-            return false;
-        }
-
-        var isUniqueViolation =
-            sqlException.Number is 2601 or 2627;
-
-        return isUniqueViolation
-            && sqlException.Message.Contains(
-                "IX_AssistanceRequestAiRecommendations_" +
-                "IntelligenceRecommendationId",
-                StringComparison.OrdinalIgnoreCase);
-    }
-
     public void AddOutboxMessage(
     OutboxMessage outboxMessage)
     {
@@ -454,12 +426,8 @@ public sealed class AssistanceRequestRepository
             .ToListAsync(cancellationToken);
     }
 
-    public void UpdateOutboxMessage(
-    OutboxMessage message)
-    {
-        _dbContext.OutboxMessages.Update(
-            message);
-    }
+    public void UpdateOutboxMessage(OutboxMessage message) =>
+        _dbContext.OutboxMessages.Update(message);
 
     public async Task<InboxMessage?> GetInboxMessageAsync(
     Guid messageId,
@@ -470,9 +438,6 @@ public sealed class AssistanceRequestRepository
                 item =>item.MessageId == messageId && item.ConsumerName == consumerName,cancellationToken);
     }
 
-    public void AddInboxMessage(
-        InboxMessage inboxMessage)
-    {
+    public void AddInboxMessage(InboxMessage inboxMessage) =>
         _dbContext.InboxMessages.Add(inboxMessage);
-    }
 }

@@ -3,6 +3,7 @@ using Elysium.Assistance.Application.AssistanceRequests.Lifecycle;
 using Elysium.Assistance.Application.AssistanceRequests.Models;
 using Elysium.Assistance.Contracts.AssistanceRequests.Lifecycle;
 using Elysium.Assistance.Domain.AssistanceRequests;
+using static Elysium.Assistance.Tests.TestHelpers;
 
 namespace Elysium.Assistance.Tests.Application
     .AssistanceRequests.Lifecycle;
@@ -348,130 +349,5 @@ public sealed class AssistanceRequestLifecycleServiceTests
             AssistanceRequestLifecycleFailure.InvalidOperation,
             result.Failure);
         Assert.Empty(repository.History);
-    }
-
-    private static AssistanceRequest
-        CreateRequestInStatus(
-            AssistanceRequestStatus targetStatus)
-    {
-        var request = new AssistanceRequest(
-            Guid.NewGuid(),
-            Guid.NewGuid(),
-            $"AST-LIFECYCLE-{Guid.NewGuid():N}",
-            "Medical",
-            "Urgent medicine is required for affected residents.",
-            4);
-
-        if (targetStatus == AssistanceRequestStatus.Submitted)
-        {
-            return request;
-        }
-
-        ApplyTransition(
-            request,
-            AssistanceRequestStatus.UnderReview);
-
-        if (targetStatus == AssistanceRequestStatus.UnderReview)
-        {
-            return request;
-        }
-
-        ApplyTransition(
-            request,
-            AssistanceRequestStatus.AwaitingHumanDecision);
-
-        if (targetStatus ==
-            AssistanceRequestStatus.AwaitingHumanDecision)
-        {
-            return request;
-        }
-
-        ApplyTransition(
-            request,
-            AssistanceRequestStatus.Approved);
-
-        if (targetStatus == AssistanceRequestStatus.Approved)
-        {
-            return request;
-        }
-
-        var assignment = request.AssignCoordinator(
-            Guid.NewGuid(),
-            Guid.NewGuid(),
-            null,
-            DateTime.UtcNow);
-
-        Assert.True(
-            assignment.IsSuccess,
-            assignment.Error);
-
-        if (targetStatus == AssistanceRequestStatus.Assigned)
-        {
-            return request;
-        }
-
-        ApplyTransition(
-            request,
-            AssistanceRequestStatus.InProgress);
-
-        if (targetStatus == AssistanceRequestStatus.InProgress)
-        {
-            return request;
-        }
-
-        ApplyTransition(
-            request,
-            AssistanceRequestStatus.Fulfilled);
-
-        return request;
-    }
-
-    private static void ApplyTransition(
-        AssistanceRequest request,
-        AssistanceRequestStatus targetStatus)
-    {
-        var result = request.TransitionTo(
-            targetStatus,
-            Guid.NewGuid(),
-            null,
-            DateTime.UtcNow);
-
-        Assert.True(result.IsSuccess, result.Error);
-    }
-
-    private static AssistanceRequestAccessContext
-        OwnerOnlyAccess(Guid userId)
-    {
-        return new AssistanceRequestAccessContext(
-            userId,
-            CanReadAll: false,
-            new HashSet<Guid>(),
-            new HashSet<Guid>());
-    }
-
-    private static AssistanceRequestAccessContext
-        ReadAllAccess(Guid userId)
-    {
-        return new AssistanceRequestAccessContext(
-            userId,
-            CanReadAll: true,
-            new HashSet<Guid>(),
-            new HashSet<Guid>());
-    }
-
-    private static void SetRowVersion(
-        AssistanceRequest request,
-        byte[] value)
-    {
-        var property = typeof(AssistanceRequest)
-            .GetProperty(
-                nameof(AssistanceRequest.RowVersion),
-                BindingFlags.Instance
-                | BindingFlags.Public
-                | BindingFlags.NonPublic);
-
-        Assert.NotNull(property);
-
-        property.SetValue(request, value);
     }
 }
