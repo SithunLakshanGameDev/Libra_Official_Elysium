@@ -4,6 +4,7 @@ using Elysium.Assistance.Application.AssistanceRequests.Models;
 using Elysium.Assistance.Application.AssistanceRequests.Services;
 using Elysium.Assistance.Contracts.AssistanceRequests;
 using FluentValidation;
+using static Elysium.Assistance.Api.Extensions.EndpointHelpers;
 using Microsoft.AspNetCore.Mvc;
 using Elysium.Assistance.Api.Authorization;
 using Elysium.Assistance.Contracts.AssistanceRequests.Lifecycle;
@@ -24,30 +25,24 @@ public static class AssistanceRequestEndpoints
             .WithName("SubmitAssistanceRequest")
             .RequireAuthorization(AssistancePolicies.Submit)
             .Produces<AssistanceRequestCreatedResponse>(StatusCodes.Status201Created)
-            .ProducesValidationProblem(StatusCodes.Status400BadRequest)
-            .ProducesProblem(StatusCodes.Status401Unauthorized)
-            .ProducesProblem(StatusCodes.Status404NotFound);
+            .ProducesProblems(StatusCodes.Status400BadRequest, StatusCodes.Status401Unauthorized, StatusCodes.Status404NotFound);
 
         group.MapGet("/{id:guid}", GetByIdAsync)
             .WithName("GetAssistanceRequestById")
             .RequireAuthorization(AssistancePolicies.Read)
             .Produces<AssistanceRequestDetailsResponse>(StatusCodes.Status200OK)
-            .ProducesProblem(StatusCodes.Status401Unauthorized)
-            .ProducesProblem(StatusCodes.Status404NotFound);
+            .ProducesProblems(StatusCodes.Status401Unauthorized, StatusCodes.Status404NotFound);
 
         group.MapGet("/", ListAsync)
             .WithName("ListAssistanceRequests")
             .RequireAuthorization(AssistancePolicies.Read)
-            .ProducesValidationProblem(StatusCodes.Status400BadRequest)
-            .ProducesProblem(StatusCodes.Status401Unauthorized);
+            .ProducesProblems(StatusCodes.Status400BadRequest, StatusCodes.Status401Unauthorized);
 
         group.MapGet("/{id:guid}/history", GetHistoryAsync)
             .WithName("GetAssistanceRequestStatusHistory")
             .RequireAuthorization(AssistancePolicies.Read)
             .Produces<IReadOnlyCollection<AssistanceRequestStatusHistoryResponse>>(StatusCodes.Status200OK)
-            .ProducesProblem(StatusCodes.Status401Unauthorized)
-            .ProducesProblem(StatusCodes.Status403Forbidden)
-            .ProducesProblem(StatusCodes.Status404NotFound);
+            .ProducesProblems(StatusCodes.Status401Unauthorized, StatusCodes.Status403Forbidden, StatusCodes.Status404NotFound);
 
         return endpoints;
     }
@@ -59,36 +54,19 @@ public static class AssistanceRequestEndpoints
         IAssistanceRequestService service,
         CancellationToken cancellationToken)
     {
-        var validationResult =
-            await validator.ValidateAsync(
-                request,
-                cancellationToken);
+        var validationFailure = await ValidateAsync(
+            request,
+            validator,
+            httpContext,
+            cancellationToken);
 
-        if (!validationResult.IsValid)
-        {
-            return Results.ValidationProblem(
-                validationResult.ToErrorDictionary(),
-                detail:
-                    "Correct the highlighted fields and retry.",
-                instance: httpContext.Request.Path,
-                statusCode:
-                    StatusCodes.Status400BadRequest,
-                title:
-                    "One or more validation errors occurred.");
-        }
+        if (validationFailure is not null)
+        { return validationFailure; }
 
         if (!CurrentUserIdentity.TryGetUserId(
                 httpContext.User,
                 out var requesterUserId))
-        {
-            return Results.Problem(
-                statusCode:
-                    StatusCodes.Status401Unauthorized,
-                title: "Authentication is required.",
-                detail:
-                    "A valid user identifier is required.",
-                instance: httpContext.Request.Path);
-        }
+        { return Unauthorized(httpContext,"A valid user identifier is required."); }
 
         var result = await service.SubmitAsync(
             request,
@@ -143,23 +121,14 @@ public static class AssistanceRequestEndpoints
         IAssistanceRequestService service,
         CancellationToken cancellationToken)
     {
-        if (!CurrentUserIdentity.TryGetUserId(
-                httpContext.User,
-                out var currentUserId))
-        {
-            return Results.Problem(
-                statusCode:
-                    StatusCodes.Status401Unauthorized,
-                title: "Authentication is required.",
-                detail:
-                    "A valid user identifier is required.",
-                instance: httpContext.Request.Path);
-        }
-
         // Keep owner-only access until the Identity lead
         // confirms the read-all policy or permission claim.
-        var accessContext =
-            CurrentUserIdentity.CreateAccessContext(httpContext.User);
+
+        if (!TryCreateIdentityContext(
+                httpContext,
+                out _,
+                out var accessContext))
+        { return Unauthorized(httpContext,"A valid user identifier is required."); }
 
         var result = await service.GetByIdAsync(
             id,
@@ -193,7 +162,6 @@ public static class AssistanceRequestEndpoints
         };
     }
 
-
     private static async Task<IResult> ListAsync(
     [AsParameters]
     ListAssistanceRequestsRequest request,
@@ -202,40 +170,20 @@ public static class AssistanceRequestEndpoints
     IAssistanceRequestService service,
     CancellationToken cancellationToken)
     {
-        var validationResult =
-            await validator.ValidateAsync(
-                request,
-                cancellationToken);
+        var validationFailure = await ValidateAsync(
+            request,
+            validator,
+            httpContext,
+            cancellationToken);
 
-        if (!validationResult.IsValid)
-        {
-            return Results.ValidationProblem(
-                validationResult.ToErrorDictionary(),
-                detail:
-                    "Correct the highlighted fields and retry.",
-                instance: httpContext.Request.Path,
-                statusCode:
-                    StatusCodes.Status400BadRequest,
-                title:
-                    "One or more validation errors occurred.");
-        }
+        if (validationFailure is not null)
+        { return validationFailure; }
 
-        if (!CurrentUserIdentity.TryGetUserId(
-                httpContext.User,
-                out _))
-        {
-            return Results.Problem(
-                statusCode:
-                    StatusCodes.Status401Unauthorized,
-                title: "Authentication is required.",
-                detail:
-                    "A valid subject claim is required.",
-                instance: httpContext.Request.Path);
-        }
-
-        var accessContext =
-            CurrentUserIdentity.CreateAccessContext(
-                httpContext.User);
+        if (!TryCreateIdentityContext(
+                httpContext,
+                out _,
+                out var accessContext))
+        { return Unauthorized(httpContext); }
 
         var response = await service.ListAsync(
             request,
@@ -251,24 +199,11 @@ public static class AssistanceRequestEndpoints
     IAssistanceRequestService service,
     CancellationToken cancellationToken)
     {
-        if (!CurrentUserIdentity.TryGetUserId(
-                httpContext.User,
-                out _))
-        {
-            return Results.Problem(
-                statusCode:
-                    StatusCodes.Status401Unauthorized,
-                title:
-                    "Authentication is required.",
-                detail:
-                    "A valid subject claim is required.",
-                instance:
-                    httpContext.Request.Path);
-        }
-
-        var accessContext =
-            CurrentUserIdentity.CreateAccessContext(
-                httpContext.User);
+        if (!TryCreateIdentityContext(
+                httpContext,
+                out _,
+                out var accessContext))
+        { return Unauthorized(httpContext); }
 
         var result = await service.GetHistoryAsync(
             id,

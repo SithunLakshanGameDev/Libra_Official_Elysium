@@ -1,10 +1,8 @@
 ﻿using Elysium.Assistance.Api.Authorization;
-using Elysium.Assistance.Api.Extensions;
-using Elysium.Assistance.Api.Identity;
 using Elysium.Assistance.Application.AssistanceRequests.Lifecycle;
 using Elysium.Assistance.Contracts.AssistanceRequests.Lifecycle;
 using FluentValidation;
-using Elysium.Assistance.Application.AssistanceRequests.Models;
+using static Elysium.Assistance.Api.Extensions.EndpointHelpers;
 
 namespace Elysium.Assistance.Api.Endpoints;
 
@@ -24,17 +22,12 @@ public static class AssistanceRequestLifecycleEndpoints
                 AssistancePolicies.Assign)
             .Produces<AssistanceRequestLifecycleResponse>(
                 StatusCodes.Status200OK)
-            .ProducesValidationProblem(
-                StatusCodes.Status400BadRequest)
-            .ProducesProblem(
-                StatusCodes.Status401Unauthorized)
-            .ProducesProblem(
-                StatusCodes.Status403Forbidden)
-            .ProducesProblem(
-                StatusCodes.Status404NotFound)
-            .ProducesProblem(
-                StatusCodes.Status409Conflict)
-            .ProducesProblem(
+            .ProducesProblems(
+                StatusCodes.Status400BadRequest,
+                StatusCodes.Status401Unauthorized,
+                StatusCodes.Status403Forbidden,
+                StatusCodes.Status404NotFound,
+                StatusCodes.Status409Conflict,
                 StatusCodes.Status422UnprocessableEntity);
 
         group.MapPost("/unassignment", UnassignAsync)
@@ -43,17 +36,12 @@ public static class AssistanceRequestLifecycleEndpoints
                 AssistancePolicies.Assign)
             .Produces<AssistanceRequestLifecycleResponse>(
                 StatusCodes.Status200OK)
-            .ProducesValidationProblem(
-                StatusCodes.Status400BadRequest)
-            .ProducesProblem(
-                StatusCodes.Status401Unauthorized)
-            .ProducesProblem(
-                StatusCodes.Status403Forbidden)
-            .ProducesProblem(
-                StatusCodes.Status404NotFound)
-            .ProducesProblem(
-                StatusCodes.Status409Conflict)
-            .ProducesProblem(
+            .ProducesProblems(
+                StatusCodes.Status400BadRequest,
+                StatusCodes.Status401Unauthorized,
+                StatusCodes.Status403Forbidden,
+                StatusCodes.Status404NotFound,
+                StatusCodes.Status409Conflict,
                 StatusCodes.Status422UnprocessableEntity);
 
         group.MapPost("/transitions", TransitionAsync)
@@ -62,17 +50,12 @@ public static class AssistanceRequestLifecycleEndpoints
                 AssistancePolicies.ChangeStatus)
             .Produces<AssistanceRequestLifecycleResponse>(
                 StatusCodes.Status200OK)
-            .ProducesValidationProblem(
-                StatusCodes.Status400BadRequest)
-            .ProducesProblem(
-                StatusCodes.Status401Unauthorized)
-            .ProducesProblem(
-                StatusCodes.Status403Forbidden)
-            .ProducesProblem(
-                StatusCodes.Status404NotFound)
-            .ProducesProblem(
-                StatusCodes.Status409Conflict)
-            .ProducesProblem(
+            .ProducesProblems(
+                StatusCodes.Status400BadRequest,
+                StatusCodes.Status401Unauthorized,
+                StatusCodes.Status403Forbidden,
+                StatusCodes.Status404NotFound,
+                StatusCodes.Status409Conflict,
                 StatusCodes.Status422UnprocessableEntity);
 
         group.MapPost("/closure", CloseAsync)
@@ -81,17 +64,12 @@ public static class AssistanceRequestLifecycleEndpoints
                 AssistancePolicies.Close)
             .Produces<AssistanceRequestLifecycleResponse>(
                 StatusCodes.Status200OK)
-            .ProducesValidationProblem(
-                StatusCodes.Status400BadRequest)
-            .ProducesProblem(
-                StatusCodes.Status401Unauthorized)
-            .ProducesProblem(
-                StatusCodes.Status403Forbidden)
-            .ProducesProblem(
-                StatusCodes.Status404NotFound)
-            .ProducesProblem(
-                StatusCodes.Status409Conflict)
-            .ProducesProblem(
+            .ProducesProblems(
+                StatusCodes.Status400BadRequest,
+                StatusCodes.Status401Unauthorized,
+                StatusCodes.Status403Forbidden,
+                StatusCodes.Status404NotFound,
+                StatusCodes.Status409Conflict,
                 StatusCodes.Status422UnprocessableEntity);
 
         return endpoints;
@@ -112,17 +90,13 @@ public static class AssistanceRequestLifecycleEndpoints
             cancellationToken);
 
         if (validationFailure is not null)
-        {
-            return validationFailure;
-        }
+        { return validationFailure; }
 
         if (!TryCreateIdentityContext(
                 httpContext,
                 out var actorUserId,
                 out var accessContext))
-        {
-            return Unauthorized(httpContext);
-        }
+        { return Unauthorized(httpContext); }
 
         var result = await service.AssignAsync(
             id,
@@ -149,17 +123,13 @@ public static class AssistanceRequestLifecycleEndpoints
             cancellationToken);
 
         if (validationFailure is not null)
-        {
-            return validationFailure;
-        }
+        { return validationFailure; }
 
         if (!TryCreateIdentityContext(
                 httpContext,
                 out var actorUserId,
                 out var accessContext))
-        {
-            return Unauthorized(httpContext);
-        }
+        { return Unauthorized(httpContext); }
 
         var result = await service.UnassignAsync(
             id,
@@ -186,17 +156,13 @@ public static class AssistanceRequestLifecycleEndpoints
             cancellationToken);
 
         if (validationFailure is not null)
-        {
-            return validationFailure;
-        }
+        { return validationFailure; }
 
         if (!TryCreateIdentityContext(
                 httpContext,
                 out var actorUserId,
                 out var accessContext))
-        {
-            return Unauthorized(httpContext);
-        }
+        { return Unauthorized(httpContext); }
 
         var result = await service.TransitionAsync(
             id,
@@ -223,17 +189,13 @@ public static class AssistanceRequestLifecycleEndpoints
             cancellationToken);
 
         if (validationFailure is not null)
-        {
-            return validationFailure;
-        }
+        { return validationFailure; }
 
         if (!TryCreateIdentityContext(
                 httpContext,
                 out var actorUserId,
                 out var accessContext))
-        {
-            return Unauthorized(httpContext);
-        }
+        { return Unauthorized(httpContext); }
 
         var result = await service.CloseAsync(
             id,
@@ -243,49 +205,6 @@ public static class AssistanceRequestLifecycleEndpoints
             cancellationToken);
 
         return MapResult(result, httpContext);
-    }
-
-    private static async Task<IResult?> ValidateAsync<TRequest>(
-        TRequest request,
-        IValidator<TRequest> validator,
-        HttpContext httpContext,
-        CancellationToken cancellationToken)
-    {
-        var validationResult =
-            await validator.ValidateAsync(
-                request,
-                cancellationToken);
-
-        if (validationResult.IsValid)
-        {
-            return null;
-        }
-
-        return Results.ValidationProblem(
-            validationResult.ToErrorDictionary(),
-            detail:
-                "Correct the highlighted fields and retry.",
-            instance: httpContext.Request.Path,
-            statusCode: StatusCodes.Status400BadRequest,
-            title:
-                "One or more validation errors occurred.");
-    }
-
-    private static bool TryCreateIdentityContext(HttpContext httpContext,out Guid actorUserId,out AssistanceRequestAccessContext accessContext)
-    {
-        if (!CurrentUserIdentity.TryGetUserId(
-                httpContext.User,
-                out actorUserId))
-        {
-            accessContext = null!;
-            return false;
-        }
-
-        accessContext =
-            CurrentUserIdentity.CreateAccessContext(
-                httpContext.User);
-
-        return true;
     }
 
     private static IResult MapResult(
@@ -348,19 +267,5 @@ public static class AssistanceRequestLifecycleEndpoints
                 instance:
                     httpContext.Request.Path)
         };
-    }
-
-    private static IResult Unauthorized(
-        HttpContext httpContext)
-    {
-        return Results.Problem(
-            statusCode:
-                StatusCodes.Status401Unauthorized,
-            title:
-                "Authentication is required.",
-            detail:
-                "A valid subject claim is required.",
-            instance:
-                httpContext.Request.Path);
     }
 }

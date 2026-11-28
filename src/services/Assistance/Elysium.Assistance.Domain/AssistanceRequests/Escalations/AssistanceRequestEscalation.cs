@@ -1,4 +1,6 @@
-﻿namespace Elysium.Assistance.Domain.AssistanceRequests.Escalations;
+﻿using static Elysium.Assistance.Domain.UtcGuard;
+
+namespace Elysium.Assistance.Domain.AssistanceRequests.Escalations;
 
 public sealed class AssistanceRequestEscalation
 {
@@ -127,15 +129,5 @@ public sealed class AssistanceRequestEscalation
         ResolvedByUserId = resolvedByUserId;
         ResolvedAtUtc = resolvedAtUtc;
         Resolution = resolution.Trim();
-    }
-
-    private static void EnsureUtc(DateTime value)
-    {
-        if (value.Kind != DateTimeKind.Utc)
-        {
-            throw new ArgumentException(
-                "The timestamp must use UTC.",
-                nameof(value));
-        }
     }
 }

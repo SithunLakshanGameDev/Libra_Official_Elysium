@@ -1,4 +1,6 @@
-﻿namespace Elysium.Assistance.Domain.IntegrationEvents;
+﻿using static Elysium.Assistance.Domain.UtcGuard;
+
+namespace Elysium.Assistance.Domain.IntegrationEvents;
 
 public sealed class OutboxMessage
 {
@@ -103,14 +105,6 @@ public sealed class OutboxMessage
         if (normalized.Length > maximumLength)
         { throw new ArgumentException($"The value must not exceed " +$"{maximumLength} characters.",parameterName); }
         return normalized;
-    }
-
-    private static void EnsureUtc(
-        DateTime value,
-        string parameterName)
-    {
-        if (value.Kind != DateTimeKind.Utc)
-        { throw new ArgumentException("The timestamp must use UTC.",parameterName); }
     }
 
     public void RecordFailure(

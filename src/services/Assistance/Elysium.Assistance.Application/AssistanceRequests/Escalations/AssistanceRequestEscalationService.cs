@@ -35,11 +35,7 @@ public sealed class AssistanceRequestEscalationService
                 requestId,
                 cancellationToken);
 
-        if (assistanceRequest is null
-            || !accessContext.CanReadRequest(
-                assistanceRequest.RequesterUserId,
-                assistanceRequest.CrisisId,
-                assistanceRequest.OperationalAreaId))
+        if (!accessContext.CanRead(assistanceRequest))
         {
             return AssistanceRequestEscalationResult
                 .Failed(
@@ -136,11 +132,7 @@ public sealed class AssistanceRequestEscalationService
                 requestId,
                 cancellationToken);
 
-        if (assistanceRequest is null
-            || !accessContext.CanReadRequest(
-                assistanceRequest.RequesterUserId,
-                assistanceRequest.CrisisId,
-                assistanceRequest.OperationalAreaId))
+        if (!accessContext.CanRead(assistanceRequest))
         {
             return AssistanceRequestEscalationResult
                 .Failed(
@@ -208,11 +200,7 @@ public sealed class AssistanceRequestEscalationService
                 requestId,
                 cancellationToken);
 
-        if (assistanceRequest is null
-            || !accessContext.CanReadRequest(
-                assistanceRequest.RequesterUserId,
-                assistanceRequest.CrisisId,
-                assistanceRequest.OperationalAreaId))
+        if (!accessContext.CanRead(assistanceRequest))
         {
             return AssistanceRequestEscalationListResult
                 .NotFound();

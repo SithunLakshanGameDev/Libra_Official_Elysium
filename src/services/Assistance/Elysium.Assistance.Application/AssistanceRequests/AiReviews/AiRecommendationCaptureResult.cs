@@ -9,29 +9,20 @@ public enum AiRecommendationCaptureFailure
     Conflict = 2
 }
 
-public sealed record AiRecommendationCaptureResult(
-    AiRecommendationResponse? Response,
-    AiRecommendationCaptureFailure Failure,
-    string? Error)
+public sealed record AiRecommendationCaptureResult(AiRecommendationResponse? Response,AiRecommendationCaptureFailure Failure,string? Error)
 {
     public bool IsSuccess =>
         Failure == AiRecommendationCaptureFailure.None
         && Response is not null;
 
-    public static AiRecommendationCaptureResult Success(
-        AiRecommendationResponse response)
+    public static AiRecommendationCaptureResult Success(AiRecommendationResponse response)
     {
         ArgumentNullException.ThrowIfNull(response);
 
-        return new AiRecommendationCaptureResult(
-            response,
-            AiRecommendationCaptureFailure.None,
-            null);
+        return new AiRecommendationCaptureResult(response,AiRecommendationCaptureFailure.None,null);
     }
 
-    public static AiRecommendationCaptureResult Failed(
-        AiRecommendationCaptureFailure failure,
-        string? error = null)
+    public static AiRecommendationCaptureResult Failed(AiRecommendationCaptureFailure failure,string? error = null)
     {
         if (failure == AiRecommendationCaptureFailure.None)
         {

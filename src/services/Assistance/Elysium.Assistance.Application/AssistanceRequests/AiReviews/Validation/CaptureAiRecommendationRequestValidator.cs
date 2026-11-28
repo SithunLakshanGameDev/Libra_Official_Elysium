@@ -1,5 +1,6 @@
 ﻿using Elysium.Assistance.Contracts.AssistanceRequests.AiReviews;
 using Elysium.Assistance.Domain.AssistanceRequests.AiReviews;
+using Elysium.Assistance.Application.Common;
 using FluentValidation;
 
 namespace Elysium.Assistance.Application.AssistanceRequests
@@ -21,7 +22,7 @@ public sealed class CaptureAiRecommendationRequestValidator
             .NotEmpty()
             .WithMessage(
                 "Intelligence row version is required.")
-            .Must(BeNonEmptyBase64)
+            .MustBeNonEmptyBase64()
             .WithMessage(
                 "Intelligence row version must be " +
                 "a valid non-empty Base64 value.");
@@ -88,24 +89,5 @@ public sealed class CaptureAiRecommendationRequestValidator
         RuleFor(request => request.CorrelationId)
             .NotEmpty()
             .WithMessage("Correlation ID is required.");
-    }
-
-    private static bool BeNonEmptyBase64(
-        string value)
-    {
-        if (string.IsNullOrWhiteSpace(value))
-        {
-            return true;
-        }
-
-        try
-        {
-            return Convert.FromBase64String(value)
-                .Length > 0;
-        }
-        catch (FormatException)
-        {
-            return false;
-        }
     }
 }

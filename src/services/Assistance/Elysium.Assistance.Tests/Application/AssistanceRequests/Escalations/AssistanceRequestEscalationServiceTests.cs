@@ -3,6 +3,7 @@ using Elysium.Assistance.Application.AssistanceRequests.Models;
 using Elysium.Assistance.Contracts.AssistanceRequests.Escalations;
 using Elysium.Assistance.Domain.AssistanceRequests;
 using Elysium.Assistance.Domain.AssistanceRequests.Escalations;
+using static Elysium.Assistance.Tests.TestHelpers;
 
 namespace Elysium.Assistance.Tests.Application
     .AssistanceRequests.Escalations;
@@ -112,7 +113,7 @@ public sealed class AssistanceRequestEscalationServiceTests
             assistanceRequest.Id,
             request,
             actorUserId,
-            OwnerAccess(actorUserId),
+            OwnerOnlyAccess(actorUserId),
             CancellationToken.None);
 
         Assert.False(result.IsSuccess);
@@ -144,7 +145,7 @@ public sealed class AssistanceRequestEscalationServiceTests
             assistanceRequest.Id,
             request,
             actorUserId,
-            OwnerAccess(actorUserId),
+            OwnerOnlyAccess(actorUserId),
             CancellationToken.None);
 
         Assert.False(result.IsSuccess);
@@ -367,7 +368,7 @@ public sealed class AssistanceRequestEscalationServiceTests
 
         var result = await service.ListAsync(
             assistanceRequest.Id,
-            OwnerAccess(
+            OwnerOnlyAccess(
                 assistanceRequest.RequesterUserId),
             CancellationToken.None);
 
@@ -402,7 +403,7 @@ public sealed class AssistanceRequestEscalationServiceTests
 
         var result = await service.ListAsync(
             assistanceRequest.Id,
-            OwnerAccess(Guid.NewGuid()),
+            OwnerOnlyAccess(Guid.NewGuid()),
             CancellationToken.None);
 
         Assert.False(result.IsSuccess);
@@ -424,105 +425,13 @@ public sealed class AssistanceRequestEscalationServiceTests
 
         var result = await service.ListAsync(
             assistanceRequest.Id,
-            OwnerAccess(
+            OwnerOnlyAccess(
                 assistanceRequest.RequesterUserId),
             CancellationToken.None);
 
         Assert.True(result.IsSuccess);
         Assert.NotNull(result.Items);
         Assert.Empty(result.Items);
-    }
-
-    private static AssistanceRequest CreateRequestInStatus(
-        AssistanceRequestStatus targetStatus)
-    {
-        var request = new AssistanceRequest(
-            Guid.NewGuid(),
-            Guid.NewGuid(),
-            $"AST-ESC-{Guid.NewGuid():N}",
-            "Medical",
-            "Urgent medicine is required for affected residents.",
-            4);
-
-        if (targetStatus == AssistanceRequestStatus.Submitted)
-        {
-            return request;
-        }
-
-        ApplyTransition(
-            request,
-            AssistanceRequestStatus.UnderReview);
-
-        if (targetStatus ==
-            AssistanceRequestStatus.UnderReview)
-        {
-            return request;
-        }
-
-        ApplyTransition(
-            request,
-            AssistanceRequestStatus
-                .AwaitingHumanDecision);
-
-        if (targetStatus ==
-            AssistanceRequestStatus
-                .AwaitingHumanDecision)
-        {
-            return request;
-        }
-
-        ApplyTransition(
-            request,
-            AssistanceRequestStatus.Approved);
-
-        if (targetStatus == AssistanceRequestStatus.Approved)
-        {
-            return request;
-        }
-
-        var assignment = request.AssignCoordinator(
-            Guid.NewGuid(),
-            Guid.NewGuid(),
-            reason: null,
-            DateTime.UtcNow);
-
-        Assert.True(
-            assignment.IsSuccess,
-            assignment.Error);
-
-        if (targetStatus == AssistanceRequestStatus.Assigned)
-        {
-            return request;
-        }
-
-        ApplyTransition(
-            request,
-            AssistanceRequestStatus.InProgress);
-
-        if (targetStatus ==
-            AssistanceRequestStatus.InProgress)
-        {
-            return request;
-        }
-
-        ApplyTransition(
-            request,
-            AssistanceRequestStatus.Fulfilled);
-
-        return request;
-    }
-
-    private static void ApplyTransition(
-        AssistanceRequest request,
-        AssistanceRequestStatus targetStatus)
-    {
-        var result = request.TransitionTo(
-            targetStatus,
-            Guid.NewGuid(),
-            reason: null,
-            DateTime.UtcNow);
-
-        Assert.True(result.IsSuccess, result.Error);
     }
 
     private static AssistanceRequestEscalation
@@ -536,25 +445,5 @@ public sealed class AssistanceRequestEscalationServiceTests
             "The request requires supervisory review.",
             Guid.NewGuid(),
             escalatedAtUtc);
-    }
-
-    private static AssistanceRequestAccessContext
-        OwnerAccess(Guid userId)
-    {
-        return new AssistanceRequestAccessContext(
-            userId,
-            CanReadAll: false,
-            new HashSet<Guid>(),
-            new HashSet<Guid>());
-    }
-
-    private static AssistanceRequestAccessContext
-        ReadAllAccess(Guid userId)
-    {
-        return new AssistanceRequestAccessContext(
-            userId,
-            CanReadAll: true,
-            new HashSet<Guid>(),
-            new HashSet<Guid>());
     }
 }
