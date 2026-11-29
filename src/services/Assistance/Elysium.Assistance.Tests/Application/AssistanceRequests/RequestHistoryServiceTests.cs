@@ -5,6 +5,7 @@ using Elysium.Assistance.Infrastructure.IntegrationEvents;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using System.Reflection;
+using static Elysium.Assistance.Tests.TestHelpers;
 
 namespace Elysium.Assistance.Tests.Application.AssistanceRequests;
 
@@ -41,7 +42,7 @@ public sealed class RequestHistoryServiceTests
 
         var result = await service.GetHistoryAsync(
             request.Id,
-            OwnerAccess(request.RequesterUserId),
+            OwnerOnlyAccess(request.RequesterUserId),
             CancellationToken.None);
 
         Assert.True(result.IsSuccess);
@@ -132,7 +133,7 @@ public sealed class RequestHistoryServiceTests
 
         var result = await service.GetHistoryAsync(
             request.Id,
-            OwnerAccess(Guid.NewGuid()),
+            OwnerOnlyAccess(Guid.NewGuid()),
             CancellationToken.None);
 
         Assert.False(result.IsSuccess);
@@ -152,7 +153,7 @@ public sealed class RequestHistoryServiceTests
 
         var result = await service.GetHistoryAsync(
             Guid.NewGuid(),
-            OwnerAccess(Guid.NewGuid()),
+            OwnerOnlyAccess(Guid.NewGuid()),
             CancellationToken.None);
 
         Assert.False(result.IsSuccess);
@@ -174,7 +175,7 @@ public sealed class RequestHistoryServiceTests
 
         var result = await service.GetHistoryAsync(
             request.Id,
-            OwnerAccess(request.RequesterUserId),
+            OwnerOnlyAccess(request.RequesterUserId),
             CancellationToken.None);
 
         Assert.True(result.IsSuccess);
@@ -234,26 +235,6 @@ public sealed class RequestHistoryServiceTests
         Assert.NotNull(property);
 
         property.SetValue(history, changedAtUtc);
-    }
-
-    private static AssistanceRequestAccessContext
-        OwnerAccess(Guid userId)
-    {
-        return new AssistanceRequestAccessContext(
-            userId,
-            CanReadAll: false,
-            new HashSet<Guid>(),
-            new HashSet<Guid>());
-    }
-
-    private static AssistanceRequestAccessContext
-        ReadAllAccess(Guid userId)
-    {
-        return new AssistanceRequestAccessContext(
-            userId,
-            CanReadAll: true,
-            new HashSet<Guid>(),
-            new HashSet<Guid>());
     }
 
     private static AssistanceRequestAccessContext

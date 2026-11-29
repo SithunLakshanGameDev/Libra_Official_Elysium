@@ -11,10 +11,7 @@ public enum AssistanceRequestAiReviewFailure
     ConcurrencyConflict = 4
 }
 
-public sealed record AssistanceRequestAiReviewOperationResult(
-    AiReviewResponse? Response,
-    AssistanceRequestAiReviewFailure Failure,
-    string? Error)
+public sealed record AssistanceRequestAiReviewOperationResult(AiReviewResponse? Response,AssistanceRequestAiReviewFailure Failure,string? Error)
 {
     public bool IsSuccess =>
         Failure == AssistanceRequestAiReviewFailure.None
@@ -25,28 +22,17 @@ public sealed record AssistanceRequestAiReviewOperationResult(
     {
         ArgumentNullException.ThrowIfNull(response);
 
-        return new AssistanceRequestAiReviewOperationResult(
-            response,
-            AssistanceRequestAiReviewFailure.None,
-            null);
+        return new AssistanceRequestAiReviewOperationResult(response,AssistanceRequestAiReviewFailure.None,null);
     }
 
     public static AssistanceRequestAiReviewOperationResult
-        Failed(
-            AssistanceRequestAiReviewFailure failure,
-            string? error = null)
+        Failed(AssistanceRequestAiReviewFailure failure,string? error = null)
     {
-        if (failure ==
-            AssistanceRequestAiReviewFailure.None)
+        if (failure == AssistanceRequestAiReviewFailure.None)
         {
-            throw new ArgumentException(
-                "A failed result requires a failure type.",
-                nameof(failure));
+            throw new ArgumentException("A failed result requires a failure type.",nameof(failure));
         }
 
-        return new AssistanceRequestAiReviewOperationResult(
-            null,
-            failure,
-            error);
+        return new AssistanceRequestAiReviewOperationResult(null,failure,error);
     }
 }

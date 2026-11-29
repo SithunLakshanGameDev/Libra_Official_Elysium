@@ -5,7 +5,6 @@ using Elysium.Assistance.Contracts.AssistanceRequests.AiReviews;
 using Elysium.Assistance.Domain.AssistanceRequests;
 using Elysium.Assistance.Domain.AssistanceRequests.AiReviews;
 using Elysium.Assistance.Contracts.IntegrationEvents;
-using Elysium.Assistance.Domain.IntegrationEvents;
 
 namespace Elysium.Assistance.Application.AssistanceRequests.AiReviews;
 
@@ -40,15 +39,8 @@ public sealed class AssistanceRequestAiReviewService
                 requestId,
                 cancellationToken);
 
-        if (assistanceRequest is null
-            || !accessContext.CanReadRequest(
-                assistanceRequest.RequesterUserId,
-                assistanceRequest.CrisisId,
-                assistanceRequest.OperationalAreaId))
-        {
-            return AiRecommendationCaptureResult.Failed(
-                AiRecommendationCaptureFailure.NotFound);
-        }
+        if (!accessContext.CanRead(assistanceRequest))
+        { return AiRecommendationCaptureResult.Failed(AiRecommendationCaptureFailure.NotFound); }
 
         var existing =
             await _repository.GetAiRecommendationAsync(
@@ -101,8 +93,7 @@ public sealed class AssistanceRequestAiReviewService
 
         try
         {
-            await _repository.SaveChangesAsync(
-                cancellationToken);
+            await _repository.SaveChangesAsync(cancellationToken);
         }
         catch (AiRecommendationConflictException)
         {
@@ -140,11 +131,7 @@ public sealed class AssistanceRequestAiReviewService
                 requestId,
                 cancellationToken);
 
-        if (assistanceRequest is null
-            || !accessContext.CanReadRequest(
-                assistanceRequest.RequesterUserId,
-                assistanceRequest.CrisisId,
-                assistanceRequest.OperationalAreaId))
+        if (!accessContext.CanRead(assistanceRequest))
         {
             return AssistanceRequestAiReviewOperationResult
                 .Failed(
@@ -282,8 +269,6 @@ public sealed class AssistanceRequestAiReviewService
                         request.OverrideReason,
                         DateTime.UtcNow),
 
-                AiReviewDecision.Deferred => null,
-
                 _ => null
             };
 
@@ -313,141 +298,63 @@ public sealed class AssistanceRequestAiReviewService
         _repository.AddAiReview(review);
 
         var payload = new AIRecommendationReviewed(
-            AssistanceRequestId:
-                assistanceRequest.Id,
-            IntelligenceRecommendationId:
-                snapshot.IntelligenceRecommendationId,
-            AiReviewId:
-                review.Id,
-            ReviewSequence:
-                review.ReviewSequence,
-            OriginalRecommendationKind:
-                snapshot.RecommendationKind,
-            OriginalRecommendedPriority:
-                snapshot.RecommendedPriority,
-            HumanDecision:
-                review.Decision.ToString(),
-            WasOverridden:
-                review.WasOverridden,
-            ModifiedPriority:
-                review.ModifiedPriority,
-            ModifiedCoordinatorUserId:
-                review.ModifiedCoordinatorUserId,
-            OverrideReason:
-                review.OverrideReason,
-            ReviewedByUserId:
-                review.ReviewerUserId,
-            ReviewedAtUtc:
-                review.ReviewedAtUtc);
+            AssistanceRequestId: assistanceRequest.Id,
+            IntelligenceRecommendationId: snapshot.IntelligenceRecommendationId,
+            AiReviewId: review.Id,
+            ReviewSequence: review.ReviewSequence,
+            OriginalRecommendationKind: snapshot.RecommendationKind,
+            OriginalRecommendedPriority: snapshot.RecommendedPriority,
+            HumanDecision: review.Decision.ToString(),
+            WasOverridden: review.WasOverridden,
+            ModifiedPriority: review.ModifiedPriority,
+            ModifiedCoordinatorUserId: review.ModifiedCoordinatorUserId,
+            OverrideReason: review.OverrideReason,
+            ReviewedByUserId: review.ReviewerUserId,
+            ReviewedAtUtc: review.ReviewedAtUtc);
 
         var envelope =
-            new IntegrationEventEnvelope<
-                AIRecommendationReviewed>(
+            new IntegrationEventEnvelope<AIRecommendationReviewed>(
                 MessageId: Guid.NewGuid(),
-                EventType:
-                    IntegrationEventNames
-                        .AiRecommendationReviewed,
+                EventType: IntegrationEventNames.AiRecommendationReviewed,
                 EventVersion: 1,
-                OccurredAtUtc:
-                    review.ReviewedAtUtc,
-                CorrelationId:
-                    review.CorrelationId,
-                CausationId:
-                    snapshot.SourceMessageId,
-                Producer:
-                    IntegrationEventProducers
-                        .AssistanceService,
-                Payload:
-                    payload);
+                OccurredAtUtc: review.ReviewedAtUtc,
+                CorrelationId: review.CorrelationId,
+                CausationId: snapshot.SourceMessageId,
+                Producer: IntegrationEventProducers.AssistanceService,
+                Payload: payload);
 
-        var payloadJson =
-            _eventSerializer.Serialize(envelope);
+        _repository.AddOutboxMessage(
+            _eventSerializer.CreateOutboxMessage(envelope));
 
-        var outboxMessage = new OutboxMessage(
-            eventId: envelope.MessageId,
-            eventType: envelope.EventType,
-            eventVersion: envelope.EventVersion,
-            payloadJson: payloadJson,
-            correlationId:
-                envelope.CorrelationId.ToString(),
-            producer: envelope.Producer,
-            occurredAtUtc: envelope.OccurredAtUtc);
-
-        _repository.AddOutboxMessage(outboxMessage);
-
-        if (review.Decision is
-    AiReviewDecision.Approved
-    or AiReviewDecision.Modified)
+        if (review.Decision is AiReviewDecision.Approved or AiReviewDecision.Modified)
         {
             var allocationPayload =
                 new ResourceAllocationRequested(
-                    AssistanceRequestId:
-                        assistanceRequest.Id,
-                    AiReviewId:
-                        review.Id,
-                    IntelligenceRecommendationId:
-                        snapshot.IntelligenceRecommendationId,
-                    RequestType:
-                        assistanceRequest.RequestType,
-                    PeopleAffected:
-                        assistanceRequest.PeopleAffected,
-                    Priority:
-                        review.ModifiedPriority
+                    AssistanceRequestId: assistanceRequest.Id,
+                    AiReviewId: review.Id,
+                    IntelligenceRecommendationId: snapshot.IntelligenceRecommendationId,
+                    RequestType: assistanceRequest.RequestType,
+                    PeopleAffected: assistanceRequest.PeopleAffected,
+                    Priority: review.ModifiedPriority
                         ?? snapshot.RecommendedPriority,
-                    PreferredCoordinatorUserId:
-                        review.ModifiedCoordinatorUserId,
-                    RequestedByUserId:
-                        review.ReviewerUserId,
-                    RequestedAtUtc:
-                        review.ReviewedAtUtc);
+                    PreferredCoordinatorUserId: review.ModifiedCoordinatorUserId,
+                    RequestedByUserId: review.ReviewerUserId,
+                    RequestedAtUtc: review.ReviewedAtUtc);
 
             var allocationEnvelope =
-                new IntegrationEventEnvelope<
-                    ResourceAllocationRequested>(
-                    MessageId:
-                        Guid.NewGuid(),
-                    EventType:
-                        IntegrationEventNames
-                            .ResourceAllocationRequested,
-                    EventVersion:
-                        1,
-                    OccurredAtUtc:
-                        review.ReviewedAtUtc,
-                    CorrelationId:
-                        review.CorrelationId,
-                    CausationId:
-                        envelope.MessageId,
-                    Producer:
-                        IntegrationEventProducers
-                            .AssistanceService,
-                    Payload:
-                        allocationPayload);
-
-            var allocationPayloadJson =
-                _eventSerializer.Serialize(
-                    allocationEnvelope);
-
-            var allocationOutboxMessage =
-                new OutboxMessage(
-                    eventId:
-                        allocationEnvelope.MessageId,
-                    eventType:
-                        allocationEnvelope.EventType,
-                    eventVersion:
-                        allocationEnvelope.EventVersion,
-                    payloadJson:
-                        allocationPayloadJson,
-                    correlationId:
-                        allocationEnvelope
-                            .CorrelationId
-                            .ToString(),
-                    producer:
-                        allocationEnvelope.Producer,
-                    occurredAtUtc:
-                        allocationEnvelope.OccurredAtUtc);
+                new IntegrationEventEnvelope<ResourceAllocationRequested>(
+                    MessageId: Guid.NewGuid(),
+                    EventType: IntegrationEventNames.ResourceAllocationRequested,
+                    EventVersion: 1,
+                    OccurredAtUtc: review.ReviewedAtUtc,
+                    CorrelationId: review.CorrelationId,
+                    CausationId: envelope.MessageId,
+                    Producer: IntegrationEventProducers.AssistanceService,
+                    Payload: allocationPayload);
 
             _repository.AddOutboxMessage(
-                allocationOutboxMessage);
+                _eventSerializer.CreateOutboxMessage(
+                    allocationEnvelope));
         }
 
         try
@@ -482,11 +389,7 @@ public sealed class AssistanceRequestAiReviewService
                 requestId,
                 cancellationToken);
 
-        if (assistanceRequest is null
-            || !accessContext.CanReadRequest(
-                assistanceRequest.RequesterUserId,
-                assistanceRequest.CrisisId,
-                assistanceRequest.OperationalAreaId))
+        if (!accessContext.CanRead(assistanceRequest))
         {
             return AiReviewListResult.NotFound();
         }

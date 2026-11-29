@@ -7,7 +7,6 @@ using Elysium.Assistance.Contracts.AssistanceRequests.Lifecycle;
 using Elysium.Assistance.Contracts.Common;
 using Elysium.Assistance.Contracts.IntegrationEvents;
 using Elysium.Assistance.Domain.AssistanceRequests;
-using Elysium.Assistance.Domain.IntegrationEvents;
 using Microsoft.Extensions.Logging;
 
 namespace Elysium.Assistance.Application.AssistanceRequests.Services;
@@ -145,18 +144,8 @@ public sealed class AssistanceRequestService
                 Payload:
                     payload);
 
-        var payloadJson = _eventSerializer.Serialize(envelope);
-
-        var outboxMessage =new OutboxMessage(
-                eventId: envelope.MessageId,
-                eventType: envelope.EventType,
-                eventVersion: envelope.EventVersion,
-                payloadJson: payloadJson,
-                correlationId: envelope.CorrelationId.ToString(),
-                producer: envelope.Producer,
-                occurredAtUtc: envelope.OccurredAtUtc);
-
-        _repository.AddOutboxMessage(outboxMessage);
+        _repository.AddOutboxMessage(
+            _eventSerializer.CreateOutboxMessage(envelope));
 
         await _repository.SaveChangesAsync(cancellationToken);
         _logger.LogInformation("Assistance request {RequestId} submitted with {EvidenceCount} evidence metadata records",
@@ -353,11 +342,7 @@ public sealed class AssistanceRequestService
             requestId,
             cancellationToken);
 
-        if (request is null
-            || !accessContext.CanReadRequest(
-                request.RequesterUserId,
-                request.CrisisId,
-                request.OperationalAreaId))
+        if (!accessContext.CanRead(request))
         {
             return RequestHistoryResult.NotFound();
         }

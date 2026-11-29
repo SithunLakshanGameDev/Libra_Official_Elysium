@@ -144,11 +144,7 @@ public sealed class AssistanceRequestLifecycleService
             requestId,
             cancellationToken);
 
-        if (entity is null
-            || !accessContext.CanReadRequest(
-                entity.RequesterUserId,
-                entity.CrisisId,
-                entity.OperationalAreaId))
+        if (!accessContext.CanRead(entity))
         {
             return AssistanceRequestLifecycleResult.Failed(
                 AssistanceRequestLifecycleFailure.NotFound);

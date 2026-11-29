@@ -1,10 +1,8 @@
 ﻿using Elysium.Assistance.Api.Authorization;
-using Elysium.Assistance.Api.Extensions;
-using Elysium.Assistance.Api.Identity;
 using Elysium.Assistance.Application.AssistanceRequests.AiReviews;
-using Elysium.Assistance.Application.AssistanceRequests.Models;
 using Elysium.Assistance.Contracts.AssistanceRequests.AiReviews;
 using FluentValidation;
+using static Elysium.Assistance.Api.Extensions.EndpointHelpers;
 
 namespace Elysium.Assistance.Api.Endpoints;
 
@@ -28,15 +26,11 @@ public static class AssistanceRequestAiReviewEndpoints
                     .CaptureAiRecommendation)
             .Produces<AiRecommendationResponse>(
                 StatusCodes.Status201Created)
-            .ProducesValidationProblem(
-                StatusCodes.Status400BadRequest)
-            .ProducesProblem(
-                StatusCodes.Status401Unauthorized)
-            .ProducesProblem(
-                StatusCodes.Status403Forbidden)
-            .ProducesProblem(
-                StatusCodes.Status404NotFound)
-            .ProducesProblem(
+            .ProducesProblems(
+                StatusCodes.Status400BadRequest,
+                StatusCodes.Status401Unauthorized,
+                StatusCodes.Status403Forbidden,
+                StatusCodes.Status404NotFound,
                 StatusCodes.Status409Conflict);
 
         group.MapPost(
@@ -49,17 +43,12 @@ public static class AssistanceRequestAiReviewEndpoints
                     .ReviewAiRecommendation)
             .Produces<AiReviewResponse>(
                 StatusCodes.Status201Created)
-            .ProducesValidationProblem(
-                StatusCodes.Status400BadRequest)
-            .ProducesProblem(
-                StatusCodes.Status401Unauthorized)
-            .ProducesProblem(
-                StatusCodes.Status403Forbidden)
-            .ProducesProblem(
-                StatusCodes.Status404NotFound)
-            .ProducesProblem(
-                StatusCodes.Status409Conflict)
-            .ProducesProblem(
+            .ProducesProblems(
+                StatusCodes.Status400BadRequest,
+                StatusCodes.Status401Unauthorized,
+                StatusCodes.Status403Forbidden,
+                StatusCodes.Status404NotFound,
+                StatusCodes.Status409Conflict,
                 StatusCodes.Status422UnprocessableEntity);
 
         group.MapGet(
@@ -72,11 +61,9 @@ public static class AssistanceRequestAiReviewEndpoints
             .Produces<IReadOnlyCollection<
                 AiReviewResponse>>(
                     StatusCodes.Status200OK)
-            .ProducesProblem(
-                StatusCodes.Status401Unauthorized)
-            .ProducesProblem(
-                StatusCodes.Status403Forbidden)
-            .ProducesProblem(
+            .ProducesProblems(
+                StatusCodes.Status401Unauthorized,
+                StatusCodes.Status403Forbidden,
                 StatusCodes.Status404NotFound);
 
         return endpoints;
@@ -175,12 +162,7 @@ public static class AssistanceRequestAiReviewEndpoints
             CancellationToken cancellationToken)
     {
         request = request with
-        {
-            CorrelationId =
-                GetCorrelationId(
-                    httpContext,
-                    request.CorrelationId)
-        };
+        { CorrelationId = GetCorrelationId(httpContext,request.CorrelationId) };
 
         var validationFailure =
             await ValidateAsync(
@@ -190,17 +172,13 @@ public static class AssistanceRequestAiReviewEndpoints
                 cancellationToken);
 
         if (validationFailure is not null)
-        {
-            return validationFailure;
-        }
+        { return validationFailure; }
 
         if (!TryCreateIdentityContext(
                 httpContext,
                 out var reviewerUserId,
                 out var accessContext))
-        {
-            return Unauthorized(httpContext);
-        }
+        { return Unauthorized(httpContext); }
 
         var result = await service.SubmitReviewAsync(
             id,
@@ -209,8 +187,7 @@ public static class AssistanceRequestAiReviewEndpoints
             accessContext,
             cancellationToken);
 
-        if (result.IsSuccess
-            && result.Response is not null)
+        if (result.IsSuccess && result.Response is not null)
         {
             return Results.Created(
                 $"/api/v1/assistance-requests/{id}" +
@@ -235,9 +212,7 @@ public static class AssistanceRequestAiReviewEndpoints
                 httpContext,
                 out _,
                 out var accessContext))
-        {
-            return Unauthorized(httpContext);
-        }
+        { return Unauthorized(httpContext); }
 
         var result = await service.ListReviewsAsync(
             id,
@@ -246,62 +221,9 @@ public static class AssistanceRequestAiReviewEndpoints
 
         if (!result.IsSuccess
             || result.Items is null)
-        {
-            return NotFound(httpContext);
-        }
+        { return NotFound(httpContext); }
 
         return Results.Ok(result.Items);
-    }
-
-    private static async Task<IResult?>
-        ValidateAsync<TRequest>(
-            TRequest request,
-            IValidator<TRequest> validator,
-            HttpContext httpContext,
-            CancellationToken cancellationToken)
-    {
-        var validationResult =
-            await validator.ValidateAsync(
-                request,
-                cancellationToken);
-
-        if (validationResult.IsValid)
-        {
-            return null;
-        }
-
-        return Results.ValidationProblem(
-            validationResult.ToErrorDictionary(),
-            detail:
-                "Correct the highlighted fields " +
-                "and retry.",
-            instance:
-                httpContext.Request.Path,
-            statusCode:
-                StatusCodes.Status400BadRequest,
-            title:
-                "One or more validation errors occurred.");
-    }
-
-    private static bool TryCreateIdentityContext(
-        HttpContext httpContext,
-        out Guid userId,
-        out AssistanceRequestAccessContext
-            accessContext)
-    {
-        if (!CurrentUserIdentity.TryGetUserId(
-                httpContext.User,
-                out userId))
-        {
-            accessContext = null!;
-            return false;
-        }
-
-        accessContext =
-            CurrentUserIdentity.CreateAccessContext(
-                httpContext.User);
-
-        return true;
     }
 
     private static IResult MapReviewFailure(
@@ -310,8 +232,7 @@ public static class AssistanceRequestAiReviewEndpoints
     {
         return result.Failure switch
         {
-            AssistanceRequestAiReviewFailure.NotFound =>
-                NotFound(httpContext),
+            AssistanceRequestAiReviewFailure.NotFound => NotFound(httpContext),
 
             AssistanceRequestAiReviewFailure.Conflict
                 or AssistanceRequestAiReviewFailure
@@ -363,9 +284,7 @@ public static class AssistanceRequestAiReviewEndpoints
             && Guid.TryParse(
                 contextValue?.ToString(),
                 out var contextCorrelationId))
-        {
-            return contextCorrelationId;
-        }
+        { return contextCorrelationId; }
 
         if (httpContext.Request.Headers.TryGetValue(
                 "X-Correlation-Id",
@@ -373,17 +292,14 @@ public static class AssistanceRequestAiReviewEndpoints
             && Guid.TryParse(
                 headerValue.ToString(),
                 out var headerCorrelationId))
-        {
-            return headerCorrelationId;
-        }
+        { return headerCorrelationId; }
 
         return requestCorrelationId != Guid.Empty
             ? requestCorrelationId
             : Guid.NewGuid();
     }
 
-    private static IResult NotFound(
-        HttpContext httpContext)
+    private static IResult NotFound(HttpContext httpContext)
     {
         return Results.Problem(
             statusCode:
@@ -394,20 +310,6 @@ public static class AssistanceRequestAiReviewEndpoints
             detail:
                 "The requested resource could not " +
                 "be found.",
-            instance:
-                httpContext.Request.Path);
-    }
-
-    private static IResult Unauthorized(
-        HttpContext httpContext)
-    {
-        return Results.Problem(
-            statusCode:
-                StatusCodes.Status401Unauthorized,
-            title:
-                "Authentication is required.",
-            detail:
-                "A valid subject claim is required.",
             instance:
                 httpContext.Request.Path);
     }

@@ -5,11 +5,7 @@ namespace Elysium.Assistance.Application.AssistanceRequests.AiReviews;
 
 public interface IAssistanceRequestAiReviewService
 {
-    Task<AiRecommendationCaptureResult> CaptureAsync(
-        Guid requestId,
-        CaptureAiRecommendationRequest request,
-        AssistanceRequestAccessContext accessContext,
-        CancellationToken cancellationToken);
+    Task<AiRecommendationCaptureResult> CaptureAsync(Guid requestId,CaptureAiRecommendationRequest request,AssistanceRequestAccessContext accessContext,CancellationToken cancellationToken);
 
     Task<AssistanceRequestAiReviewOperationResult>
         SubmitReviewAsync(
@@ -19,8 +15,5 @@ public interface IAssistanceRequestAiReviewService
             AssistanceRequestAccessContext accessContext,
             CancellationToken cancellationToken);
 
-    Task<AiReviewListResult> ListReviewsAsync(
-        Guid requestId,
-        AssistanceRequestAccessContext accessContext,
-        CancellationToken cancellationToken);
+    Task<AiReviewListResult> ListReviewsAsync(Guid requestId,AssistanceRequestAccessContext accessContext,CancellationToken cancellationToken);
 }

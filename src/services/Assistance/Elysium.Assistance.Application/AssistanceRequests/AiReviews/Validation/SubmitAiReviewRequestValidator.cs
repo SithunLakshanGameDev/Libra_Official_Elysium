@@ -1,5 +1,6 @@
 ﻿using Elysium.Assistance.Contracts.AssistanceRequests.AiReviews;
 using Elysium.Assistance.Domain.AssistanceRequests.AiReviews;
+using Elysium.Assistance.Application.Common;
 using FluentValidation;
 
 namespace Elysium.Assistance.Application.AssistanceRequests
@@ -21,7 +22,7 @@ public sealed class SubmitAiReviewRequestValidator
             .NotEmpty()
             .WithMessage(
                 "Intelligence row version is required.")
-            .Must(BeNonEmptyBase64)
+            .MustBeNonEmptyBase64()
             .WithMessage(
                 "Intelligence row version must be " +
                 "a valid non-empty Base64 value.");
@@ -31,7 +32,7 @@ public sealed class SubmitAiReviewRequestValidator
             .NotEmpty()
             .WithMessage(
                 "Assistance request row version is required.")
-            .Must(BeNonEmptyBase64)
+            .MustBeNonEmptyBase64()
             .WithMessage(
                 "Assistance request row version must be " +
                 "a valid non-empty Base64 value.");
@@ -144,24 +145,5 @@ public sealed class SubmitAiReviewRequestValidator
                    ignoreCase: true,
                    out var parsed)
                && parsed == expected;
-    }
-
-    private static bool BeNonEmptyBase64(
-        string value)
-    {
-        if (string.IsNullOrWhiteSpace(value))
-        {
-            return true;
-        }
-
-        try
-        {
-            return Convert.FromBase64String(value)
-                .Length > 0;
-        }
-        catch (FormatException)
-        {
-            return false;
-        }
     }
 }

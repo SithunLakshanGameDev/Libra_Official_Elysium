@@ -9,20 +9,15 @@ public sealed record AiReviewListResult(
     public bool IsSuccess =>
         !IsNotFound && Items is not null;
 
-    public static AiReviewListResult Success(
-        IReadOnlyCollection<AiReviewResponse> items)
+    public static AiReviewListResult Success(IReadOnlyCollection<AiReviewResponse> items)
     {
         ArgumentNullException.ThrowIfNull(items);
 
-        return new AiReviewListResult(
-            items,
-            IsNotFound: false);
+        return new AiReviewListResult(items,IsNotFound: false);
     }
 
     public static AiReviewListResult NotFound()
     {
-        return new AiReviewListResult(
-            null,
-            IsNotFound: true);
+        return new AiReviewListResult(null,IsNotFound: true);
     }
 }
