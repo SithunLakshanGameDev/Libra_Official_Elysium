@@ -90,6 +90,7 @@ builder.Services.AddScoped<Microsoft.AspNetCore.Authorization.IAuthorizationHand
     OrganisationAuthorizationHandler>();
 builder.Services.AddHealthChecks();
 builder.Services.AddInfrastructure(builder.Configuration);
+builder.Services.AddSettingsFeature(builder.Configuration);
 builder.Services.AddDataProtection();
 
 new IdentityBuilder(

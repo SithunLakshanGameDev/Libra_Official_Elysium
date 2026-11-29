@@ -10,7 +10,6 @@ import { AppShell } from '../components/layout/AppShell';
 import { DashboardPage } from '../features/dashboard/pages/DashboardPage';
 import { ForbiddenPage } from './pages/ForbiddenPage';
 import { NotFoundPage } from './pages/NotFoundPage';
-import { PlaceholderPage } from './pages/PlaceholderPage';
 import { RouteErrorPage } from './pages/RouteErrorPage';
 import { routePaths } from './routePaths';
 
@@ -52,6 +51,10 @@ const page = {
     Component: (await import('../features/search/pages/SearchPage'))
       .SearchPage,
   }),
+  settings: async () => ({
+    Component: (await import('../features/settings/pages/SettingsPage'))
+      .SettingsPage,
+  }),
 };
 
 /** Exported so tests can mount the real routes in a memory router. */
@@ -84,16 +87,7 @@ export const appRoutes: RouteObject[] = [
       { path: routePaths.help, lazy: page.help },
       { path: routePaths.search, lazy: page.search },
 
-      {
-        path: routePaths.settings,
-        element: (
-          <PlaceholderPage
-            title="Settings"
-            description="Account and accessibility preferences will follow the approved Identity Service contract."
-            issue="LEAD-007"
-          />
-        ),
-      },
+      { path: routePaths.settings, lazy: page.settings },
 
       { path: routePaths.forbidden, element: <ForbiddenPage /> },
       { path: '*', element: <NotFoundPage /> },
