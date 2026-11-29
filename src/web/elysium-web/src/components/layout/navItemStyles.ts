@@ -34,7 +34,7 @@ export function navItemButtonSx(compact: boolean) {
       borderRadius: 'inherit',
       background: themeTokens.gradient.selectedNavigation,
       border: '1px solid var(--nav-active-border)',
-      boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.06)',
+      boxShadow: 'none',
       opacity: 0,
       transform: 'scale(0.94)',
       transition: `opacity ${motion.deliberate}ms ${motion.easeOut}, transform ${motion.deliberate}ms ${motion.easeOut}`,

@@ -1,7 +1,14 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 
 import { ArrowRight, BellRing, FileText, Plus } from 'lucide-react';
-import { Box, Button, Typography } from '@mui/material';
+import {
+  Box,
+  Button,
+  MenuItem,
+  OutlinedInput,
+  TextField,
+  Typography,
+} from '@mui/material';
 import { Link as RouterLink } from 'react-router-dom';
 
 import { AccentIcon } from '../../../components/page/Badges';
@@ -61,13 +68,21 @@ function matchesTab(request: AssistanceRequest, tab: Tab) {
   if (tab === 'all') return true;
   if (tab === 'ongoing') return ongoingStatuses.includes(request.status);
   if (tab === 'attention') return Boolean(request.attention);
+  if (tab === 'completed') {
+    return request.status === 'Fulfilled' || request.status === 'Closed';
+  }
+  if (tab === 'cancelled') {
+    return request.status === 'Cancelled' || request.status === 'Rejected';
+  }
 
-  return request.status === tab;
+  return false;
 }
 
 export function MyRequestsPage() {
   const requests = useRequests();
   const [tab, setTab] = useQueryState<Tab>('status', 'all', tabs);
+  const [query, setQuery] = useState('');
+  const [sortBy, setSortBy] = useState<'newest' | 'status' | 'urgency'>('newest');
 
   const counts = useMemo(
     () => ({
@@ -80,7 +95,25 @@ export function MyRequestsPage() {
     [requests],
   );
 
-  const visible = requests.filter((request) => matchesTab(request, tab));
+  const visible = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    let next = requests.filter((request) => matchesTab(request, tab));
+    if (q) {
+      next = next.filter(
+        (request) =>
+          request.id.toLowerCase().includes(q) ||
+          request.title.toLowerCase().includes(q) ||
+          request.district.toLowerCase().includes(q) ||
+          request.description.toLowerCase().includes(q),
+      );
+    }
+    next = [...next].sort((a, b) => {
+      if (sortBy === 'status') return a.status.localeCompare(b.status);
+      if (sortBy === 'urgency') return a.urgency.localeCompare(b.urgency);
+      return b.id.localeCompare(a.id);
+    });
+    return next;
+  }, [requests, tab, query, sortBy]);
 
   return (
     <PageLayout
@@ -184,6 +217,37 @@ export function MyRequestsPage() {
             </Button>
           }
         />
+
+        <Box
+          sx={{
+            mt: 2,
+            display: 'flex',
+            flexWrap: 'wrap',
+            gap: 1.5,
+          }}
+        >
+          <OutlinedInput
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search by reference, title, or district…"
+            size="small"
+            sx={{ flex: '1 1 220px', minWidth: 0 }}
+          />
+          <TextField
+            select
+            size="small"
+            label="Sort"
+            value={sortBy}
+            onChange={(e) =>
+              setSortBy(e.target.value as 'newest' | 'status' | 'urgency')
+            }
+            sx={{ minWidth: 140 }}
+          >
+            <MenuItem value="newest">Newest</MenuItem>
+            <MenuItem value="status">Status</MenuItem>
+            <MenuItem value="urgency">Urgency</MenuItem>
+          </TextField>
+        </Box>
 
         <Box sx={{ mt: 2.5 }}>
           <PillTabs
@@ -370,12 +434,12 @@ function RequestRow({ request }: { request: AssistanceRequest }) {
           minHeight: 44,
           px: 2.5,
           color: themeTokens.color.focus,
-          backgroundColor: 'rgba(67, 88, 201, 0.07)',
+          backgroundColor: 'var(--surface-hover)',
           border: 0,
 
           '&:hover': {
             border: 0,
-            backgroundColor: 'rgba(67, 88, 201, 0.13)',
+            backgroundColor: 'var(--nav-active-bg)',
           },
         }}
       >

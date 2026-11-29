@@ -5,7 +5,8 @@ namespace Elysium.Operations.Domain.Shelters;
 public enum ShelterChangeType
 {
     Created, DetailsUpdated, CapacityChanged, Opened, Closed,
-    CheckIn, CheckOut, FacilityAdded, FacilityRemoved
+    CheckIn, CheckOut, FacilityAdded, FacilityRemoved,
+    AdministratorAssigned, AdministratorRemoved
 }
 
 /// <summary>Append-only record of an important shelter change (who, what, when).</summary>

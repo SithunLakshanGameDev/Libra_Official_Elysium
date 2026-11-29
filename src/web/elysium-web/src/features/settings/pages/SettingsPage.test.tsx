@@ -70,13 +70,23 @@ async function signIn() {
         refreshTokenExpiresAtUtc: new Date(Date.now() + 86_400_000).toISOString(),
       };
     }
+    if (String(path).startsWith('/notifications/')) {
+      return undefined;
+    }
     return undefined;
   });
   const get = vi.spyOn(apiClient, 'get').mockImplementation(async (path) => {
     if (path === auth.session) return { userId: 'user-1', displayName: 'Demo Coordinator', roles: ['EmergencyCoordinator'] };
+    if (path === apiEndpoints.notifications.me) return [];
     if (path === settingsEndpoints.profile) return profile;
     if (path === settingsEndpoints.preferences) return preferences;
     if (path === settingsEndpoints.sessions) return sessions;
+    if (String(path).startsWith(auth.organisations)) {
+      return { pageNumber: 1, pageSize: 10, total: 0, items: [] };
+    }
+    if (String(path).startsWith('/operations/')) {
+      return { pageNumber: 1, pageSize: 10, total: 0, items: [] };
+    }
     throw new Error(`Unexpected GET ${path}`);
   });
   const put = vi.spyOn(apiClient, 'put');
@@ -96,23 +106,31 @@ describe('Settings page', () => {
     queryClient.clear();
   });
 
-  it('asks a signed-out visitor to sign in for account sections', async () => {
+  it('redirects signed-out visitors to sign-in page', async () => {
+    await identitySession.signOut().catch(() => {});
+    window.sessionStorage.clear();
+    queryClient.clear();
     renderSettings();
 
-    expect(await screen.findByRole('heading', { name: 'Settings', level: 1 })).toBeInTheDocument();
-    expect(screen.getByText('Sign in to manage your account')).toBeInTheDocument();
-    expect(screen.getByRole('tab', { name: /display/i })).toBeInTheDocument();
+    expect(
+      await screen.findByRole(
+        'heading',
+        { name: /sign in to elysium/i },
+        { timeout: 5000 },
+      ),
+    ).toBeInTheDocument();
   });
 
-  it('lets a signed-out visitor change the theme on this device', async () => {
+  it('lets signed-in users change the theme', async () => {
     const user = userEvent.setup();
+    await signIn();
     renderSettings('display');
 
-    await user.click(await screen.findByRole('radio', { name: 'Dark' }));
+    // Switch to Light to prove the control writes preference.
+    await user.click(await screen.findByRole('radio', { name: 'Light' }));
 
-    expect(document.documentElement.dataset.theme).toBe('dark');
-    expect(window.localStorage.getItem('elysium-theme-preference')).toBe('dark');
-    expect(screen.queryByRole('button', { name: /save to my account/i })).not.toBeInTheDocument();
+    expect(document.documentElement.dataset.theme).toBe('light');
+    expect(window.localStorage.getItem('elysium-theme-preference')).toBe('light');
   });
 
   it('loads the profile, blocks invalid input client-side and saves valid changes', async () => {

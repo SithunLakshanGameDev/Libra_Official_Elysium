@@ -15,4 +15,14 @@ public static class IntegrationEventNames
     public const string VolunteerAssigned = "VolunteerAssigned";
 
     public const string NotificationRequested = "NotificationRequested";
+
+    public const string VolunteerParticipationRequested = "VolunteerParticipationRequested";
+
+    public const string VolunteerAssignmentConfirmed = "VolunteerAssignmentConfirmed";
+
+    public const string VolunteerAssignmentCancelled = "VolunteerAssignmentCancelled";
+
+    public const string VolunteerApplicationDecision = "VolunteerApplicationDecision";
+
+    public const string AlertPublished = "AlertPublished";
 }

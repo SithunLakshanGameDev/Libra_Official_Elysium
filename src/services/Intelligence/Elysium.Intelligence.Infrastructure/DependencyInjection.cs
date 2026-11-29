@@ -2,6 +2,7 @@ using Elysium.Intelligence.Application.Integration;
 using Elysium.Intelligence.Application.Mapping;
 using Elysium.Intelligence.Application.Notifications;
 using Elysium.Intelligence.Application.Recommendations;
+using Elysium.Intelligence.Application.Weather;
 using Elysium.Intelligence.Infrastructure.Messaging;
 using Elysium.Intelligence.Infrastructure.Persistence;
 using Elysium.Intelligence.Infrastructure.Providers;
@@ -25,6 +26,7 @@ public static class DependencyInjection
         services.AddDbContext<IntelligenceDbContext>(options =>
             options.UseSqlServer(connectionString));
 
+        services.AddMemoryCache();
         services.AddSingleton<RuleBasedRecommendationProvider>();
         services.AddSingleton<IExternalAiProvider, ExternalAiProviderAdapter>();
         services.AddSingleton<IAiRecommendationProvider, FallbackAiRecommendationProvider>();
@@ -44,9 +46,26 @@ public static class DependencyInjection
         services.AddScoped<IIntegrationEventStore, IntegrationEventStore>();
         services.AddScoped<AdvisoryRecommendationService>();
         services.AddScoped<EmailDeliveryService>();
+        services.AddScoped<IUserNotificationService, UserNotificationService>();
         services.AddScoped<IntegrationEventDispatcher>();
         services.AddSingleton(new WorkflowNotificationOptions(
             configuration["Notifications:WorkflowRecipient"]));
+
+        services.Configure<GeminiOptions>(configuration.GetSection(GeminiOptions.SectionName));
+        services.AddHttpClient<IWeatherProvider, OpenMeteoWeatherProvider>(client =>
+        {
+            client.BaseAddress = new Uri("https://api.open-meteo.com/v1/");
+            client.Timeout = TimeSpan.FromSeconds(5);
+        });
+        services.AddHttpClient<GeminiRiskAnalyzer>(client =>
+        {
+            client.BaseAddress = new Uri("https://generativelanguage.googleapis.com/");
+            client.Timeout = TimeSpan.FromSeconds(20);
+        });
+        services.AddSingleton<RuleBasedRiskAnalyzer>();
+        services.AddScoped<FallbackRiskAnalyzer>();
+        services.AddScoped<IRiskAnalyzer>(sp => sp.GetRequiredService<FallbackRiskAnalyzer>());
+        services.AddScoped<WeatherRiskService>();
 
         var rabbitHost = configuration["Messaging:RabbitMq:Host"];
         if (!string.IsNullOrWhiteSpace(rabbitHost))
@@ -54,6 +73,12 @@ public static class DependencyInjection
             var rabbitPort = ReadInt(configuration, "Messaging:RabbitMq:Port", 5672);
             var rabbitUser = configuration["Messaging:RabbitMq:User"];
             var rabbitPassword = configuration["Messaging:RabbitMq:Password"];
+            if (string.IsNullOrWhiteSpace(rabbitUser) || string.IsNullOrWhiteSpace(rabbitPassword))
+            {
+                throw new InvalidOperationException(
+                    "Messaging:RabbitMq:User and Messaging:RabbitMq:Password are required when Messaging:RabbitMq:Host is set.");
+            }
+
             services.AddMassTransit(bus =>
             {
                 bus.AddConsumer<PublishedOutboxConsumer>();
@@ -62,8 +87,8 @@ public static class DependencyInjection
                 {
                     rabbit.Host(new Uri($"rabbitmq://{rabbitHost}:{rabbitPort}/"), host =>
                     {
-                        host.Username(string.IsNullOrWhiteSpace(rabbitUser) ? "guest" : rabbitUser);
-                        host.Password(string.IsNullOrWhiteSpace(rabbitPassword) ? "guest" : rabbitPassword);
+                        host.Username(rabbitUser);
+                        host.Password(rabbitPassword);
                     });
 
                     rabbit.Message<PublishedOutboxMessage>(message =>

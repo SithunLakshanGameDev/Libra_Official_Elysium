@@ -32,7 +32,7 @@ describe('ElysiumBrand', () => {
 
     expect(container.querySelector('img')).toHaveAttribute(
       'src',
-      '/assets/brand/elysium-emblem.png',
+      '/assets/brand/elysium-logo.webp',
     );
   });
 });

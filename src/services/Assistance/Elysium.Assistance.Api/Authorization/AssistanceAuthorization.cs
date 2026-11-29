@@ -35,6 +35,10 @@ internal static class AssistancePermissions
     public const string ReviewAiRecommendation = "assistance.requests.ai-review";
 
     public const string ReadAiReviews = "assistance.requests.ai-review.read";
+
+    public const string ManageIncidents = "incidents.manage";
+
+    public const string PublishAlerts = "alerts.publish";
 }
 
 internal static class AssistancePolicies
@@ -58,6 +62,10 @@ internal static class AssistancePolicies
     public const string ReviewAiRecommendation = "AssistanceRequest.ReviewAiRecommendation";
 
     public const string ReadAiReviews = "AssistanceRequest.ReadAiReviews";
+
+    public const string ManageIncidents = "EmergencyOps.ManageIncidents";
+
+    public const string PublishAlerts = "EmergencyOps.PublishAlerts";
 }
 
 internal static class AssistanceAuthorizationExtensions

@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 
-import { Bell, Menu, Moon, Search, Sun } from 'lucide-react';
+import { Bell, Menu, Moon, Phone, Search, Sun } from 'lucide-react';
 import {
   Badge,
   Box,
+  Button,
   IconButton,
   InputAdornment,
   OutlinedInput,
@@ -18,20 +19,49 @@ import { routePaths } from '../../routes/routePaths';
 import { layoutBreakpoints } from '../../theme/layoutBreakpoints';
 import { themeTokens } from '../../theme/tokens';
 
+const emergencyCallButtonSx = {
+  minWidth: 0,
+  minHeight: 40,
+  px: { xs: 1, sm: 1.25 },
+  gap: 0.5,
+  borderRadius: themeTokens.radius.pill,
+  border: '1px solid var(--danger-border)',
+  backgroundColor: 'var(--danger-bg)',
+  color: 'var(--critical)',
+  fontSize: '0.78rem',
+  fontWeight: 700,
+  lineHeight: 1,
+  whiteSpace: 'nowrap',
+  textDecoration: 'none',
+  backdropFilter: themeTokens.glass.filter,
+  WebkitBackdropFilter: themeTokens.glass.filter,
+  '[data-theme="dark"] &': {
+    color: '#ffffff',
+  },
+  '&:hover': {
+    backgroundColor: 'var(--danger-bg-strong)',
+    borderColor: 'var(--critical)',
+  },
+  '&:focus-visible': {
+    outline: `2px solid ${themeTokens.color.focus}`,
+    outlineOffset: 2,
+  },
+} as const;
+
 interface AppHeaderProps {
   /** Shown only when the navigation is a drawer. */
   menuButtonRef?: React.Ref<HTMLButtonElement>;
   onOpenMenu?: () => void;
-  hasUnreadAlerts?: boolean;
+  hasUnreadNotifications?: boolean;
 }
 
 export function AppHeader({
   menuButtonRef,
   onOpenMenu,
-  hasUnreadAlerts = false,
+  hasUnreadNotifications = false,
 }: AppHeaderProps) {
   const navigate = useNavigate();
-  const { resolved, setPreference, preference } = useThemeMode();
+  const { resolved, setPreference } = useThemeMode();
   const [term, setTerm] = useState('');
   const isCompactHeader = !useMediaQuery(
     `(min-width:${layoutBreakpoints.drawer}px)`,
@@ -63,13 +93,7 @@ export function AppHeader({
         gap: { xs: 1, sm: 1.5, lg: 2 },
         minHeight: themeTokens.layout.headerHeight,
         minWidth: 0,
-        backgroundColor: 'var(--header-bg)',
-        backgroundImage: themeTokens.gradient.glass,
-        backdropFilter: themeTokens.glass.filter,
-        WebkitBackdropFilter: themeTokens.glass.filter,
-        borderBottom: `1px solid var(--glass-border)`,
-        mx: { xs: -1.5, sm: -2, lg: -2.5 },
-        px: { xs: 1.5, sm: 2, lg: 2.5 },
+        backgroundColor: 'transparent',
         mb: 2,
       }}
     >
@@ -148,68 +172,114 @@ export function AppHeader({
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'flex-end',
-          gap: { xs: 0.5, sm: 1 },
+          gap: { xs: 0.75, sm: 1 },
           minWidth: 0,
         }}
       >
-        <IconButton
-          type="button"
-          aria-label="Toggle color theme"
-          onClick={() =>
-            setPreference(
-              preference === 'light'
-                ? 'dark'
-                : preference === 'dark'
-                  ? 'system'
-                  : 'light',
-            )
-          }
-          sx={{ width: 44, height: 44, color: themeTokens.color.ink[800] }}
-        >
-          {resolved === 'dark' ? (
-            <Sun size={18} strokeWidth={1.75} aria-hidden="true" />
-          ) : (
-            <Moon size={18} strokeWidth={1.75} aria-hidden="true" />
-          )}
-        </IconButton>
-
-        <IconButton
-          component={RouterLink}
-          to={`${routePaths.news}?type=alert`}
-          aria-label={
-            hasUnreadAlerts
-              ? 'Notifications: new alerts available'
-              : 'Notifications'
-          }
+        <Box
           sx={{
-            width: 44,
-            height: 44,
-            color: themeTokens.color.ink[800],
-            '&:hover': {
-              color: themeTokens.color.brand.teal,
-              backgroundColor: themeTokens.color.surface.selected,
-            },
+            display: 'flex',
+            alignItems: 'center',
+            gap: 0.75,
+            flexShrink: 0,
           }}
         >
-          {hasUnreadAlerts ? (
-            <Badge
-              variant="dot"
-              overlap="circular"
-              sx={{
-                '& .MuiBadge-badge': {
-                  backgroundColor: themeTokens.color.semantic.critical,
-                  boxShadow: '0 0 0 2px var(--app-bg)',
-                },
-              }}
-            >
-              <Bell size={18} strokeWidth={1.75} aria-hidden="true" />
-            </Badge>
-          ) : (
-            <Bell size={18} strokeWidth={1.75} aria-hidden="true" />
-          )}
-        </IconButton>
+          <Button
+            component="a"
+            href="tel:119"
+            aria-label="Call emergency police 119"
+            startIcon={
+              <Phone size={14} strokeWidth={2} aria-hidden="true" />
+            }
+            sx={emergencyCallButtonSx}
+          >
+            Call 119
+          </Button>
+          <Button
+            component="a"
+            href="tel:1990"
+            aria-label="Call emergency ambulance 1990"
+            startIcon={
+              <Phone size={14} strokeWidth={2} aria-hidden="true" />
+            }
+            sx={emergencyCallButtonSx}
+          >
+            1990
+          </Button>
+        </Box>
 
-        <IdentityAccount />
+        <Box
+          component="nav"
+          aria-label="Account controls"
+          sx={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'flex-end',
+            gap: { xs: 0.25, sm: 0.5 },
+            minWidth: 0,
+            px: { xs: 0.5, sm: 0.75 },
+            py: 0.35,
+            borderRadius: themeTokens.radius.pill,
+            border: '1px solid var(--glass-border)',
+            backgroundColor: 'transparent',
+            backdropFilter: themeTokens.glass.filter,
+            WebkitBackdropFilter: themeTokens.glass.filter,
+            boxShadow: 'var(--glass-shadow)',
+          }}
+        >
+          <IconButton
+            type="button"
+            aria-label="Toggle color theme"
+            onClick={() =>
+              setPreference(resolved === 'dark' ? 'light' : 'dark')
+            }
+            sx={{ width: 44, height: 44, color: themeTokens.color.ink[800] }}
+          >
+            {resolved === 'dark' ? (
+              <Sun size={18} strokeWidth={1.75} aria-hidden="true" />
+            ) : (
+              <Moon size={18} strokeWidth={1.75} aria-hidden="true" />
+            )}
+          </IconButton>
+
+          <IconButton
+            component={RouterLink}
+            to={routePaths.notifications}
+            aria-label={
+              hasUnreadNotifications
+                ? 'Notifications: unread items'
+                : 'Notifications'
+            }
+            sx={{
+              width: 44,
+              height: 44,
+              color: themeTokens.color.ink[800],
+              '&:hover': {
+                color: themeTokens.color.brand.teal,
+                backgroundColor: themeTokens.color.surface.selected,
+              },
+            }}
+          >
+            {hasUnreadNotifications ? (
+              <Badge
+                variant="dot"
+                overlap="circular"
+                sx={{
+                  '& .MuiBadge-badge': {
+                    backgroundColor: themeTokens.color.semantic.critical,
+                    boxShadow: '0 0 0 2px var(--app-bg)',
+                  },
+                }}
+              >
+                <Bell size={18} strokeWidth={1.75} aria-hidden="true" />
+              </Badge>
+            ) : (
+              <Bell size={18} strokeWidth={1.75} aria-hidden="true" />
+            )}
+          </IconButton>
+
+          <IdentityAccount />
+        </Box>
       </Box>
     </Box>
   );

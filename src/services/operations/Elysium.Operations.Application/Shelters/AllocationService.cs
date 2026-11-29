@@ -17,7 +17,7 @@ public class AllocationService(IOperationsDbContext db, ICurrentUser user) : IAl
 
     public async Task<AllocationResult> AllocateAsync(Guid shelterId, AllocateRequest r, CancellationToken ct = default)
     {
-        user.EnsureCanManageShelters();
+        await ShelterAuth.EnsureActiveAssignmentAsync(db, user, shelterId, ct);
         var actor = user.UserId ?? Guid.Empty;
 
         if (r.AssistanceRequestId is { } requestId &&
@@ -56,7 +56,7 @@ public class AllocationService(IOperationsDbContext db, ICurrentUser user) : IAl
 
     public async Task<AllocationResult> CheckOutAsync(Guid shelterId, Guid allocationId, CancellationToken ct = default)
     {
-        user.EnsureCanManageShelters();
+        await ShelterAuth.EnsureActiveAssignmentAsync(db, user, shelterId, ct);
         var actor = user.UserId ?? Guid.Empty;
 
         for (var attempt = 1; ; attempt++)
@@ -88,7 +88,7 @@ public class AllocationService(IOperationsDbContext db, ICurrentUser user) : IAl
 
     public async Task<PagedResult<AllocationDto>> GetHistoryAsync(Guid shelterId, AllocationHistoryQuery query, CancellationToken ct = default)
     {
-        user.EnsureCanReviewShelterHistory();
+        await ShelterAuth.EnsureCanReviewShelterHistoryAsync(db, user, shelterId, ct);
         if (!await db.Shelters.AnyAsync(s => s.Id == shelterId, ct))
             throw new NotFoundException($"Shelter {shelterId} not found.");
 

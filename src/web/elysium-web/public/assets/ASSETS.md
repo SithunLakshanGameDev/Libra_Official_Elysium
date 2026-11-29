@@ -28,6 +28,12 @@ License note: each asset was downloaded from a free stock source under that site
 
 News, community, shelter, medical, and volunteer photographs are **illustrative thematic photographs**, not documentation of a specific Elysium emergency event.
 
+## Brand
+
+| Filename | Notes |
+|---|---|
+| `brand/elysium-logo.webp` | Primary circular emblem (International Charter Space & Major Disasters style). Used by `ElysiumMark`, favicon, and auth screens. Light artwork; in light mode the mark sits on a dark primary tile. |
+
 ## Videos
 
 No videos are used in the application. The hero section uses a static photograph.

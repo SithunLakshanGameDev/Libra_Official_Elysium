@@ -13,7 +13,7 @@ public class AllocationsController(IAllocationService service) : ControllerBase
 {
     /// <summary>Check people in. 409 if the shelter does not have enough space left (e.g. you lost the race for the last place).</summary>
     [HttpPost]
-    [Authorize(Policy = Policies.ManageShelters)]
+    [Authorize(Policy = Policies.ManageShelterOperations)]
     [ProducesResponseType(typeof(AllocationResult), StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<IActionResult> Allocate(Guid shelterId, [FromBody] AllocateRequest request, CancellationToken ct)
@@ -24,7 +24,7 @@ public class AllocationsController(IAllocationService service) : ControllerBase
 
     /// <summary>Check out an allocation and release its places.</summary>
     [HttpPost("{allocationId:guid}/check-out")]
-    [Authorize(Policy = Policies.ManageShelters)]
+    [Authorize(Policy = Policies.ManageShelterOperations)]
     [ProducesResponseType(typeof(AllocationResult), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<IActionResult> CheckOut(Guid shelterId, Guid allocationId, CancellationToken ct) =>

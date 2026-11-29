@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 
 import { ArrowLeft, ArrowRight, Check, ListChecks } from 'lucide-react';
-import { Box, Button, CircularProgress, Typography } from '@mui/material';
+import { Alert, Box, Button, CircularProgress, Typography } from '@mui/material';
 import { Link as RouterLink } from 'react-router-dom';
 
 import {
@@ -10,9 +10,11 @@ import {
 } from '../../../components/page/PageCard';
 import { PageHeader } from '../../../components/layout/PageHeader';
 import { PageLayout } from '../../../components/layout/PageLayout';
+import { useAccount } from '../../../hooks/useAccount';
 import { assistanceDetailsPath, routePaths } from '../../../routes/routePaths';
 import { roseButtonSx, softButtonSx } from '../../../theme/surfaces';
 import { themeTokens } from '../../../theme/tokens';
+import { useSignInDialog } from '../../identity/context/SignInDialogContext';
 import { helpCategoryById } from '../../shared/categories';
 import {
   DetailsStep,
@@ -22,23 +24,40 @@ import {
 } from '../components/requestSteps';
 import type { RequestForm } from '../components/requestSteps';
 import { validateDetails } from '../schemas';
+import {
+  clearRequestDraft,
+  loadRequestDraft,
+  saveRequestDraft,
+} from '../state/requestDraft';
 import { addRequest, createRequestId } from '../state/requestsStore';
 
 const stepLabels = ['Your need', 'Details', 'Review', 'Confirmation'] as const;
 
 export function RequestSupportPage() {
-  const [step, setStep] = useState(0);
-  const [form, setForm] = useState<RequestForm>(emptyForm);
+  const draft = loadRequestDraft();
+  const [step, setStep] = useState(draft?.step ?? 0);
+  const [form, setForm] = useState<RequestForm>(draft?.form ?? emptyForm);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);
   const [referenceId, setReferenceId] = useState('');
   const headingRef = useRef<HTMLHeadingElement>(null);
+  const { isSignedIn } = useAccount();
+  const { openSignIn } = useSignInDialog();
 
   // Move focus to the step heading whenever the step changes, so keyboard and
   // screen-reader users land at the top of the new content.
   useEffect(() => {
     headingRef.current?.focus();
   }, [step]);
+
+  useEffect(() => {
+    if (step >= 3) return;
+    saveRequestDraft({
+      form,
+      step,
+      attachmentNames: form.attachmentNames,
+    });
+  }, [form, step]);
 
   const update = (patch: Partial<RequestForm>) => {
     setForm((current) => ({ ...current, ...patch }));
@@ -88,9 +107,19 @@ export function RequestSupportPage() {
 
     if (form.categories.length === 0) return;
 
+    if (!isSignedIn) {
+      saveRequestDraft({ form, step: 2, attachmentNames: form.attachmentNames });
+      openSignIn({
+        onSuccess: () => {
+          setStep(2);
+        },
+      });
+      return;
+    }
+
     setSubmitting(true);
 
-    // Stand-in for POST /assistance/requests until the Gateway contract is final.
+    // Local store only — Assistance API is not JWT-connected yet.
     await new Promise((resolve) => setTimeout(resolve, 700));
 
     const id = createRequestId();
@@ -109,19 +138,20 @@ export function RequestSupportPage() {
       people: Number(form.people),
       needs: form.needs,
       phone: form.phone.trim(),
-      status: 'in_review',
+      status: 'Submitted',
       submittedLabel: 'Just now',
       nextStep:
         'A coordinator will review your request and contact you on the number you gave.',
       timeline: [
         {
           label: 'Request submitted',
-          detail: 'Your request was received.',
+          detail: 'Your request was received (local store — Assistance service not yet connected).',
           whenLabel: 'Just now',
         },
       ],
     });
 
+    clearRequestDraft();
     setReferenceId(id);
     setSubmitting(false);
     setStep(3);
@@ -199,6 +229,14 @@ export function RequestSupportPage() {
           title="Request Support"
           subtitle="Tell us what you need. We'll help you find the right support."
         />
+
+        {!done && (
+          <Alert severity="info" sx={{ mt: 2 }}>
+            Assistance service not yet connected — drafts stay in this browser
+            (session storage) and submitted requests are stored locally for the
+            demo.
+          </Alert>
+        )}
 
         {!done && (
           <Box
@@ -372,9 +410,7 @@ function Stepper({ current }: { current: number }) {
                 width: '100%',
                 height: 2,
                 backgroundColor:
-                  index <= current
-                    ? themeTokens.color.brand.rose
-                    : themeTokens.color.line.default,
+                  index <= current ? 'var(--primary)' : 'var(--border-color)',
               },
             }}
           >
@@ -393,12 +429,10 @@ function Stepper({ current }: { current: number }) {
                     ? 'var(--text-inverse)'
                     : themeTokens.color.ink[600],
                 backgroundColor:
-                  complete || active
-                    ? themeTokens.color.brand.rose
-                    : 'var(--surface-secondary)',
-                boxShadow: active
-                  ? '0 0 0 5px rgba(235, 111, 152, 0.2)'
-                  : 'none',
+                  complete || active ? 'var(--primary)' : 'var(--surface-secondary)',
+                outline: active ? '3px solid var(--nav-active-border)' : 'none',
+                outlineOffset: 2,
+                boxShadow: 'none',
                 fontSize: '0.82rem',
                 fontWeight: 700,
               }}
@@ -467,7 +501,7 @@ function SuccessView({
           width: 72,
           height: 72,
           borderRadius: '50%',
-          color: '#16765A',
+          color: 'var(--success)',
           backgroundColor: 'var(--tone-teal-bg)',
         }}
       >

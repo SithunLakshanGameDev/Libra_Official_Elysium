@@ -21,12 +21,26 @@ public sealed class OperationalAreaConfiguration
         builder.Property(area => area.CrisisId)
             .IsRequired();
 
-        builder.Property(area => area.Name)
+        builder.Property(area => area.Title)
+            .HasColumnName("Title")
             .HasMaxLength(200)
             .IsRequired();
 
         builder.Property(area => area.Description)
             .HasMaxLength(2000)
+            .IsRequired();
+
+        builder.Property(area => area.Severity)
+            .HasConversion<string>()
+            .HasMaxLength(50)
+            .IsRequired();
+
+        builder.Property(area => area.Status)
+            .HasConversion<string>()
+            .HasMaxLength(50)
+            .IsRequired();
+
+        builder.Property(area => area.IsPublic)
             .IsRequired();
 
         builder.Property(area => area.Latitude)
@@ -37,12 +51,20 @@ public sealed class OperationalAreaConfiguration
             .HasPrecision(9, 6)
             .IsRequired();
 
-        builder.Property(area => area.RadiusKm)
-            .HasPrecision(10, 2)
+        builder.Property(area => area.RadiusMetres)
+            .IsRequired();
+
+        builder.Property(area => area.CreatedByUserId)
             .IsRequired();
 
         builder.Property(area => area.CreatedAtUtc)
             .IsRequired();
+
+        builder.Property(area => area.UpdatedAtUtc)
+            .IsRequired();
+
+        builder.Property(area => area.RowVersion)
+            .IsRowVersion();
 
         builder.HasOne<Crisis>()
             .WithMany()
@@ -54,8 +76,14 @@ public sealed class OperationalAreaConfiguration
         builder.HasIndex(area => new
         {
             area.CrisisId,
-            area.Name
+            area.Title
         })
         .IsUnique();
+
+        builder.HasIndex(area => new
+        {
+            area.Status,
+            area.IsPublic
+        });
     }
 }

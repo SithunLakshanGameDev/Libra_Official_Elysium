@@ -85,7 +85,7 @@ export function NewsStateNote({ article }: { article: NewsArticle }) {
         p: 1.5,
         borderRadius: '12px',
         border: `1px solid ${themeTokens.color.line.default}`,
-        backgroundColor: 'rgba(255, 242, 220, 0.6)',
+        backgroundColor: 'var(--surface-secondary)',
         color: themeTokens.color.ink[900],
         fontSize: '0.86rem',
         lineHeight: 1.5,

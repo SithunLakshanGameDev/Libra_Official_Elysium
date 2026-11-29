@@ -4,6 +4,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type PropsWithChildren,
 } from 'react';
@@ -23,7 +24,7 @@ const ThemeModeContext = createContext<ThemeModeContextValue | null>(null);
 
 function getSystemTheme(): ResolvedTheme {
   if (typeof window === 'undefined') {
-    return 'light';
+    return 'dark';
   }
 
   return window.matchMedia('(prefers-color-scheme: dark)').matches
@@ -31,20 +32,48 @@ function getSystemTheme(): ResolvedTheme {
     : 'light';
 }
 
+function resolvePreference(
+  preference: ThemePreference,
+  systemTheme: ResolvedTheme,
+): ResolvedTheme {
+  return preference === 'system' ? systemTheme : preference;
+}
+
+function applyResolvedTheme(resolved: ResolvedTheme) {
+  const root = document.documentElement;
+  root.dataset.theme = resolved;
+  root.style.colorScheme = resolved;
+}
+
+/** Suppress color/background transitions for one paint cycle after a theme flip. */
+function beginThemeSwitch() {
+  const root = document.documentElement;
+  root.classList.add('theme-switching');
+
+  window.requestAnimationFrame(() => {
+    window.requestAnimationFrame(() => {
+      root.classList.remove('theme-switching');
+    });
+  });
+}
+
 export function ThemeModeProvider({ children }: PropsWithChildren) {
   const [preference, setPreferenceState] =
     useState<ThemePreference>(() => {
       if (typeof window === 'undefined') {
-        return 'system';
+        return 'dark';
       }
 
       const stored = window.localStorage.getItem(STORAGE_KEY);
       return stored === 'light' || stored === 'dark' || stored === 'system'
         ? stored
-        : 'system';
+        : 'dark';
     });
 
   const [systemTheme, setSystemTheme] = useState<ResolvedTheme>(getSystemTheme);
+  const appliedRef = useRef<ResolvedTheme | null>(null);
+
+  const resolved: ResolvedTheme = resolvePreference(preference, systemTheme);
 
   useEffect(() => {
     const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
@@ -56,18 +85,32 @@ export function ThemeModeProvider({ children }: PropsWithChildren) {
     return () => mediaQuery.removeEventListener('change', handler);
   }, []);
 
-  const resolved: ResolvedTheme =
-    preference === 'system' ? systemTheme : preference;
-
-  const setPreference = useCallback((value: ThemePreference) => {
-    setPreferenceState(value);
-    window.localStorage.setItem(STORAGE_KEY, value);
-  }, []);
-
+  // Keep DOM in sync for system preference changes and initial mount.
   useEffect(() => {
-    document.documentElement.dataset.theme = resolved;
-    document.documentElement.style.colorScheme = resolved;
+    if (appliedRef.current === resolved) {
+      return;
+    }
+
+    beginThemeSwitch();
+    applyResolvedTheme(resolved);
+    appliedRef.current = resolved;
   }, [resolved]);
+
+  const setPreference = useCallback(
+    (value: ThemePreference) => {
+      const nextResolved = resolvePreference(value, getSystemTheme());
+
+      if (appliedRef.current !== nextResolved) {
+        beginThemeSwitch();
+        applyResolvedTheme(nextResolved);
+        appliedRef.current = nextResolved;
+      }
+
+      setPreferenceState(value);
+      window.localStorage.setItem(STORAGE_KEY, value);
+    },
+    [],
+  );
 
   const value = useMemo(
     () => ({ preference, resolved, setPreference }),

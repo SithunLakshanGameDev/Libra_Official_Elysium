@@ -20,6 +20,7 @@ public class IdentityDbContext
         Set<Elysium.Identity.Domain.Organisations.Organisation>();
     public DbSet<Elysium.Identity.Domain.Organisations.Membership> Memberships =>
         Set<Elysium.Identity.Domain.Organisations.Membership>();
+    public DbSet<StaffInvitation> StaffInvitations => Set<StaffInvitation>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -32,6 +33,13 @@ public class IdentityDbContext
             org.Property(x => x.NormalizedName).HasMaxLength(200).IsRequired();
             org.HasIndex(x => x.NormalizedName).IsUnique();
             org.Property(x => x.Version).IsConcurrencyToken();
+            org.Property(x => x.Status).HasConversion<string>().HasMaxLength(32).IsRequired();
+            org.Property(x => x.RequestedByUserId).HasMaxLength(128);
+            org.Property(x => x.ContactEmail).HasMaxLength(256);
+            org.Property(x => x.Description).HasMaxLength(2000);
+            org.Property(x => x.ReviewReason).HasMaxLength(500);
+            org.Property(x => x.ReviewedByUserId).HasMaxLength(128);
+            org.HasIndex(x => x.Status);
         });
         builder.Entity<Elysium.Identity.Domain.Organisations.Membership>(member =>
         {
@@ -43,6 +51,20 @@ public class IdentityDbContext
                 .HasForeignKey(x => x.OrganisationId).OnDelete(DeleteBehavior.Cascade);
             member.HasOne<ApplicationUser>().WithMany()
                 .HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Restrict);
+        });
+        builder.Entity<StaffInvitation>(invite =>
+        {
+            invite.ToTable("StaffInvitations");
+            invite.HasKey(x => x.Id);
+            invite.Property(x => x.Email).HasMaxLength(256).IsRequired();
+            invite.Property(x => x.NormalizedEmail).HasMaxLength(256).IsRequired();
+            invite.Property(x => x.FullName).HasMaxLength(200).IsRequired();
+            invite.Property(x => x.RoleName).HasMaxLength(64).IsRequired();
+            invite.Property(x => x.TokenHash).HasMaxLength(64).IsRequired();
+            invite.Property(x => x.InvitedByUserId).HasMaxLength(128).IsRequired();
+            invite.Property(x => x.CreatedUserId).HasMaxLength(128);
+            invite.HasIndex(x => x.TokenHash).IsUnique();
+            invite.HasIndex(x => x.NormalizedEmail);
         });
 
         builder.Entity<ApplicationUser>(user =>

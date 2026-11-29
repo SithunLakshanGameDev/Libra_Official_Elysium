@@ -1,6 +1,16 @@
 namespace Elysium.Identity.Application.Organisations;
 
-public sealed record OrganisationView(Guid Id, string Name, DateTimeOffset CreatedAtUtc);
+public sealed record OrganisationView(Guid Id, string Name, DateTimeOffset CreatedAtUtc, string Status = "Approved");
+public sealed record OrganisationApplicationView(
+    Guid Id,
+    string Name,
+    string Status,
+    string ContactEmail,
+    string Description,
+    string RequestedByUserId,
+    DateTimeOffset CreatedAtUtc,
+    DateTimeOffset? ReviewedAtUtc,
+    string? ReviewReason);
 public sealed record MembershipView(string UserId, string Role, DateTimeOffset JoinedAtUtc);
 public sealed record Page<T>(int PageNumber, int PageSize, int Total, IReadOnlyList<T> Items);
 public sealed record OrganisationResult<T>(int Status, T? Value = default, string? Error = null);
@@ -17,4 +27,10 @@ public interface IOrganisationService
         string reason, Guid correlationId, CancellationToken ct = default);
     Task<OrganisationResult<object>> RemoveMemberAsync(Guid id, string userId,
         string reason, Guid correlationId, CancellationToken ct = default);
+    Task<OrganisationResult<OrganisationApplicationView>> ApplyAsync(
+        string name, string contactEmail, string description, Guid correlationId, CancellationToken ct = default);
+    Task<OrganisationResult<Page<OrganisationApplicationView>>> ListApplicationsAsync(
+        int page, int pageSize, CancellationToken ct = default);
+    Task<OrganisationResult<OrganisationApplicationView>> ReviewApplicationAsync(
+        Guid id, bool approve, string reason, Guid correlationId, CancellationToken ct = default);
 }

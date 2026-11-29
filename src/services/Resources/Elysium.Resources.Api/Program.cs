@@ -3,7 +3,9 @@ using Elysium.Resources.Api.Auth;
 using Elysium.Resources.Api.Middleware;
 using Elysium.Resources.Application;
 using Elysium.Resources.Infrastructure;
+using Elysium.Resources.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -51,6 +53,11 @@ app.UseMiddleware<ExceptionHandlingMiddleware>();
 
 if (app.Environment.IsDevelopment())
 {
+    await using var scope = app.Services.CreateAsyncScope();
+    await scope.ServiceProvider
+        .GetRequiredService<ResourcesDbContext>()
+        .Database.MigrateAsync();
+
     app.UseSwagger();
     app.UseSwaggerUI();
     app.MapOpenApi();

@@ -16,17 +16,20 @@ public sealed class IntegrationEventDispatcher
     private readonly IAiRecommendationProvider _recommendations;
     private readonly EmailDeliveryService _emails;
     private readonly WorkflowNotificationOptions _notifications;
+    private readonly IUserNotificationService _inAppNotifications;
 
     public IntegrationEventDispatcher(
         IIntegrationEventStore store,
         IAiRecommendationProvider recommendations,
         EmailDeliveryService emails,
-        WorkflowNotificationOptions notifications)
+        WorkflowNotificationOptions notifications,
+        IUserNotificationService inAppNotifications)
     {
         _store = store;
         _recommendations = recommendations;
         _emails = emails;
         _notifications = notifications;
+        _inAppNotifications = inAppNotifications;
     }
 
     public async Task DispatchAsync(string? json, CancellationToken cancellationToken)
@@ -162,6 +165,21 @@ public sealed class IntegrationEventDispatcher
                 return;
             case IntegrationEventNames.NotificationRequested:
                 await NotifyRequestedAsync(incoming, cancellationToken);
+                return;
+            case IntegrationEventNames.VolunteerParticipationRequested:
+                await VolunteerParticipationRequestedAsync(incoming, cancellationToken);
+                return;
+            case IntegrationEventNames.VolunteerAssignmentConfirmed:
+                await VolunteerAssignmentConfirmedAsync(incoming, cancellationToken);
+                return;
+            case IntegrationEventNames.VolunteerAssignmentCancelled:
+                await VolunteerAssignmentCancelledAsync(incoming, cancellationToken);
+                return;
+            case IntegrationEventNames.VolunteerApplicationDecision:
+                await VolunteerApplicationDecisionAsync(incoming, cancellationToken);
+                return;
+            case IntegrationEventNames.AlertPublished:
+                await AlertPublishedAsync(incoming, cancellationToken);
                 return;
             default:
                 return;
@@ -402,6 +420,282 @@ public sealed class IntegrationEventDispatcher
             cancellationToken);
     }
 
+    private async Task VolunteerParticipationRequestedAsync(
+        IncomingEvent incoming,
+        CancellationToken cancellationToken)
+    {
+        var payload = IntegrationEventSerializer.Deserialize<VolunteerParticipationRequestedPayload>(incoming.Payload);
+        if (payload.CoordinatorUserId == Guid.Empty)
+        {
+            throw new PermanentIntegrationException("Coordinator user ID is required.");
+        }
+
+        var opportunity = string.IsNullOrWhiteSpace(payload.OpportunityName) ? "a volunteer opportunity" : payload.OpportunityName.Trim();
+        var reference = string.IsNullOrWhiteSpace(payload.ReferenceNumber) ? "n/a" : payload.ReferenceNumber.Trim();
+
+        await _store.ExecuteAsync(async () =>
+        {
+            if (await _store.HasInboxAsync(incoming.MessageId, IntelligenceWorkflow.ConsumerName, cancellationToken))
+            {
+                return;
+            }
+
+            await _inAppNotifications.CreateAsync(
+                new CreateUserNotificationCommand(
+                    payload.CoordinatorUserId.ToString("D"),
+                    null,
+                    "volunteer-participation-requested",
+                    "New volunteer participation request",
+                    $"A volunteer requested to join {opportunity} ({reference}).",
+                    $"/operations/participation/{payload.ParticipationRequestId:D}",
+                    incoming.MessageId.ToString("D")),
+                cancellationToken);
+
+            await _store.AddInboxAsync(
+                new InboxMessage(
+                    incoming.MessageId,
+                    IntegrationEventNames.VolunteerParticipationRequested,
+                    incoming.EventVersion,
+                    IntelligenceWorkflow.ConsumerName),
+                cancellationToken);
+        }, cancellationToken);
+    }
+
+    private async Task VolunteerAssignmentConfirmedAsync(
+        IncomingEvent incoming,
+        CancellationToken cancellationToken)
+    {
+        var payload = IntegrationEventSerializer.Deserialize<VolunteerAssignmentConfirmedPayload>(incoming.Payload);
+        if (payload.VolunteerUserId == Guid.Empty)
+        {
+            throw new PermanentIntegrationException("Volunteer user ID is required.");
+        }
+
+        var opportunity = string.IsNullOrWhiteSpace(payload.OpportunityName) ? "Volunteer assignment" : payload.OpportunityName.Trim();
+        var reference = string.IsNullOrWhiteSpace(payload.ReferenceNumber) ? "n/a" : payload.ReferenceNumber.Trim();
+
+        await _store.ExecuteAsync(async () =>
+        {
+            if (await _store.HasInboxAsync(incoming.MessageId, IntelligenceWorkflow.ConsumerName, cancellationToken))
+            {
+                return;
+            }
+
+            await _inAppNotifications.CreateAsync(
+                new CreateUserNotificationCommand(
+                    payload.VolunteerUserId.ToString("D"),
+                    null,
+                    "volunteer-assignment-confirmed",
+                    "Assignment confirmed",
+                    $"Your assignment for {opportunity} ({reference}) is confirmed.",
+                    $"/operations/assignments/{payload.AssignmentId:D}",
+                    incoming.MessageId.ToString("D")),
+                cancellationToken);
+
+            var recipient = payload.VolunteerEmail?.Trim();
+            if (!string.IsNullOrWhiteSpace(recipient) && recipient.Contains('@', StringComparison.Ordinal))
+            {
+                var tokens = new Dictionary<string, string>(StringComparer.Ordinal)
+                {
+                    ["opportunityName"] = opportunity,
+                    ["reference"] = reference,
+                    ["location"] = payload.Location ?? "not supplied",
+                    ["dateTime"] = payload.ScheduledAtUtc ?? "not supplied",
+                    ["reportingInstructions"] = payload.ReportingInstructions ?? "not supplied",
+                    ["cancelInstructions"] = payload.CancelInstructions ?? "not supplied"
+                };
+
+                try
+                {
+                    await _emails.SendAsync(
+                        new EmailSendCommand(
+                            incoming.MessageId.ToString("N"),
+                            recipient,
+                            EmailTemplates.AssignmentConfirmed,
+                            "VolunteerAssignment",
+                            payload.AssignmentId == Guid.Empty ? incoming.MessageId : payload.AssignmentId,
+                            tokens),
+                        IntelligenceWorkflow.ActorId,
+                        incoming.MessageId.ToString("D"),
+                        cancellationToken);
+                }
+                catch (ArgumentException exception)
+                {
+                    throw new PermanentIntegrationException(exception.Message, exception);
+                }
+                catch (EmailConflictException exception)
+                {
+                    throw new PermanentIntegrationException(exception.Message, exception);
+                }
+            }
+
+            await _store.AddInboxAsync(
+                new InboxMessage(
+                    incoming.MessageId,
+                    IntegrationEventNames.VolunteerAssignmentConfirmed,
+                    incoming.EventVersion,
+                    IntelligenceWorkflow.ConsumerName),
+                cancellationToken);
+        }, cancellationToken);
+    }
+
+    private async Task VolunteerAssignmentCancelledAsync(
+        IncomingEvent incoming,
+        CancellationToken cancellationToken)
+    {
+        var payload = IntegrationEventSerializer.Deserialize<VolunteerAssignmentCancelledPayload>(incoming.Payload);
+        if (payload.CoordinatorUserId == Guid.Empty || payload.VolunteerUserId == Guid.Empty)
+        {
+            throw new PermanentIntegrationException("Coordinator and volunteer user IDs are required.");
+        }
+
+        var opportunity = string.IsNullOrWhiteSpace(payload.OpportunityName) ? "Volunteer assignment" : payload.OpportunityName.Trim();
+        var reason = string.IsNullOrWhiteSpace(payload.Reason) ? "No reason was supplied." : payload.Reason.Trim();
+
+        await _store.ExecuteAsync(async () =>
+        {
+            if (await _store.HasInboxAsync(incoming.MessageId, IntelligenceWorkflow.ConsumerName, cancellationToken))
+            {
+                return;
+            }
+
+            await _inAppNotifications.CreateAsync(
+                new CreateUserNotificationCommand(
+                    payload.CoordinatorUserId.ToString("D"),
+                    null,
+                    "volunteer-assignment-cancelled",
+                    "Assignment cancelled",
+                    $"{opportunity} was cancelled. {reason}",
+                    $"/operations/assignments/{payload.AssignmentId:D}",
+                    DeriveSourceMessageId(incoming.MessageId, "coordinator")),
+                cancellationToken);
+
+            await _inAppNotifications.CreateAsync(
+                new CreateUserNotificationCommand(
+                    payload.VolunteerUserId.ToString("D"),
+                    null,
+                    "volunteer-assignment-cancelled",
+                    "Assignment cancelled",
+                    $"Your assignment for {opportunity} was cancelled. {reason}",
+                    $"/operations/assignments/{payload.AssignmentId:D}",
+                    DeriveSourceMessageId(incoming.MessageId, "volunteer")),
+                cancellationToken);
+
+            await _store.AddInboxAsync(
+                new InboxMessage(
+                    incoming.MessageId,
+                    IntegrationEventNames.VolunteerAssignmentCancelled,
+                    incoming.EventVersion,
+                    IntelligenceWorkflow.ConsumerName),
+                cancellationToken);
+        }, cancellationToken);
+    }
+
+    private async Task VolunteerApplicationDecisionAsync(
+        IncomingEvent incoming,
+        CancellationToken cancellationToken)
+    {
+        var payload = IntegrationEventSerializer.Deserialize<VolunteerApplicationDecisionPayload>(incoming.Payload);
+        if (payload.VolunteerUserId == Guid.Empty)
+        {
+            throw new PermanentIntegrationException("Volunteer user ID is required.");
+        }
+
+        var decision = string.IsNullOrWhiteSpace(payload.Decision) ? "Recorded" : payload.Decision.Trim();
+        var opportunity = string.IsNullOrWhiteSpace(payload.OpportunityName) ? "volunteer application" : payload.OpportunityName.Trim();
+
+        await _store.ExecuteAsync(async () =>
+        {
+            if (await _store.HasInboxAsync(incoming.MessageId, IntelligenceWorkflow.ConsumerName, cancellationToken))
+            {
+                return;
+            }
+
+            await _inAppNotifications.CreateAsync(
+                new CreateUserNotificationCommand(
+                    payload.VolunteerUserId.ToString("D"),
+                    null,
+                    "volunteer-application-decision",
+                    "Application decision",
+                    $"Your {opportunity} application was {decision}.",
+                    $"/operations/applications/{payload.ApplicationId:D}",
+                    incoming.MessageId.ToString("D")),
+                cancellationToken);
+
+            await _store.AddInboxAsync(
+                new InboxMessage(
+                    incoming.MessageId,
+                    IntegrationEventNames.VolunteerApplicationDecision,
+                    incoming.EventVersion,
+                    IntelligenceWorkflow.ConsumerName),
+                cancellationToken);
+        }, cancellationToken);
+    }
+
+    private async Task AlertPublishedAsync(IncomingEvent incoming, CancellationToken cancellationToken)
+    {
+        var payload = IntegrationEventSerializer.Deserialize<AlertPublishedPayload>(incoming.Payload);
+        if (!IsCriticalAlert(payload.Severity))
+        {
+            return;
+        }
+
+        var role = ResolveAlertRole(payload.TargetRole);
+        var title = string.IsNullOrWhiteSpace(payload.Title) ? "Critical alert" : payload.Title.Trim();
+        var body = string.IsNullOrWhiteSpace(payload.Body) ? "A critical alert was published." : payload.Body.Trim();
+
+        await _store.ExecuteAsync(async () =>
+        {
+            if (await _store.HasInboxAsync(incoming.MessageId, IntelligenceWorkflow.ConsumerName, cancellationToken))
+            {
+                return;
+            }
+
+            await _inAppNotifications.CreateAsync(
+                new CreateUserNotificationCommand(
+                    null,
+                    role,
+                    "alert-published",
+                    title,
+                    body,
+                    payload.Link,
+                    incoming.MessageId.ToString("D")),
+                cancellationToken);
+
+            await _store.AddInboxAsync(
+                new InboxMessage(
+                    incoming.MessageId,
+                    IntegrationEventNames.AlertPublished,
+                    incoming.EventVersion,
+                    IntelligenceWorkflow.ConsumerName),
+                cancellationToken);
+        }, cancellationToken);
+    }
+
+    private static string DeriveSourceMessageId(Guid messageId, string suffix)
+    {
+        return $"{messageId:D}:{suffix}";
+    }
+
+    private static bool IsCriticalAlert(string? severity)
+    {
+        return !string.IsNullOrWhiteSpace(severity)
+            && severity.Trim().Equals("critical", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static string ResolveAlertRole(string? targetRole)
+    {
+        if (string.IsNullOrWhiteSpace(targetRole))
+        {
+            return "EmergencyCoordinator";
+        }
+
+        var trimmed = targetRole.Trim();
+        return trimmed.Equals("CaseManager", StringComparison.OrdinalIgnoreCase)
+            ? "CaseManager"
+            : "EmergencyCoordinator";
+    }
+
     private async Task NotifyRequestedAsync(IncomingEvent incoming, CancellationToken cancellationToken)
     {
         var payload = IntegrationEventSerializer.Deserialize<NotificationRequestedPayload>(incoming.Payload);
@@ -569,7 +863,12 @@ public sealed class IntegrationEventDispatcher
             IntegrationEventNames.ResourceAllocated,
             IntegrationEventNames.ShelterAssigned,
             IntegrationEventNames.VolunteerAssigned,
-            IntegrationEventNames.NotificationRequested
+            IntegrationEventNames.NotificationRequested,
+            IntegrationEventNames.VolunteerParticipationRequested,
+            IntegrationEventNames.VolunteerAssignmentConfirmed,
+            IntegrationEventNames.VolunteerAssignmentCancelled,
+            IntegrationEventNames.VolunteerApplicationDecision,
+            IntegrationEventNames.AlertPublished
         };
 
         foreach (var name in names)

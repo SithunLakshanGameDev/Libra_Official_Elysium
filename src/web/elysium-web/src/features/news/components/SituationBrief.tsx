@@ -124,7 +124,7 @@ export function SituationBrief() {
       <Typography
         sx={{
           mt: 1,
-          color: themeTokens.color.ink[600],
+          color: themeTokens.color.ink[700],
           fontSize: '0.78rem',
           lineHeight: 1.45,
         }}
@@ -165,7 +165,7 @@ export function SituationBrief() {
             sx={{
               px: 1.5,
               py: 2,
-              color: themeTokens.color.ink[600],
+              color: themeTokens.color.ink[700],
               fontSize: '0.8rem',
             }}
           >
@@ -274,7 +274,7 @@ function BriefAlertCard({ article }: { article: NewsArticle }) {
             component="time"
             sx={{
               ml: 'auto',
-              color: themeTokens.color.ink[600],
+              color: themeTokens.color.ink[700],
               fontSize: '0.7rem',
               whiteSpace: 'nowrap',
             }}
@@ -304,7 +304,7 @@ function BriefAlertCard({ article }: { article: NewsArticle }) {
             sx={{
               display: '-webkit-box',
               overflow: 'hidden',
-              color: themeTokens.color.ink[600],
+              color: themeTokens.color.ink[800],
               fontSize: '0.76rem',
               lineHeight: 1.5,
               overflowWrap: 'anywhere',
@@ -320,7 +320,7 @@ function BriefAlertCard({ article }: { article: NewsArticle }) {
           <Box sx={{ display: 'grid', gap: 0.75 }}>
             <Typography
               sx={{
-                color: themeTokens.color.ink[600],
+                color: themeTokens.color.ink[800],
                 fontSize: '0.76rem',
                 lineHeight: 1.5,
                 overflowWrap: 'anywhere',
@@ -332,7 +332,7 @@ function BriefAlertCard({ article }: { article: NewsArticle }) {
             {article.stateNote ? (
               <Typography
                 sx={{
-                  color: themeTokens.color.ink[700],
+                  color: themeTokens.color.ink[900],
                   fontSize: '0.74rem',
                   lineHeight: 1.45,
                   fontWeight: 500,
@@ -346,7 +346,7 @@ function BriefAlertCard({ article }: { article: NewsArticle }) {
 
         <Typography
           sx={{
-            color: themeTokens.color.ink[700],
+            color: themeTokens.color.ink[800],
             fontSize: '0.7rem',
             fontWeight: 600,
           }}
@@ -373,7 +373,7 @@ function BriefAlertCard({ article }: { article: NewsArticle }) {
               minHeight: 32,
               px: 0.25,
               borderRadius: themeTokens.radius.control,
-              color: themeTokens.color.ink[700],
+              color: themeTokens.color.ink[800],
               fontSize: '0.74rem',
               fontWeight: 600,
               ...interactiveTransitionSx,

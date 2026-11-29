@@ -17,6 +17,10 @@ public class ShelterConfiguration : IEntityTypeConfiguration<Shelter>
         b.Property(x => x.Id).ValueGeneratedNever();
         b.Property(x => x.Name).HasMaxLength(200).IsRequired();
         b.Property(x => x.Address).HasMaxLength(500);
+        b.Property(x => x.Type).HasMaxLength(50);
+        b.Property(x => x.ContactPhone).HasMaxLength(30);
+        b.Property(x => x.ContactEmail).HasMaxLength(256);
+        b.Property(x => x.AccessibilityNotes).HasMaxLength(2000);
         b.Property(x => x.Status).HasConversion<string>().HasMaxLength(20);
         b.Property(x => x.RowVersion).IsRowVersion(); // concurrency token for capacity/occupancy
         b.HasIndex(x => x.Name);
@@ -69,5 +73,21 @@ public class ShelterAllocationConfiguration : IEntityTypeConfiguration<ShelterAl
         // one active allocation per assistance request (guards duplicate/racing allocations at DB level)
         b.HasIndex(x => x.AssistanceRequestId).IsUnique()
             .HasFilter("[AssistanceRequestId] IS NOT NULL AND [Status] = 'Active'");
+    }
+}
+
+public class ShelterAdministratorAssignmentConfiguration : IEntityTypeConfiguration<ShelterAdministratorAssignment>
+{
+    public void Configure(EntityTypeBuilder<ShelterAdministratorAssignment> b)
+    {
+        b.ToTable("ShelterAdministratorAssignments");
+        b.HasKey(x => x.Id);
+        b.Property(x => x.Id).ValueGeneratedNever();
+        b.Property(x => x.RowVersion).IsRowVersion();
+        b.HasOne<Shelter>().WithMany().HasForeignKey(x => x.ShelterId).OnDelete(DeleteBehavior.Restrict);
+        b.HasIndex(x => x.ShelterId);
+        b.HasIndex(x => x.UserId);
+        b.HasIndex(x => new { x.ShelterId, x.UserId }).IsUnique()
+            .HasFilter("[RemovedAtUtc] IS NULL");
     }
 }

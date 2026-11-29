@@ -66,7 +66,7 @@ describe('DashboardPage', () => {
 
     expect(
       screen.getByRole('heading', {
-        name: /your support/i,
+        name: /emergency information/i,
       }),
     ).toBeInTheDocument();
 

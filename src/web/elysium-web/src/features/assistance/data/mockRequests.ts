@@ -13,7 +13,7 @@ export const seedRequests: AssistanceRequest[] = [
     people: 4,
     needs: ['children', 'elderly'],
     phone: '+94 77 000 0148',
-    status: 'in_review',
+    status: 'UnderReview',
     attention: {
       reason: 'contact_attempted',
       message: 'We tried to call you. Please keep your phone nearby.',
@@ -61,7 +61,7 @@ export const seedRequests: AssistanceRequest[] = [
     people: 5,
     needs: ['children'],
     phone: '+94 77 000 0141',
-    status: 'approved',
+    status: 'Approved',
     aiRecommendation: {
       providerName: 'rule-based',
       providerVersion: '2',
@@ -117,7 +117,7 @@ export const seedRequests: AssistanceRequest[] = [
     people: 1,
     needs: ['elderly'],
     phone: '+94 77 000 0129',
-    status: 'completed',
+    status: 'Fulfilled',
     submittedLabel: '12 days ago',
     nextStep: 'Nothing more is needed. Thank you for letting us know.',
     timeline: [
@@ -149,7 +149,7 @@ export const seedRequests: AssistanceRequest[] = [
     people: 3,
     needs: [],
     phone: '+94 77 000 0120',
-    status: 'cancelled',
+    status: 'Cancelled',
     submittedLabel: '18 days ago',
     nextStep: 'You cancelled this request. You can submit a new one at any time.',
     timeline: [

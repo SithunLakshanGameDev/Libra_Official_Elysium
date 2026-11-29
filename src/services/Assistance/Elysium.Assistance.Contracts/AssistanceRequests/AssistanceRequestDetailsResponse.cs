@@ -5,7 +5,7 @@ public sealed record AssistanceRequestDetailsResponse(
     string ReferenceNumber,
     Guid CrisisId,
     Guid? OperationalAreaId,
-    Guid RequesterUserId,
+    Guid? RequesterUserId,
     string RequestType,
     string Description,
     int PeopleAffected,

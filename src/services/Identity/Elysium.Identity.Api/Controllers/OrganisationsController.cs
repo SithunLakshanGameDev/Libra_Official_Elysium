@@ -55,6 +55,38 @@ public sealed class OrganisationsController(IOrganisationService service) : Cont
         [FromBody] RemoveMembershipRequest request, CancellationToken ct) => Respond(await service.RemoveMemberAsync(
             organisationId, userId, request.Reason, CorrelationId, ct));
 
+    [HttpPost("applications")]
+    [ProducesResponseType(typeof(OrganisationApplicationView), 201)]
+    public async Task<IActionResult> Apply(
+        [FromBody] ApplyOrganisationRequest request,
+        CancellationToken ct)
+    {
+        var result = await service.ApplyAsync(
+            request.Name, request.ContactEmail, request.Description, CorrelationId, ct);
+        return result.Status == 201
+            ? CreatedAtAction(nameof(Get), new { organisationId = result.Value!.Id }, result.Value)
+            : Respond(result);
+    }
+
+    [HttpGet("applications")]
+    [Authorize(Roles = $"{IdentityRoles.PartnerOfficer},{IdentityRoles.SystemAdministrator}")]
+    [ProducesResponseType(typeof(Page<OrganisationApplicationView>), 200)]
+    public async Task<IActionResult> ListApplications(
+        CancellationToken ct,
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = 20) =>
+        Respond(await service.ListApplicationsAsync(page, pageSize, ct));
+
+    [HttpPatch("applications/{organisationId:guid}")]
+    [Authorize(Roles = $"{IdentityRoles.PartnerOfficer},{IdentityRoles.SystemAdministrator}")]
+    [ProducesResponseType(typeof(OrganisationApplicationView), 200)]
+    public async Task<IActionResult> ReviewApplication(
+        Guid organisationId,
+        [FromBody] ReviewOrganisationApplicationRequest request,
+        CancellationToken ct) =>
+        Respond(await service.ReviewApplicationAsync(
+            organisationId, request.Approve, request.Reason, CorrelationId, ct));
+
     private IActionResult Respond<T>(OrganisationResult<T> result)
     {
         if (result.Status == 204) return NoContent();

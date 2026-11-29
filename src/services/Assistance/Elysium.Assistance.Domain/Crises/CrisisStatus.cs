@@ -2,8 +2,9 @@ namespace Elysium.Assistance.Domain.Crises;
 
 public enum CrisisStatus
 {
-    Draft = 1,
     Active = 2,
-    Closed = 3,
-    Cancelled = 4
+    Monitoring = 5,
+    UnderControl = 6,
+    Resolved = 3,
+    Archived = 4
 }

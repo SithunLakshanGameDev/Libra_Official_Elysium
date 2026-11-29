@@ -42,7 +42,7 @@ public sealed class RequestHistoryServiceTests
 
         var result = await service.GetHistoryAsync(
             request.Id,
-            OwnerOnlyAccess(request.RequesterUserId),
+            OwnerOnlyAccess(request.RequesterUserId!.Value),
             CancellationToken.None);
 
         Assert.True(result.IsSuccess);
@@ -175,7 +175,7 @@ public sealed class RequestHistoryServiceTests
 
         var result = await service.GetHistoryAsync(
             request.Id,
-            OwnerOnlyAccess(request.RequesterUserId),
+            OwnerOnlyAccess(request.RequesterUserId!.Value),
             CancellationToken.None);
 
         Assert.True(result.IsSuccess);

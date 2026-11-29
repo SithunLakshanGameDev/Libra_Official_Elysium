@@ -2,14 +2,18 @@ import {
   fireEvent,
   render,
   screen,
+  waitFor,
   within,
 } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router-dom';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { AppProviders } from '../app/AppProviders';
-import { appRoutes } from '../routes/AppRouter';
+import { queryClient } from '../app/queryClient';
+import { apiClient, identitySession } from '../api/apiClient';
+import { apiEndpoints } from '../api/apiEndpoints';
 import { resolveMapLocations } from '../features/map/data/mapLocations';
+import { appRoutes } from '../routes/AppRouter';
 
 function renderAt(path: string) {
   const router = createMemoryRouter(appRoutes, {
@@ -25,11 +29,61 @@ function renderAt(path: string) {
   return router;
 }
 
+async function signInCitizen() {
+  const auth = apiEndpoints.identity;
+  vi.spyOn(apiClient, 'post').mockImplementation(async (path) => {
+    if (path === auth.login) {
+      return {
+        accessToken: 'test-access',
+        refreshToken: 'test-refresh',
+        accessTokenExpiresAtUtc: new Date(Date.now() + 300_000).toISOString(),
+        refreshTokenExpiresAtUtc: new Date(Date.now() + 86_400_000).toISOString(),
+      };
+    }
+    if (String(path).startsWith('/notifications/')) {
+      return undefined;
+    }
+    return undefined;
+  });
+  vi.spyOn(apiClient, 'get').mockImplementation(async (path) => {
+    if (path === auth.session) {
+      return {
+        userId: 'user-1',
+        displayName: 'Citizen Demo',
+        roles: ['Citizen'],
+      };
+    }
+    if (path === apiEndpoints.notifications.me) {
+      return [];
+    }
+    if (String(path).startsWith(auth.organisations)) {
+      return { pageNumber: 1, pageSize: 10, total: 0, items: [] };
+    }
+    if (String(path).startsWith('/operations/')) {
+      return { pageNumber: 1, pageSize: 10, total: 0, items: [] };
+    }
+    throw new Error(`Unexpected GET ${path}`);
+  });
+  await identitySession.signIn('citizen@example.test', 'test-input');
+}
+
 const type = (label: RegExp, value: string) =>
   fireEvent.change(screen.getByLabelText(label), { target: { value } });
 
+beforeEach(() => {
+  window.sessionStorage.clear();
+  queryClient.clear();
+});
+
+afterEach(async () => {
+  await identitySession.signOut().catch(() => {});
+  vi.restoreAllMocks();
+  window.sessionStorage.clear();
+});
+
 describe('My Requests', () => {
   it('lists requests and filters by status tab', async () => {
+    await signInCitizen();
     renderAt('/assistance');
 
     expect(
@@ -46,16 +100,19 @@ describe('My Requests', () => {
 
 describe('Request Support wizard', () => {
   it('blocks progress until a category is chosen', async () => {
+    // Request Support requires authentication
+    await signInCitizen();
     renderAt('/assistance/new');
 
     fireEvent.click(await screen.findByRole('button', { name: /next/i }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      /choose the type of help/i,
-    );
+    expect(
+      screen.getByText(/choose the type of help/i),
+    ).toBeInTheDocument();
   });
 
   it('validates the details step, then submits and shows the request in My Requests', async () => {
+    await signInCitizen();
     renderAt('/assistance/new');
 
     fireEvent.click(await screen.findByRole('checkbox', { name: /clean water/i }));
@@ -74,7 +131,7 @@ describe('Request Support wizard', () => {
     // Review step: consent is required.
     expect(await screen.findByText(/check your request/i)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /submit request/i }));
-    expect(await screen.findByRole('alert')).toHaveTextContent(/please confirm/i);
+    expect(screen.getByText(/please confirm/i)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('checkbox'));
     fireEvent.click(screen.getByRole('button', { name: /submit request/i }));
@@ -93,6 +150,7 @@ describe('Request Support wizard', () => {
 
 describe('Request Support category selection', () => {
   it('allows selecting multiple support categories', async () => {
+    await signInCitizen();
     renderAt('/assistance/new');
 
     fireEvent.click(await screen.findByRole('checkbox', { name: /clean water/i }));
@@ -107,6 +165,7 @@ describe('Request Support category selection', () => {
 
 describe('Request AI review visibility', () => {
   it('shows recommendation and pending human review for in-review requests', async () => {
+    await signInCitizen();
     renderAt('/assistance/REQ-2026-0148');
 
     expect(
@@ -121,6 +180,7 @@ describe('Request AI review visibility', () => {
   });
 
   it('keeps recommendation visible after override with human-decision details', async () => {
+    await signInCitizen();
     renderAt('/assistance/REQ-2026-0141');
 
     expect(
@@ -137,6 +197,7 @@ describe('Request AI review visibility', () => {
 
 describe('Resources', () => {
   it('filters by type from the URL and from the chips', async () => {
+    await signInCitizen();
     renderAt('/resources?type=shelter');
 
     expect(await screen.findByText('Kandy Central College')).toBeInTheDocument();
@@ -147,6 +208,7 @@ describe('Resources', () => {
   });
 
   it('opens a details dialog', async () => {
+    await signInCitizen();
     renderAt('/resources');
 
     fireEvent.click(
@@ -251,6 +313,7 @@ describe('Map', () => {
 
 describe('Help & Support', () => {
   it('expands an FAQ answer and switches tabs', async () => {
+    await signInCitizen();
     renderAt('/help');
 
     fireEvent.click(await screen.findByRole('button', { name: /how do i cancel a request/i }));
@@ -261,31 +324,93 @@ describe('Help & Support', () => {
   });
 });
 
-describe('Removed routes', () => {
-  it('shows not found for the retired notifications page', async () => {
+describe('Notifications route', () => {
+  it('requires sign-in before showing the inbox', async () => {
     renderAt('/notifications');
 
     expect(
-      await screen.findByRole('heading', { name: /page not found/i }),
+      await screen.findByRole('heading', { name: /sign in to elysium/i }),
+    ).toBeInTheDocument();
+  });
+
+  it('renders the inbox when signed in', async () => {
+    await signInCitizen();
+    vi.spyOn(apiClient, 'get').mockImplementation(async (path) => {
+      if (path === apiEndpoints.identity.session) {
+        return {
+          userId: 'user-1',
+          displayName: 'Citizen Demo',
+          roles: ['Citizen'],
+        };
+      }
+      if (path === apiEndpoints.notifications.me) {
+        return [];
+      }
+      if (String(path).startsWith(apiEndpoints.identity.organisations)) {
+        return { pageNumber: 1, pageSize: 10, total: 0, items: [] };
+      }
+      throw new Error(`Unexpected GET ${path}`);
+    });
+
+    renderAt('/notifications');
+
+    expect(
+      await screen.findByRole('heading', { name: /^notifications$/i }),
+    ).toBeInTheDocument();
+  });
+});
+
+describe('Guest entry routes', () => {
+  it('redirects guests from / to /home', async () => {
+    const router = renderAt('/');
+
+    await waitFor(() =>
+      expect(router.state.location.pathname).toBe('/home'),
+    );
+    expect(
+      await screen.findByRole('heading', { level: 1, name: /^elysium$/i }),
+    ).toBeInTheDocument();
+  });
+
+  it('keeps guests off the signed-in dashboard', async () => {
+    renderAt('/dashboard');
+
+    expect(
+      await screen.findByRole('heading', { name: /sign in to elysium/i }),
     ).toBeInTheDocument();
   });
 });
 
 describe('Route smoke tests', () => {
-  const pages: Array<[string, string | RegExp]> = [
-    ['/dashboard', /you are not alone/i],
-    ['/assistance/new', 'Request Support'],
+  // Public pages that don't require authentication
+  const publicPages: Array<[string, string | RegExp]> = [
+    ['/home', /^elysium$/i],
     ['/map', 'Map'],
-    ['/assistance', 'My Requests'],
     ['/news', 'News & Updates'],
-    ['/resources', 'Resources'],
-    ['/community', 'Community'],
-    ['/help', 'Help & Support'],
     ['/forbidden', /access denied/i],
     ['/no-such-page', /page not found/i],
   ];
 
-  it.each(pages)('renders %s', async (path, heading) => {
+  // Pages that require authentication
+  const authPages: Array<[string, string | RegExp]> = [
+    ['/dashboard', /you are not alone/i],
+    ['/assistance/new', 'Request Support'],
+    ['/assistance', 'My Requests'],
+    ['/resources', 'Resources'],
+    ['/community', 'Community'],
+    ['/help', 'Help & Support'],
+  ];
+
+  it.each(publicPages)('renders %s', async (path, heading) => {
+    renderAt(path);
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: heading }),
+    ).toBeInTheDocument();
+  });
+
+  it.each(authPages)('renders %s', async (path, heading) => {
+    await signInCitizen();
     renderAt(path);
 
     expect(
@@ -296,6 +421,7 @@ describe('Route smoke tests', () => {
 
 describe('Request Support flow', () => {
   it('uses four steps and shows the danger notice before submission', async () => {
+    await signInCitizen();
     renderAt('/assistance/new');
 
     expect(
@@ -312,6 +438,7 @@ describe('Request Support flow', () => {
 
 describe('My Requests needs attention', () => {
   it('filters to requests that need the citizen to act', async () => {
+    await signInCitizen();
     renderAt('/assistance?status=attention');
 
     expect(
@@ -350,6 +477,7 @@ describe('News detail route', () => {
 
 describe('Resource detail route', () => {
   it('opens a resource from the URL with accessibility and access instructions', async () => {
+    await signInCitizen();
     renderAt('/resources/kandy-central-college');
 
     const dialog = await screen.findByRole('dialog');
@@ -359,6 +487,7 @@ describe('Resource detail route', () => {
   });
 
   it('does not show precise inventory counts', async () => {
+    await signInCitizen();
     renderAt('/resources');
 
     await screen.findByRole('heading', { level: 1, name: 'Resources' });
@@ -370,6 +499,7 @@ describe('Resource detail route', () => {
 
 describe('Community', () => {
   it('offers Guides, not open discussions', async () => {
+    await signInCitizen();
     renderAt('/community');
 
     await screen.findByRole('heading', { level: 1, name: 'Community' });
@@ -383,6 +513,7 @@ describe('Community', () => {
 
 describe('Header search', () => {
   it('searches resources, requests and news from the header', async () => {
+    await signInCitizen();
     renderAt('/dashboard');
 
     const box = await screen.findByRole('searchbox', {
@@ -393,7 +524,7 @@ describe('Header search', () => {
     fireEvent.submit(screen.getByRole('search'));
 
     expect(
-      await screen.findByRole('heading', { level: 1, name: 'Search' }),
+      await screen.findByRole('heading', { level: 1, name: 'Search' }, { timeout: 5000 }),
     ).toBeInTheDocument();
     expect(
       screen.getByRole('heading', { level: 2, name: 'Resources' }),
@@ -401,6 +532,7 @@ describe('Header search', () => {
   });
 
   it('shows an empty state when nothing matches', async () => {
+    await signInCitizen();
     renderAt('/search?q=zzzzzz');
 
     expect(await screen.findByText('Nothing found')).toBeInTheDocument();

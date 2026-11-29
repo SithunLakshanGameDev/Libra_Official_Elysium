@@ -89,3 +89,76 @@ public sealed class VolunteerAssignedPayload
 
     public Guid VolunteerId { get; init; }
 }
+
+public sealed class VolunteerParticipationRequestedPayload
+{
+    public Guid ParticipationRequestId { get; init; }
+
+    public Guid CoordinatorUserId { get; init; }
+
+    public Guid VolunteerUserId { get; init; }
+
+    public string? OpportunityName { get; init; }
+
+    public string? ReferenceNumber { get; init; }
+}
+
+public sealed class VolunteerAssignmentConfirmedPayload
+{
+    public Guid AssignmentId { get; init; }
+
+    public Guid VolunteerUserId { get; init; }
+
+    public string? VolunteerEmail { get; init; }
+
+    public string? OpportunityName { get; init; }
+
+    public string? ReferenceNumber { get; init; }
+
+    public string? Location { get; init; }
+
+    public string? ScheduledAtUtc { get; init; }
+
+    public string? ReportingInstructions { get; init; }
+
+    public string? CancelInstructions { get; init; }
+}
+
+public sealed class VolunteerAssignmentCancelledPayload
+{
+    public Guid AssignmentId { get; init; }
+
+    public Guid CoordinatorUserId { get; init; }
+
+    public Guid VolunteerUserId { get; init; }
+
+    public string? OpportunityName { get; init; }
+
+    public string? Reason { get; init; }
+}
+
+public sealed class VolunteerApplicationDecisionPayload
+{
+    public Guid ApplicationId { get; init; }
+
+    public Guid VolunteerUserId { get; init; }
+
+    public string? Decision { get; init; }
+
+    public string? OpportunityName { get; init; }
+}
+
+public sealed class AlertPublishedPayload
+{
+    public Guid AlertId { get; init; }
+
+    public string? Severity { get; init; }
+
+    public string? Title { get; init; }
+
+    public string? Body { get; init; }
+
+    public string? TargetRole { get; init; }
+
+    public string? Link { get; init; }
+}

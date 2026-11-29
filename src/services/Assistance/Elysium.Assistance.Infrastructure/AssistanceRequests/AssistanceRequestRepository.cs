@@ -123,7 +123,8 @@ public sealed class AssistanceRequestRepository
                     .ToArray();
 
             query = query.Where(request =>
-                request.RequesterUserId == userId
+                request.RequesterUserId.HasValue
+                && request.RequesterUserId.Value == userId
                 || permittedCrisisIds.Contains(
                     request.CrisisId)
                 || (

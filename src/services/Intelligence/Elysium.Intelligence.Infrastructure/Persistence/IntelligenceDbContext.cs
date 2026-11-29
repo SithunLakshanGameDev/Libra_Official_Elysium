@@ -26,6 +26,10 @@ public sealed class IntelligenceDbContext : DbContext
 
     public DbSet<OutboxMessage> OutboxMessages => Set<OutboxMessage>();
 
+    public DbSet<UserNotification> UserNotifications => Set<UserNotification>();
+
+    public DbSet<NotificationRead> NotificationReads => Set<NotificationRead>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(IntelligenceDbContext).Assembly);

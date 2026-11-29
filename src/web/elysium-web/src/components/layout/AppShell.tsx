@@ -1,57 +1,43 @@
 import { useEffect, useRef, useState } from 'react';
 
-import { ChevronLeft, ChevronRight, X } from 'lucide-react';
+import { AlertTriangle, ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { Box, Drawer, IconButton, Link, Tooltip } from '@mui/material';
-import { Outlet, ScrollRestoration, useLocation } from 'react-router-dom';
+import { Link as RouterLink, Outlet, ScrollRestoration, useLocation } from 'react-router-dom';
 
 import { routePaths } from '../../routes/routePaths';
-import { markAlertsAsSeen, markNewsAsSeen, useUnreadState } from '../../features/news/state/unreadState';
+import { useUnreadNotificationCount } from '../../features/notifications/api/notificationsApi';
+import { markNewsAsSeen, useUnreadState } from '../../features/news/state/unreadState';
+import { useAccount } from '../../hooks/useAccount';
 import { useNavigationMode } from '../../hooks/useNavigationMode';
 import { shellGlassSx } from '../../theme/surfaces';
 import { themeTokens } from '../../theme/tokens';
 import { AppHeader } from './AppHeader';
 import { AppNavigation } from './AppNavigation';
+import { ParticleBackground } from './ParticleBackground';
 
 const { navigationWidth, compactNavigationWidth } = themeTokens.layout;
-
-const ambientOrbs = [
-  { color: 'var(--shader-1)', size: '58vmax', duration: 22, keyframes: 'elysium-drift-a', position: { top: '-22vmax', left: '-14vmax' } },
-  { color: 'var(--shader-2)', size: '52vmax', duration: 25, keyframes: 'elysium-drift-b', position: { top: '-18vmax', right: '-16vmax' } },
-  { color: 'var(--shader-3)', size: '46vmax', duration: 19, keyframes: 'elysium-drift-c', position: { bottom: '-20vmax', left: '24vw' } },
-  { color: 'var(--shader-4)', size: '38vmax', duration: 17, keyframes: 'elysium-drift-a', position: { top: '30vh', right: '-12vmax' } },
-];
-
-const ambientKeyframes = {
-  '@keyframes elysium-drift-a': {
-    from: { transform: 'translate3d(0, 0, 0) scale(1)' },
-    to: { transform: 'translate3d(4vmax, 3vmax, 0) scale(1.08)' },
-  },
-  '@keyframes elysium-drift-b': {
-    from: { transform: 'translate3d(0, 0, 0) scale(1.04)' },
-    to: { transform: 'translate3d(-5vmax, 4vmax, 0) scale(0.96)' },
-  },
-  '@keyframes elysium-drift-c': {
-    from: { transform: 'translate3d(0, 0, 0) scale(0.98)' },
-    to: { transform: 'translate3d(3vmax, -4vmax, 0) scale(1.06)' },
-  },
-} as const;
+const SIDEBAR_INSET = 12;
+const SIDEBAR_RADIUS = 24;
 
 /**
  * Scrolling model: the document is the only page-level scroller.
- *  - The sidebar is sticky at the full viewport height and never moves.
+ *  - The sidebar is a sticky floating glass panel and never moves with page scroll.
  *  - The main column is ordinary flow, so there is one scrollbar.
  *  - Local scroll regions exist only where a list is deliberately constrained.
  */
 export function AppShell() {
   const location = useLocation();
   const navigation = useNavigationMode();
-  const { hasUnreadAlerts, hasUnreadNews } = useUnreadState();
+  const { hasUnreadNews } = useUnreadState();
+  const { hasUnread: hasUnreadNotifications } = useUnreadNotificationCount();
+  const { isSignedIn } = useAccount();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
 
   const usesDrawer = navigation.resolved === 'drawer';
   const sidebarWidth =
     navigation.resolved === 'compact' ? compactNavigationWidth : navigationWidth;
+  const sidebarColumnWidth = `calc(${sidebarWidth} + ${SIDEBAR_INSET * 2}px)`;
 
   const closeDrawer = () => setDrawerOpen(false);
 
@@ -59,10 +45,6 @@ export function AppShell() {
     if (!location.pathname.startsWith(routePaths.news)) return;
 
     markNewsAsSeen();
-    const type = new URLSearchParams(location.search).get('type');
-    if (type === 'alert') {
-      markAlertsAsSeen();
-    }
   }, [location.pathname, location.search]);
 
   return (
@@ -74,42 +56,10 @@ export function AppShell() {
         minWidth: 0,
         overflowX: 'clip',
         backgroundColor: themeTokens.color.canvas.base,
+        backgroundImage: themeTokens.gradient.application,
       }}
     >
-      <Box
-        aria-hidden="true"
-        sx={{
-          position: 'fixed',
-          inset: 0,
-          zIndex: 0,
-          overflow: 'hidden',
-          pointerEvents: 'none',
-          backgroundImage: [
-            'radial-gradient(ellipse 70% 50% at 50% 120%, var(--shader-5), transparent 70%)',
-            'url(/assets/patterns/topo.svg)',
-          ].join(', '),
-          backgroundRepeat: 'no-repeat, repeat',
-          backgroundSize: 'cover, 240px 240px',
-        }}
-      >
-        {ambientOrbs.map((orb) => (
-          <Box
-            key={orb.color}
-            sx={{
-              position: 'absolute',
-              ...orb.position,
-              width: orb.size,
-              height: orb.size,
-              borderRadius: '50%',
-              background: `radial-gradient(circle at 50% 50%, ${orb.color}, transparent 68%)`,
-              filter: 'blur(24px)',
-              willChange: 'transform',
-              animation: `${orb.keyframes} ${orb.duration}s ease-in-out infinite alternate`,
-              ...ambientKeyframes,
-            }}
-          />
-        ))}
-      </Box>
+      <ParticleBackground />
 
       <Link
         href="#main-content"
@@ -146,7 +96,7 @@ export function AppShell() {
           display: 'grid',
           gridTemplateColumns: usesDrawer
             ? 'minmax(0, 1fr)'
-            : `${sidebarWidth} minmax(0, 1fr)`,
+            : `${sidebarColumnWidth} minmax(0, 1fr)`,
           width: '100%',
           maxWidth: themeTokens.layout.contentMaxWidth,
           minWidth: 0,
@@ -161,16 +111,19 @@ export function AppShell() {
             aria-label="Application navigation"
             sx={{
               position: 'sticky',
-              top: 0,
+              top: `${SIDEBAR_INSET}px`,
               alignSelf: 'start',
               width: sidebarWidth,
-              height: '100dvh',
+              height: `calc(100dvh - ${SIDEBAR_INSET * 2}px)`,
+              m: `${SIDEBAR_INSET}px`,
               zIndex: 3,
               overflow: 'visible',
+              borderRadius: `${SIDEBAR_RADIUS}px`,
               ...shellGlassSx,
-              boxShadow: 'none',
-              borderRight: `1px solid var(--glass-border)`,
-              transition: `width ${themeTokens.motion.deliberate}ms ${themeTokens.motion.easeOut}`,
+              transition: [
+                `width ${themeTokens.motion.deliberate}ms ${themeTokens.motion.easeOut}`,
+                `border-radius ${themeTokens.motion.deliberate}ms ${themeTokens.motion.easeOut}`,
+              ].join(', '),
             }}
           >
             <Box
@@ -179,7 +132,7 @@ export function AppShell() {
                 minHeight: 0,
                 overflowX: 'hidden',
                 overflowY: 'hidden',
-                borderRadius: 0,
+                borderRadius: 'inherit',
               }}
             >
               <AppNavigation
@@ -213,11 +166,11 @@ export function AppShell() {
                     width: 24,
                     height: 24,
                     color: themeTokens.color.ink[700],
-                    backgroundColor: 'var(--glass-fill-strong)',
-                    border: `1px solid var(--glass-border)`,
-                    boxShadow: themeTokens.shadow.surface,
+                    backgroundColor: 'var(--panel-bg-strong)',
                     backdropFilter: themeTokens.glass.filter,
                     WebkitBackdropFilter: themeTokens.glass.filter,
+                    border: `1px solid var(--glass-border)`,
+                    boxShadow: themeTokens.shadow.surface,
                     transition: [
                       `background-color ${themeTokens.motion.standard}ms ${themeTokens.motion.easeInOut}`,
                       `color ${themeTokens.motion.standard}ms ${themeTokens.motion.easeInOut}`,
@@ -266,8 +219,42 @@ export function AppShell() {
           <AppHeader
             menuButtonRef={menuButtonRef}
             onOpenMenu={usesDrawer ? () => setDrawerOpen(true) : undefined}
-            hasUnreadAlerts={hasUnreadAlerts}
+            hasUnreadNotifications={
+              isSignedIn && hasUnreadNotifications
+            }
           />
+
+          {/* Emergency banner for guests */}
+          {!isSignedIn && (
+            <Box
+              component={RouterLink}
+              to={routePaths.emergency}
+              sx={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: 1.5,
+                px: 2,
+                py: 1,
+                mb: 2,
+                borderRadius: themeTokens.radius.control,
+                backgroundColor: 'var(--danger-bg)',
+                border: '1px solid var(--danger-border)',
+                color: 'var(--critical)',
+                fontSize: '0.85rem',
+                fontWeight: 600,
+                textDecoration: 'none',
+                transition: `all ${themeTokens.motion.standard}ms ${themeTokens.motion.easeOut}`,
+                '&:hover': {
+                  backgroundColor: 'var(--danger-bg-strong)',
+                  borderColor: 'var(--critical)',
+                },
+              }}
+            >
+              <AlertTriangle size={18} strokeWidth={2} aria-hidden="true" />
+              In immediate danger? Call local emergency services or submit a request here
+            </Box>
+          )}
 
           <Box component="main" id="main-content" tabIndex={-1} sx={{ minWidth: 0 }}>
             <Outlet />
@@ -287,9 +274,7 @@ export function AppShell() {
           slotProps={{
             backdrop: {
               sx: {
-                backgroundColor: 'rgba(2, 6, 23, 0.38)',
-                backdropFilter: 'blur(6px)',
-                WebkitBackdropFilter: 'blur(6px)',
+                backgroundColor: '#012a4a',
               },
             },
             transition: {
@@ -302,11 +287,9 @@ export function AppShell() {
                 display: 'flex',
                 flexDirection: 'column',
                 height: '100%',
-                border: 0,
-                borderRight: `1px solid var(--glass-border)`,
+                borderRadius: `0 ${SIDEBAR_RADIUS}px ${SIDEBAR_RADIUS}px 0`,
+                overflow: 'hidden',
                 ...shellGlassSx,
-                backgroundColor: 'var(--sidebar-bg)',
-                boxShadow: themeTokens.shadow.floating,
               },
             },
           }}

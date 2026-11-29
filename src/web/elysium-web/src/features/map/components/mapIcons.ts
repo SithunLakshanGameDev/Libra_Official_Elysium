@@ -20,12 +20,8 @@ function pinHtml(color: string, glyph: string, size: number, active: boolean) {
       border-radius:50%;
       background:${color};
       border:3px solid var(--panel-bg);
-      box-shadow:${
-        active
-          ? `0 0 0 4px ${color}55, 0 8px 18px rgba(20,43,69,0.28)`
-          : '0 6px 14px rgba(20,43,69,0.2)'
-      };
-      color:#fff;
+      box-shadow:${active ? '0 0 0 4px var(--nav-active-border)' : 'none'};
+      color:#edf2fb;
       display:grid;
       place-items:center;
       font-size:${active ? 17 : 14}px;
@@ -88,5 +84,5 @@ export function requestIcon(active: boolean) {
 }
 
 export function userLocationIcon() {
-  return cachedDivIcon('user', '#347CC7', '•', false);
+  return cachedDivIcon('user', '#2a6f97', '•', false);
 }

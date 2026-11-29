@@ -370,10 +370,10 @@ function ResourceRow({
           minHeight: 38,
           px: 2.25,
           color: themeTokens.color.focus,
-          backgroundColor: 'rgba(67, 88, 201, 0.07)',
+          backgroundColor: 'var(--surface-hover)',
           border: 0,
 
-          '&:hover': { border: 0, backgroundColor: 'rgba(67, 88, 201, 0.13)' },
+          '&:hover': { border: 0, backgroundColor: 'var(--nav-active-bg)' },
         }}
       >
         View Details

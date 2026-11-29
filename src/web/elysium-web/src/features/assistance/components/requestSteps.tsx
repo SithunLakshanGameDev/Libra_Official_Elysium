@@ -30,6 +30,7 @@ export interface RequestForm {
   phone: string;
   needs: SpecialNeed[];
   consent: boolean;
+  attachmentNames: string[];
 }
 
 export const emptyForm: RequestForm = {
@@ -42,6 +43,7 @@ export const emptyForm: RequestForm = {
   phone: '',
   needs: [],
   consent: false,
+  attachmentNames: [],
 };
 
 type Errors = Record<string, string>;
@@ -253,9 +255,9 @@ export function DetailsStep({ form, errors, onChange }: StepProps) {
               mt: 1.5,
               p: 1.75,
               borderRadius: '14px',
-              color: '#8A1C2B',
+              color: 'var(--tone-red-fg)',
               backgroundColor: 'var(--tone-red-bg)',
-              border: '1px solid rgba(210, 58, 82, 0.3)',
+              border: '1px solid var(--danger-border)',
             }}
           >
             <CircleAlert size={18} strokeWidth={1.75} style={{ flexShrink: 0 }} />
@@ -349,6 +351,53 @@ export function DetailsStep({ form, errors, onChange }: StepProps) {
             errors.phone ?? 'Only shared with verified responders.'
           }
         />
+
+        <Box>
+          <Typography
+            component="label"
+            htmlFor="request-attachments"
+            sx={{
+              display: 'block',
+              mb: 0.75,
+              color: themeTokens.color.ink[800],
+              fontSize: '0.85rem',
+              fontWeight: 650,
+            }}
+          >
+            Photos (optional)
+          </Typography>
+          <Button
+            component="label"
+            variant="outlined"
+            sx={{ textTransform: 'none' }}
+          >
+            Choose images
+            <input
+              id="request-attachments"
+              hidden
+              type="file"
+              accept="image/*"
+              multiple
+              onChange={(event) => {
+                const files = Array.from(event.target.files ?? []);
+                onChange({
+                  attachmentNames: files.map((file) => file.name),
+                });
+              }}
+            />
+          </Button>
+          <Typography
+            sx={{
+              mt: 0.75,
+              color: themeTokens.color.ink[600],
+              fontSize: '0.78rem',
+            }}
+          >
+            {form.attachmentNames.length
+              ? `Attached: ${form.attachmentNames.join(', ')} (names only — uploads are not connected yet)`
+              : 'File names are stored locally only. Uploads are not connected yet.'}
+          </Typography>
+        </Box>
       </Box>
 
       <Box component="fieldset" sx={fieldsetReset}>

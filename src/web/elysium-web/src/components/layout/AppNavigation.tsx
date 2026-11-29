@@ -9,14 +9,14 @@ import {
 } from '@mui/material';
 import { Link as RouterLink, useLocation } from 'react-router-dom';
 
+import { useAccount } from '../../hooks/useAccount';
 import { routePaths } from '../../routes/routePaths';
 import { themeTokens } from '../../theme/tokens';
 import { ElysiumBrand } from '../brand/ElysiumBrand';
 import { ElysiumMark } from '../brand/ElysiumMark';
 import {
+  getNavigationGroups,
   isCurrentRoute,
-  navigationGroups,
-  utilityItems,
   type NavigationItem,
 } from './navigationItems';
 import {
@@ -26,7 +26,6 @@ import {
   navItemLabelSx,
   navSectionLabelSx,
 } from './navItemStyles';
-import { SidebarFooter } from './SidebarFooter';
 
 const visuallyHidden = {
   position: 'absolute',
@@ -48,7 +47,9 @@ interface AppNavigationProps {
 
 export function AppNavigation({ variant, unreadNews = false, onNavigate }: AppNavigationProps) {
   const { pathname } = useLocation();
+  const { isSignedIn, roles } = useAccount();
   const compact = variant === 'compact';
+  const groups = getNavigationGroups({ isSignedIn, roles, unreadNews });
 
   return (
     <Box
@@ -103,18 +104,18 @@ export function AppNavigation({ variant, unreadNews = false, onNavigate }: AppNa
         aria-label="Primary navigation"
         sx={{ display: 'grid', gap: 0.25 }}
       >
-        {navigationGroups.map((group) => (
-          <Box key={group.id} sx={{ display: 'grid', gap: 0.25 }}>
+        {groups.map((group) => (
+          <Box key={group.id} sx={{ display: 'grid', gap: 0.25, mb: 0.75 }}>
             {!compact && (
               <Typography component="p" sx={navSectionLabelSx}>
                 {group.label}
               </Typography>
             )}
             <List disablePadding sx={{ display: 'grid', gap: 0.25 }}>
-              {group.items.map((item) => (
+              {group.items.map((navItem) => (
                 <NavLinkItem
-                  key={item.path}
-                  item={item}
+                  key={`${group.id}-${navItem.path}`}
+                  item={navItem}
                   unreadNews={unreadNews}
                   pathname={pathname}
                   compact={compact}
@@ -127,42 +128,6 @@ export function AppNavigation({ variant, unreadNews = false, onNavigate }: AppNa
       </Box>
 
       <Box sx={{ flexGrow: 1, minHeight: 16 }} />
-
-      <Box
-        sx={{
-          borderTop: `1px solid ${themeTokens.color.line.default}`,
-          pt: 1.25,
-          display: 'grid',
-          gap: 0.25,
-          alignSelf: compact ? 'center' : 'stretch',
-          width: compact ? 'auto' : '100%',
-        }}
-      >
-        {!compact && (
-          <Typography component="p" sx={navSectionLabelSx}>
-            Support
-          </Typography>
-        )}
-        <List
-          component="nav"
-          aria-label="Support navigation"
-          disablePadding
-          sx={{ display: 'grid', gap: 0.25 }}
-        >
-          {utilityItems.map((item) => (
-            <NavLinkItem
-              key={item.path}
-              item={item}
-              unreadNews={unreadNews}
-              pathname={pathname}
-              compact={compact}
-              onNavigate={onNavigate}
-            />
-          ))}
-        </List>
-
-        <SidebarFooter compact={compact} onNavigate={onNavigate} />
-      </Box>
     </Box>
   );
 }
@@ -182,7 +147,8 @@ function NavLinkItem({
 }) {
   const current = isCurrentRoute(item, pathname);
   const Icon = item.icon;
-  const hasNotification = item.path === routePaths.news ? unreadNews : Boolean(item.hasNotification);
+  const hasNotification =
+    item.path === routePaths.news ? unreadNews : Boolean(item.hasNotification);
 
   const button = (
     <ListItemButton
@@ -253,7 +219,8 @@ function NotificationMark({ compact }: { compact: boolean }) {
           flexShrink: 0,
           borderRadius: '50%',
           backgroundColor: themeTokens.color.semantic.critical,
-          boxShadow: '0 0 0 2px var(--app-bg), 0 0 8px rgba(225, 29, 72, 0.45)',
+          boxShadow: '0 0 0 2px var(--app-bg)',
+          outline: '2px solid var(--critical)',
         }}
       />
       {!compact && (

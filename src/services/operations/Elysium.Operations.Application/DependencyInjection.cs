@@ -13,6 +13,7 @@ public static class DependencyInjection
         services.AddScoped<ISkillService, SkillService>();
         services.AddScoped<IVolunteerService, VolunteerService>();
         services.AddScoped<ITaskService, TaskService>();
+        services.AddScoped<IOpportunityService, OpportunityService>();
         return services;
     }
 }

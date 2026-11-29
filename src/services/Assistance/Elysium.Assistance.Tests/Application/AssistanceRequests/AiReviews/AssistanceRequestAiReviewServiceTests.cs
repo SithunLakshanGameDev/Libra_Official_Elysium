@@ -53,7 +53,7 @@ public sealed class AssistanceRequestAiReviewServiceTests
             assistanceRequest.Id,
             request,
             OwnerOnlyAccess(
-                assistanceRequest.RequesterUserId),
+                assistanceRequest.RequesterUserId!.Value),
             CancellationToken.None);
 
         Assert.True(result.IsSuccess);
@@ -124,7 +124,7 @@ public sealed class AssistanceRequestAiReviewServiceTests
             CreateCaptureRequest(
                 intelligenceRecommendationId),
             OwnerOnlyAccess(
-                assistanceRequest.RequesterUserId),
+                assistanceRequest.RequesterUserId!.Value),
             CancellationToken.None);
 
         Assert.False(result.IsSuccess);
@@ -160,7 +160,7 @@ public sealed class AssistanceRequestAiReviewServiceTests
             assistanceRequest.Id,
             CreateCaptureRequest(Guid.NewGuid()),
             OwnerOnlyAccess(
-                assistanceRequest.RequesterUserId),
+                assistanceRequest.RequesterUserId!.Value),
             CancellationToken.None);
 
         Assert.False(result.IsSuccess);
@@ -797,7 +797,7 @@ public sealed class AssistanceRequestAiReviewServiceTests
         var result = await service.ListReviewsAsync(
             context.Request.Id,
             OwnerOnlyAccess(
-                context.Request.RequesterUserId),
+                context.Request.RequesterUserId!.Value),
             CancellationToken.None);
 
         Assert.True(result.IsSuccess);

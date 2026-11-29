@@ -11,65 +11,8 @@ namespace Elysium.Resources.Infrastructure.Persistence.Migrations
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.AlterColumn<byte[]>(
-                name: "RowVersion",
-                table: "Shortages",
-                type: "varbinary(8)",
-                maxLength: 8,
-                nullable: false,
-                oldClrType: typeof(byte[]),
-                oldType: "rowversion",
-                oldRowVersion: true);
-
-            migrationBuilder.AlterColumn<byte[]>(
-                name: "RowVersion",
-                table: "ResourceItems",
-                type: "varbinary(8)",
-                maxLength: 8,
-                nullable: false,
-                oldClrType: typeof(byte[]),
-                oldType: "rowversion",
-                oldRowVersion: true);
-
-            migrationBuilder.AlterColumn<byte[]>(
-                name: "RowVersion",
-                table: "Reservations",
-                type: "varbinary(8)",
-                maxLength: 8,
-                nullable: false,
-                oldClrType: typeof(byte[]),
-                oldType: "rowversion",
-                oldRowVersion: true);
-
-            migrationBuilder.AlterColumn<byte[]>(
-                name: "RowVersion",
-                table: "InventoryLocations",
-                type: "varbinary(8)",
-                maxLength: 8,
-                nullable: false,
-                oldClrType: typeof(byte[]),
-                oldType: "rowversion",
-                oldRowVersion: true);
-
-            migrationBuilder.AlterColumn<byte[]>(
-                name: "RowVersion",
-                table: "Dispatches",
-                type: "varbinary(8)",
-                maxLength: 8,
-                nullable: false,
-                oldClrType: typeof(byte[]),
-                oldType: "rowversion",
-                oldRowVersion: true);
-
-            migrationBuilder.AlterColumn<byte[]>(
-                name: "RowVersion",
-                table: "Allocations",
-                type: "varbinary(8)",
-                maxLength: 8,
-                nullable: false,
-                oldClrType: typeof(byte[]),
-                oldType: "rowversion",
-                oldRowVersion: true);
+            // Keep existing RowVersion columns as SQL Server rowversion/timestamp.
+            // Altering rowversion to varbinary(8) is not supported by SQL Server.
 
             migrationBuilder.CreateTable(
                 name: "StockBalances",
@@ -81,7 +24,7 @@ namespace Elysium.Resources.Infrastructure.Persistence.Migrations
                     QuantityOnHand = table.Column<decimal>(type: "decimal(18,4)", precision: 18, scale: 4, nullable: false),
                     QuantityReserved = table.Column<decimal>(type: "decimal(18,4)", precision: 18, scale: 4, nullable: false),
                     UpdatedAtUtc = table.Column<DateTime>(type: "datetime2", nullable: false),
-                    RowVersion = table.Column<byte[]>(type: "varbinary(8)", maxLength: 8, nullable: false)
+                    RowVersion = table.Column<byte[]>(type: "rowversion", rowVersion: true, nullable: false)
                 },
                 constraints: table =>
                 {
@@ -100,66 +43,6 @@ namespace Elysium.Resources.Infrastructure.Persistence.Migrations
         {
             migrationBuilder.DropTable(
                 name: "StockBalances");
-
-            migrationBuilder.AlterColumn<byte[]>(
-                name: "RowVersion",
-                table: "Shortages",
-                type: "rowversion",
-                rowVersion: true,
-                nullable: false,
-                oldClrType: typeof(byte[]),
-                oldType: "varbinary(8)",
-                oldMaxLength: 8);
-
-            migrationBuilder.AlterColumn<byte[]>(
-                name: "RowVersion",
-                table: "ResourceItems",
-                type: "rowversion",
-                rowVersion: true,
-                nullable: false,
-                oldClrType: typeof(byte[]),
-                oldType: "varbinary(8)",
-                oldMaxLength: 8);
-
-            migrationBuilder.AlterColumn<byte[]>(
-                name: "RowVersion",
-                table: "Reservations",
-                type: "rowversion",
-                rowVersion: true,
-                nullable: false,
-                oldClrType: typeof(byte[]),
-                oldType: "varbinary(8)",
-                oldMaxLength: 8);
-
-            migrationBuilder.AlterColumn<byte[]>(
-                name: "RowVersion",
-                table: "InventoryLocations",
-                type: "rowversion",
-                rowVersion: true,
-                nullable: false,
-                oldClrType: typeof(byte[]),
-                oldType: "varbinary(8)",
-                oldMaxLength: 8);
-
-            migrationBuilder.AlterColumn<byte[]>(
-                name: "RowVersion",
-                table: "Dispatches",
-                type: "rowversion",
-                rowVersion: true,
-                nullable: false,
-                oldClrType: typeof(byte[]),
-                oldType: "varbinary(8)",
-                oldMaxLength: 8);
-
-            migrationBuilder.AlterColumn<byte[]>(
-                name: "RowVersion",
-                table: "Allocations",
-                type: "rowversion",
-                rowVersion: true,
-                nullable: false,
-                oldClrType: typeof(byte[]),
-                oldType: "varbinary(8)",
-                oldMaxLength: 8);
         }
     }
 }

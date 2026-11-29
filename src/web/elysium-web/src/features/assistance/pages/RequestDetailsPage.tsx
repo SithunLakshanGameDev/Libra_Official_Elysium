@@ -21,13 +21,14 @@ import {
 } from '../../../components/page/PageCard';
 import { PageHeader } from '../../../components/layout/PageHeader';
 import { PageLayout } from '../../../components/layout/PageLayout';
+import { SampleDataNotice } from '../../../components/page/SampleDataNotice';
 import { routePaths } from '../../../routes/routePaths';
 import { softButtonSx } from '../../../theme/surfaces';
 import { themeTokens } from '../../../theme/tokens';
 import { helpCategoryById } from '../../shared/categories';
 import { RequestStatusChip } from '../components/RequestStatusChip';
 import { cancelRequest, useRequests } from '../state/requestsStore';
-import { needLabels, urgencyMeta } from '../statusMeta';
+import { needLabels, statusMeta, urgencyMeta } from '../statusMeta';
 import { ongoingStatuses } from '../types';
 
 export function RequestDetailsPage() {
@@ -61,6 +62,7 @@ export function RequestDetailsPage() {
   const canCancel = ongoingStatuses.includes(request.status);
 
   const details: Array<[string, string]> = [
+    ['Reference', request.id],
     ['Type of help', category.label],
     ['Urgency', urgencyMeta[request.urgency].label],
     [
@@ -78,6 +80,10 @@ export function RequestDetailsPage() {
     ],
     ['Contact number', request.phone],
     ['Submitted', request.submittedLabel],
+    [
+      'Assigned coordinator',
+      request.assignedCoordinator ?? 'Not assigned yet',
+    ],
   ];
 
   const recommendation = request.aiRecommendation;
@@ -154,6 +160,13 @@ export function RequestDetailsPage() {
           <Box sx={{ ml: 'auto' }}>
             <RequestStatusChip status={request.status} />
           </Box>
+        </Box>
+
+        <Box sx={{ mt: 2 }}>
+          <SampleDataNotice
+            title="Assistance service not yet connected"
+            children={`This request is stored in the browser local demo store. Status shown as ${statusMeta[request.status].label}. Live Assistance tracking requires JWT auth and a CrisisId on the API.`}
+          />
         </Box>
 
         <Typography
@@ -362,7 +375,7 @@ export function RequestDetailsPage() {
                     top: 30,
                     bottom: 2,
                     width: 2,
-                    backgroundColor: 'rgba(122, 105, 231, 0.25)',
+                    backgroundColor: 'var(--border-color)',
                   },
                 }}
               >

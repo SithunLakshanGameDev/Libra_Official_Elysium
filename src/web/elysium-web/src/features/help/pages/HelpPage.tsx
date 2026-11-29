@@ -96,7 +96,7 @@ export function HelpPage() {
           <PageCard
             sx={{
               backgroundColor: 'var(--danger-bg)',
-              border: '1px solid rgba(235, 111, 152, 0.25)',
+              border: '1px solid var(--critical)',
             }}
           >
             <RailTitle id="help-danger">In immediate danger?</RailTitle>
@@ -314,7 +314,7 @@ function SafetyPanel() {
           p: 1.75,
           borderRadius: '14px',
           backgroundColor: 'var(--danger-bg)',
-          border: '1px solid rgba(235, 111, 152, 0.35)',
+          border: '1px solid var(--critical)',
         }}
       >
         <Typography

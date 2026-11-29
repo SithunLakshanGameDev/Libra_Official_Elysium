@@ -37,3 +37,28 @@ export function distanceKmBetween(from: LatLng, to: LatLng): number {
 export function roundDistanceKm(km: number): number {
   return Math.round(km * 10) / 10;
 }
+
+export type RadiusUnit = 'm' | 'km';
+
+/** Convert a user-entered radius value to metres for Leaflet circles. */
+export function radiusToMetres(value: number, unit: RadiusUnit): number {
+  if (!Number.isFinite(value) || value < 0) {
+    return 0;
+  }
+
+  const metres = unit === 'km' ? value * 1000 : value;
+  return Math.round(metres);
+}
+
+/** Display radius in the chosen unit (for form fields). */
+export function metresToRadiusValue(metres: number, unit: RadiusUnit): number {
+  if (!Number.isFinite(metres) || metres < 0) {
+    return 0;
+  }
+
+  if (unit === 'km') {
+    return Math.round((metres / 1000) * 1000) / 1000;
+  }
+
+  return Math.round(metres);
+}

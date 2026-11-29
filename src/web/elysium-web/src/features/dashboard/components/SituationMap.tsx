@@ -254,7 +254,7 @@ function MapShell({
             <Typography sx={{ fontWeight: 700, fontSize: '0.85rem' }}>
               Affected area
             </Typography>
-            <Typography sx={{ fontSize: '0.75rem', color: '#5B6B7C' }}>
+            <Typography sx={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
               Sample corridor near your location.
             </Typography>
           </Popup>
@@ -289,7 +289,7 @@ function MapShell({
               >
                 {kindMeta[facility.kind].label}
               </Typography>
-              <Typography sx={{ mt: 0.5, fontSize: '0.75rem', color: '#5B6B7C' }}>
+              <Typography sx={{ mt: 0.5, fontSize: '0.75rem', color: 'var(--text-muted)' }}>
                 {facility.detail}
               </Typography>
               <Typography
@@ -332,7 +332,7 @@ function MapShell({
               >
                 Support request · {statusMeta[request.status].label}
               </Typography>
-              <Typography sx={{ mt: 0.5, fontSize: '0.75rem', color: '#5B6B7C' }}>
+              <Typography sx={{ mt: 0.5, fontSize: '0.75rem', color: 'var(--text-muted)' }}>
                 {request.detail}
               </Typography>
               <Typography
@@ -656,7 +656,7 @@ export function SituationMap({ onCountsChange }: SituationMapProps) {
     borderRadius: themeTokens.radius.card,
     border: `1px solid ${themeTokens.color.line.default}`,
     backgroundColor: 'var(--text-inverse)',
-    boxShadow: '0 8px 24px rgba(20, 43, 69, 0.06)',
+    boxShadow: 'none',
     minWidth: 0,
     width: '100%',
     height: {
@@ -687,7 +687,7 @@ export function SituationMap({ onCountsChange }: SituationMapProps) {
 
     '& .leaflet-popup-content-wrapper': {
       borderRadius: 10,
-      boxShadow: '0 8px 24px rgba(20, 43, 69, 0.12)',
+      boxShadow: 'none',
       maxWidth: 'min(280px, 85vw)',
     },
 

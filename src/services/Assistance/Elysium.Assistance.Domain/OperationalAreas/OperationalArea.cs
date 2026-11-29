@@ -2,18 +2,27 @@ namespace Elysium.Assistance.Domain.OperationalAreas;
 
 public sealed class OperationalArea
 {
+    public const int MinimumRadiusMetres = 50;
+
+    public const int MaximumRadiusMetres = 200_000;
+
     private OperationalArea()
     {
     }
 
     public OperationalArea(
         Guid crisisId,
-        string name,
+        string title,
         string description,
+        OperationalAreaSeverity severity,
         decimal latitude,
         decimal longitude,
-        decimal radiusKm)
+        int radiusMetres,
+        bool isPublic,
+        Guid createdByUserId)
     {
+        ValidateGeography(latitude, longitude, radiusMetres);
+
         if (crisisId == Guid.Empty)
         {
             throw new ArgumentException(
@@ -21,13 +30,98 @@ public sealed class OperationalArea
                 nameof(crisisId));
         }
 
-        if (string.IsNullOrWhiteSpace(name))
+        if (string.IsNullOrWhiteSpace(title))
         {
             throw new ArgumentException(
-                "Operational area name is required.",
-                nameof(name));
+                "Operational area title is required.",
+                nameof(title));
         }
 
+        if (createdByUserId == Guid.Empty)
+        {
+            throw new ArgumentException(
+                "Creator user ID is required.",
+                nameof(createdByUserId));
+        }
+
+        Id = Guid.NewGuid();
+        CrisisId = crisisId;
+        Title = title.Trim();
+        Description = description?.Trim() ?? string.Empty;
+        Severity = severity;
+        Latitude = latitude;
+        Longitude = longitude;
+        RadiusMetres = radiusMetres;
+        Status = OperationalAreaStatus.Active;
+        IsPublic = isPublic;
+        CreatedByUserId = createdByUserId;
+        CreatedAtUtc = DateTime.UtcNow;
+        UpdatedAtUtc = CreatedAtUtc;
+    }
+
+    public Guid Id { get; private set; }
+
+    public Guid CrisisId { get; private set; }
+
+    public string Title { get; private set; } = string.Empty;
+
+    public string Description { get; private set; } = string.Empty;
+
+    public OperationalAreaSeverity Severity { get; private set; }
+
+    public OperationalAreaStatus Status { get; private set; }
+
+    public bool IsPublic { get; private set; }
+
+    public decimal Latitude { get; private set; }
+
+    public decimal Longitude { get; private set; }
+
+    public int RadiusMetres { get; private set; }
+
+    public Guid CreatedByUserId { get; private set; }
+
+    public DateTime CreatedAtUtc { get; private set; }
+
+    public DateTime UpdatedAtUtc { get; private set; }
+
+    public byte[] RowVersion { get; private set; } = [];
+
+    public void Update(
+        string title,
+        string description,
+        OperationalAreaSeverity severity,
+        decimal latitude,
+        decimal longitude,
+        int radiusMetres,
+        bool isPublic,
+        OperationalAreaStatus status)
+    {
+        ValidateGeography(latitude, longitude, radiusMetres);
+
+        if (string.IsNullOrWhiteSpace(title))
+        {
+            throw new ArgumentException(
+                "Operational area title is required.",
+                nameof(title));
+        }
+
+        Title = title.Trim();
+        Description = description?.Trim() ?? string.Empty;
+        Severity = severity;
+        Latitude = latitude;
+        Longitude = longitude;
+        RadiusMetres = radiusMetres;
+        IsPublic = isPublic;
+        Status = status;
+        UpdatedAtUtc = DateTime.UtcNow;
+    }
+
+    public static void ValidateGeography(
+        decimal latitude,
+        decimal longitude,
+        int radiusMetres)
+    {
         if (latitude is < -90 or > 90)
         {
             throw new ArgumentOutOfRangeException(
@@ -42,36 +136,11 @@ public sealed class OperationalArea
                 "Longitude must be between -180 and 180.");
         }
 
-        if (radiusKm <= 0)
+        if (radiusMetres is < MinimumRadiusMetres or > MaximumRadiusMetres)
         {
             throw new ArgumentOutOfRangeException(
-                nameof(radiusKm),
-                "Radius must be greater than zero.");
+                nameof(radiusMetres),
+                $"Radius must be between {MinimumRadiusMetres} and {MaximumRadiusMetres} metres.");
         }
-
-        Id = Guid.NewGuid();
-        CrisisId = crisisId;
-        Name = name.Trim();
-        Description = description?.Trim() ?? string.Empty;
-        Latitude = latitude;
-        Longitude = longitude;
-        RadiusKm = radiusKm;
-        CreatedAtUtc = DateTime.UtcNow;
     }
-
-    public Guid Id { get; private set; }
-
-    public Guid CrisisId { get; private set; }
-
-    public string Name { get; private set; } = string.Empty;
-
-    public string Description { get; private set; } = string.Empty;
-
-    public decimal Latitude { get; private set; }
-
-    public decimal Longitude { get; private set; }
-
-    public decimal RadiusKm { get; private set; }
-
-    public DateTime CreatedAtUtc { get; private set; }
 }

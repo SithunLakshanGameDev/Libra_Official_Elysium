@@ -135,7 +135,7 @@ function RequestSupportButton() {
         minHeight: 44,
         px: 3,
         background: themeTokens.gradient.roseAction,
-        boxShadow: '0 10px 22px rgba(225, 77, 125, 0.26)',
+        boxShadow: 'none',
         '&:hover': {
           background: themeTokens.gradient.roseAction,
           filter: 'brightness(0.96)',
@@ -165,9 +165,8 @@ function SupportPanel({
           mt: 1.5,
           p: 2,
           borderRadius: '16px',
-          background:
-            'linear-gradient(135deg, rgba(253,231,240,0.95), rgba(250,232,244,0.8))',
-          border: '1px solid rgba(236, 111, 152, 0.14)',
+          background: 'var(--surface-secondary)',
+          border: '1px solid var(--border-color)',
         }}
       >
         <Box
@@ -187,7 +186,7 @@ function SupportPanel({
               height: 58,
               borderRadius: '50%',
               color: themeTokens.color.brand.rose,
-              backgroundColor: 'rgba(246, 160, 190, 0.35)',
+              backgroundColor: 'var(--nav-active-bg)',
 
               '& svg': {
                 fontSize: 28,

@@ -27,6 +27,7 @@ import { ArticleDialog } from '../components/ArticleDialog';
 import { NewsCover } from '../components/NewsCover';
 import { NewsItemMeta } from '../components/NewsItemMeta';
 import { categoryMeta, sourceMeta } from '../components/newsLabels';
+import { usePublicAlerts } from '../../assistance/api/emergencyOpsApi';
 import { newsArticles } from '../data/newsArticles';
 import type { NewsArticle, NewsCategory, SourceClassification } from '../types';
 
@@ -36,6 +37,7 @@ type Filter = (typeof filters)[number];
 const sourceKeys = Object.keys(sourceMeta) as SourceClassification[];
 
 export function NewsPage() {
+  const liveAlerts = usePublicAlerts();
   const [filter, setFilter] = useQueryState<Filter>('type', 'all', filters);
   const [query, setQuery] = useState('');
   const { articleId } = useParams();
@@ -136,6 +138,20 @@ export function NewsPage() {
           title="News & Updates"
           subtitle="Verified stories, official announcements and community updates."
         />
+
+        {(liveAlerts.data ?? []).length > 0 && (
+          <Box sx={{ mt: 2, display: 'grid', gap: 1 }}>
+            <Typography sx={{ fontWeight: 700, fontSize: '0.9rem' }}>
+              Live public alerts
+            </Typography>
+            {liveAlerts.data!.slice(0, 3).map((alert) => (
+              <Alert key={alert.id} severity="warning" variant="outlined">
+                <Typography sx={{ fontWeight: 700 }}>{alert.title}</Typography>
+                <Typography variant="body2">{alert.body}</Typography>
+              </Alert>
+            ))}
+          </Box>
+        )}
 
         {unavailable && (
           <Alert
@@ -256,15 +272,11 @@ function cardSurface(article: NewsArticle) {
     overflow: 'hidden',
     borderRadius: themeTokens.radius.card,
     backgroundColor: critical ? 'var(--danger-bg-strong)' : 'var(--panel-bg)',
-    backgroundImage: critical
-      ? 'linear-gradient(160deg, rgba(255,255,255,0.06) 0%, transparent 100%)'
-      : themeTokens.gradient.glass,
+    backgroundImage: 'none',
     border: critical
-      ? '2px solid #B42336'
+      ? '2px solid var(--critical)'
       : `1px solid ${themeTokens.color.line.subtle}`,
     boxShadow: themeTokens.shadow.surface,
-    backdropFilter: themeTokens.glass.filter,
-    WebkitBackdropFilter: themeTokens.glass.filter,
     opacity: article.state === 'withdrawn' ? 0.85 : 1,
   } as const;
 }

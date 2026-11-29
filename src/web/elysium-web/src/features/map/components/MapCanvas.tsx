@@ -1,4 +1,4 @@
-import { Crosshair, Navigation, X } from 'lucide-react';
+import { Crosshair, Maximize2, Minimize2, Navigation, X } from 'lucide-react';
 import {
   Box,
   Button,
@@ -7,10 +7,13 @@ import {
 } from '@mui/material';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  Circle,
   MapContainer,
   Marker,
   Polygon,
+  Popup,
   TileLayer,
+  Tooltip,
   useMap,
 } from 'react-leaflet';
 import type { LatLngBoundsExpression } from 'leaflet';
@@ -19,9 +22,22 @@ import { StatusChip } from '../../../components/page/Badges';
 import { directionsToCoordsUrl } from '../../shared/directions';
 import { availabilityMeta } from '../../shared/availability';
 import { themeTokens } from '../../../theme/tokens';
+import type { RiskArea, WeatherPoint } from '../api/weatherApi';
 import { kindMeta, mapCategoryColors } from '../data/mapLocations';
 import type { MapLocationWithDistance } from '../data/mapLocations';
 import type { LatLng } from '../geo';
+import {
+  affectedAreaFillOpacity,
+  affectedAreaSeverityColors,
+  affectedAreaSeverityLabels,
+  normalizeAffectedAreaSeverity,
+} from '../affectedAreaStyles';
+import type { PublicAffectedArea } from '../types/publicAffectedArea';
+import {
+  hazardLabels,
+  riskLevelColors,
+  riskLevelLabels,
+} from '../weatherStyles';
 import { facilityIcon, userLocationIcon } from './mapIcons';
 
 import 'leaflet/dist/leaflet.css';
@@ -38,6 +54,12 @@ interface MapCanvasProps {
   isDeviceLocation: boolean;
   locationStatus: 'loading' | 'ready' | 'denied' | 'unavailable';
   affectedAreaPolygon: [number, number][];
+  publicAffectedAreas?: PublicAffectedArea[];
+  riskAreas?: RiskArea[];
+  weatherPoints?: WeatherPoint[];
+  showShelters?: boolean;
+  showAffectedZones?: boolean;
+  showRiskOverlay?: boolean;
 }
 
 function buildSceneBounds(
@@ -127,9 +149,17 @@ export function MapCanvas({
   isDeviceLocation,
   locationStatus,
   affectedAreaPolygon,
+  publicAffectedAreas = [],
+  riskAreas = [],
+  weatherPoints = [],
+  showShelters = true,
+  showAffectedZones = true,
+  showRiskOverlay = true,
 }: MapCanvasProps) {
+  const mapWrapperRef = useRef<HTMLDivElement>(null);
   const [recenterToken, setRecenterToken] = useState(0);
   const [locateMessage, setLocateMessage] = useState<string | null>(null);
+  const [isFullscreen, setIsFullscreen] = useState(false);
 
   const selected = locations.find((location) => location.id === selectedId);
 
@@ -144,6 +174,32 @@ export function MapCanvas({
   const mapKey = isDeviceLocation
     ? `device:${userPosition.latitude.toFixed(4)},${userPosition.longitude.toFixed(4)}`
     : `fallback:${locationStatus}`;
+
+  useEffect(() => {
+    const onFullscreenChange = () => {
+      setIsFullscreen(document.fullscreenElement === mapWrapperRef.current);
+    };
+
+    document.addEventListener('fullscreenchange', onFullscreenChange);
+    return () => document.removeEventListener('fullscreenchange', onFullscreenChange);
+  }, []);
+
+  const handleToggleFullscreen = async () => {
+    const element = mapWrapperRef.current;
+    if (!element) {
+      return;
+    }
+
+    try {
+      if (document.fullscreenElement === element) {
+        await document.exitFullscreen();
+      } else {
+        await element.requestFullscreen();
+      }
+    } catch {
+      setLocateMessage('Fullscreen is not available in this browser.');
+    }
+  };
 
   const handleLocate = () => {
     if (!isDeviceLocation) {
@@ -162,15 +218,18 @@ export function MapCanvas({
 
   return (
     <Box
+      ref={mapWrapperRef}
       role="group"
       aria-label="Map of shelters, medical support, resource hubs and volunteer points near you"
       sx={{
         position: 'relative',
         isolation: 'isolate',
-        height: { xs: 380, md: 540 },
+        height: isFullscreen ? '100%' : { xs: 380, md: 540 },
+        minHeight: isFullscreen ? '100vh' : undefined,
         overflow: 'hidden',
-        borderRadius: '18px',
-        border: `1px solid ${themeTokens.color.line.subtle}`,
+        borderRadius: isFullscreen ? 0 : '18px',
+        border: isFullscreen ? 0 : `1px solid ${themeTokens.color.line.subtle}`,
+        bgcolor: isFullscreen ? 'var(--app-bg)' : undefined,
 
         '& .leaflet-container': {
           width: '100%',
@@ -198,28 +257,107 @@ export function MapCanvas({
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
         />
 
-        <Polygon
-          positions={affectedAreaPolygon}
-          pathOptions={{
-            color: mapCategoryColors.affected,
-            weight: 2,
-            fillColor: mapCategoryColors.affected,
-            fillOpacity: 0.18,
-          }}
-        />
-
-        {locations.map((location) => (
-          <Marker
-            key={location.id}
-            position={[location.latitude, location.longitude]}
-            icon={facilityIcon(location.kind, location.id === selectedId)}
-            eventHandlers={{
-              click: () =>
-                onSelect(location.id === selectedId ? null : location.id),
+        {showAffectedZones && publicAffectedAreas.length === 0 ? (
+          <Polygon
+            positions={affectedAreaPolygon}
+            pathOptions={{
+              color: mapCategoryColors.affected,
+              weight: 2,
+              fillColor: mapCategoryColors.affected,
+              fillOpacity: 0.18,
             }}
-            opacity={location.availability === 'closed' ? 0.7 : 1}
           />
-        ))}
+        ) : null}
+
+        {showAffectedZones
+          ? publicAffectedAreas.map((area) => {
+              const severity = normalizeAffectedAreaSeverity(area.severity);
+              const color = affectedAreaSeverityColors[severity];
+              return (
+                <Circle
+                  key={area.id}
+                  center={[area.latitude, area.longitude]}
+                  radius={area.radiusMetres}
+                  pathOptions={{
+                    color,
+                    weight: 2,
+                    fillColor: color,
+                    fillOpacity: affectedAreaFillOpacity(severity),
+                  }}
+                >
+                  <Popup>
+                    <strong>
+                      {area.title} · {affectedAreaSeverityLabels[severity]}
+                    </strong>
+                    <div>{area.description}</div>
+                  </Popup>
+                </Circle>
+              );
+            })
+          : null}
+
+        {showRiskOverlay
+          ? riskAreas.map((area, index) => {
+              const color = riskLevelColors[area.level];
+              return (
+                <Circle
+                  key={`risk-${area.hazard}-${area.latitude}-${area.longitude}-${index}`}
+                  center={[area.latitude, area.longitude]}
+                  radius={area.radiusMeters}
+                  pathOptions={{
+                    color,
+                    weight: 2,
+                    fillColor: color,
+                    fillOpacity: area.level === 'critical' ? 0.35 : 0.22,
+                  }}
+                >
+                  <Popup>
+                    <strong>
+                      {riskLevelLabels[area.level]} · {hazardLabels[area.hazard]}
+                    </strong>
+                    <div>{area.reason}</div>
+                    <div>{area.advice}</div>
+                  </Popup>
+                </Circle>
+              );
+            })
+          : null}
+
+        {showRiskOverlay
+          ? weatherPoints.map((point, index) => (
+              <Circle
+                key={`wx-${point.latitude}-${point.longitude}-${index}`}
+                center={[point.latitude, point.longitude]}
+                radius={180}
+                pathOptions={{
+                  color: '#2a6f97',
+                  weight: 1,
+                  fillColor: '#89c2d9',
+                  fillOpacity: 0.55,
+                }}
+              >
+                <Tooltip direction="top" offset={[0, -4]} opacity={1}>
+                  {point.current.temperatureC.toFixed(1)}°C · wind{' '}
+                  {point.current.windSpeedKmh.toFixed(0)} km/h
+                </Tooltip>
+              </Circle>
+            ))
+          : null}
+
+        {showShelters
+          ? locations.map((location) => (
+              <Marker
+                key={location.id}
+                position={[location.latitude, location.longitude]}
+                icon={facilityIcon(location.kind, location.id === selectedId)}
+                eventHandlers={{
+                  click: () =>
+                    onSelect(location.id === selectedId ? null : location.id),
+                }}
+                opacity={location.availability === 'closed' ? 0.7 : 1}
+              />
+            ))
+          : null}
 
         {isDeviceLocation ? (
           <Marker
@@ -257,11 +395,33 @@ export function MapCanvas({
             borderRadius: '10px',
             color: themeTokens.color.ink[800],
             backgroundColor: 'var(--panel-bg)',
-            boxShadow: '0 8px 20px rgba(60,55,94,0.14)',
-            '&:hover': { backgroundColor: 'var(--text-inverse)' },
+            boxShadow: 'none',
+            border: '1px solid var(--border-color)',
+            '&:hover': { backgroundColor: 'var(--surface-hover)' },
           }}
         >
           <Crosshair size={16} strokeWidth={1.75} />
+        </IconButton>
+
+        <IconButton
+          aria-label={isFullscreen ? 'Exit fullscreen map' : 'Fullscreen map'}
+          onClick={() => void handleToggleFullscreen()}
+          sx={{
+            width: 38,
+            height: 38,
+            borderRadius: '10px',
+            color: themeTokens.color.ink[800],
+            backgroundColor: 'var(--panel-bg)',
+            boxShadow: 'none',
+            border: '1px solid var(--border-color)',
+            '&:hover': { backgroundColor: 'var(--surface-hover)' },
+          }}
+        >
+          {isFullscreen ? (
+            <Minimize2 size={16} strokeWidth={1.75} />
+          ) : (
+            <Maximize2 size={16} strokeWidth={1.75} />
+          )}
         </IconButton>
       </Box>
 
@@ -281,7 +441,8 @@ export function MapCanvas({
           backgroundColor: 'var(--panel-bg)',
           fontSize: '0.74rem',
           fontWeight: 700,
-          boxShadow: '0 6px 16px rgba(60,55,94,0.1)',
+          boxShadow: 'none',
+          border: '1px solid var(--border-color)',
         }}
       >
         <Box
@@ -312,7 +473,8 @@ export function MapCanvas({
             py: 0.75,
             borderRadius: '10px',
             backgroundColor: 'var(--panel-bg)',
-            boxShadow: '0 6px 16px rgba(60,55,94,0.12)',
+            boxShadow: 'none',
+            border: '1px solid var(--border-color)',
             color: themeTokens.color.ink[700],
             fontSize: '0.74rem',
           }}
@@ -412,7 +574,7 @@ export function MapCanvas({
               backgroundColor: themeTokens.color.brand.navy,
               backgroundImage: 'none',
               '&:hover': {
-                backgroundColor: '#0E1F33',
+                backgroundColor: 'var(--dark-1)',
                 backgroundImage: 'none',
               },
             }}

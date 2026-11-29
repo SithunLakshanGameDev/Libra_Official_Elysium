@@ -8,14 +8,20 @@ import {
 import { ReactQueryDevtools } from '@tanstack/react-query-devtools';
 import { SnackbarProvider } from 'notistack';
 
+import { SignInDialogProvider } from '../features/identity/context/SignInDialogContext';
 import { createAppTheme } from '../theme/createAppTheme';
 import { ThemeModeProvider, useThemeMode } from '../theme/ThemeModeContext';
 import { environment } from './config/environment';
 import { queryClient } from './queryClient';
 
+const themes = {
+  light: createAppTheme('light'),
+  dark: createAppTheme('dark'),
+} as const;
+
 function ThemedProviders({ children }: PropsWithChildren) {
   const { resolved } = useThemeMode();
-  const theme = createAppTheme(resolved);
+  const theme = themes[resolved];
 
   return (
     <ThemeProvider theme={theme}>
@@ -29,7 +35,7 @@ function ThemedProviders({ children }: PropsWithChildren) {
             horizontal: 'right',
           }}
         >
-          {children}
+          <SignInDialogProvider>{children}</SignInDialogProvider>
         </SnackbarProvider>
         {environment.appEnvironment === 'development' && (
           <ReactQueryDevtools initialIsOpen={false} />

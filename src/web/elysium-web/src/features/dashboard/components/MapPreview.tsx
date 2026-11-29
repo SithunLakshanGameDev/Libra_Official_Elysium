@@ -10,7 +10,7 @@ import {
 
 import { themeTokens } from '../../../theme/tokens';
 import { facilityIcon } from '../../map/components/mapIcons';
-import { resolveMapLocations } from '../../map/data/mapLocations';
+import { mapCategoryColors, resolveMapLocations } from '../../map/data/mapLocations';
 import { useUserLocation } from '../../map/hooks/useUserLocation';
 
 import 'leaflet/dist/leaflet.css';
@@ -137,10 +137,10 @@ export function MapPreview() {
         <Polygon
           positions={resolved.affectedAreaPolygon}
           pathOptions={{
-            color: 'rgba(236, 111, 152, 0.7)',
+            color: mapCategoryColors.affected,
             weight: 2,
-            fillColor: 'rgba(236, 111, 152, 0.2)',
-            fillOpacity: 1,
+            fillColor: mapCategoryColors.affected,
+            fillOpacity: 0.18,
           }}
         />
 
@@ -172,7 +172,8 @@ export function MapPreview() {
           backgroundColor: 'var(--panel-bg)',
           fontSize: '0.74rem',
           fontWeight: 600,
-          boxShadow: '0 6px 16px rgba(60,55,94,0.1)',
+          boxShadow: 'none',
+          border: '1px solid var(--border-color)',
           pointerEvents: 'none',
         }}
       >

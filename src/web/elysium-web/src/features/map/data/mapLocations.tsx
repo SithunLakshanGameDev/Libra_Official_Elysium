@@ -31,39 +31,39 @@ export const kindMeta: Record<
     label: 'Shelter',
     plural: 'Shelters',
     tone: 'blue',
-    color: '#347CC7',
+    color: '#2a6f97',
     icon: <Home size={ICON_SIZE_MD} strokeWidth={ICON_STROKE} aria-hidden="true" />,
   },
   medical: {
     label: 'Medical',
     plural: 'Medical',
     tone: 'mint',
-    color: '#1EA064',
+    color: '#01497c',
     icon: <Hospital size={ICON_SIZE_MD} strokeWidth={ICON_STROKE} aria-hidden="true" />,
   },
   resource: {
     label: 'Resource hub',
     plural: 'Resources',
     tone: 'lavender',
-    color: '#6B5CE0',
+    color: '#468faf',
     icon: <Boxes size={ICON_SIZE_MD} strokeWidth={ICON_STROKE} aria-hidden="true" />,
   },
   volunteer: {
     label: 'Volunteer point',
     plural: 'Volunteers',
     tone: 'gold',
-    color: '#D99024',
+    color: '#f48c06',
     icon: <Users size={ICON_SIZE_MD} strokeWidth={ICON_STROKE} aria-hidden="true" />,
   },
 };
 
 /** GIS category colours used by Situation Overview legend and filters. */
 export const mapCategoryColors = {
-  affected: '#C83F4B',
-  shelter: '#347CC7',
-  medical: '#1EA064',
-  resource: '#6B5CE0',
-  request: '#D99024',
+  affected: '#d00000',
+  shelter: '#2a6f97',
+  medical: '#01497c',
+  resource: '#468faf',
+  request: '#f48c06',
 } as const;
 
 interface MapLocationTemplate {

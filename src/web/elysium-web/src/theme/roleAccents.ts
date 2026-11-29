@@ -6,40 +6,46 @@ export interface RoleAccent {
   glow: string;
 }
 
+/** Role accents use approved dark/alert palette values only. */
 export const roleAccents: Record<AppRole, RoleAccent> = {
   Citizen: {
-    main: '#176B68',
-    soft: '#EAF2F1',
-    glow: 'rgba(23, 107, 104, 0.28)',
+    main: '#2a6f97',
+    soft: '#d7e3fc',
+    glow: '#b6ccfe',
   },
-
-  Coordinator: {
-    main: '#142B45',
-    soft: '#E8EEF4',
-    glow: 'rgba(20, 43, 69, 0.28)',
+  EmergencyCoordinator: {
+    main: '#dc2f02',
+    soft: '#e2eafc',
+    glow: '#f48c06',
   },
-
-  ResourceManager: {
-    main: '#176B68',
-    soft: '#EAF2F1',
-    glow: 'rgba(23, 107, 104, 0.28)',
+  CaseManager: {
+    main: '#468faf',
+    soft: '#d7e3fc',
+    glow: '#61a5c2',
   },
-
-  OperationsOfficer: {
-    main: '#347CC7',
-    soft: '#E8F1FA',
-    glow: 'rgba(52, 124, 199, 0.28)',
+  LogisticsManager: {
+    main: '#2c7da0',
+    soft: '#d7e3fc',
+    glow: '#89c2d9',
   },
-
-  IntelligenceAnalyst: {
-    main: '#142B45',
-    soft: '#E8EEF4',
-    glow: 'rgba(20, 43, 69, 0.28)',
+  ShelterAdministrator: {
+    main: '#01497c',
+    soft: '#ccdbfd',
+    glow: '#468faf',
   },
-
-  Administrator: {
-    main: '#D99024',
-    soft: '#FBF3E6',
-    glow: 'rgba(217, 144, 36, 0.28)',
+  VolunteerCoordinator: {
+    main: '#e85d04',
+    soft: '#e2eafc',
+    glow: '#faa307',
+  },
+  PartnerOfficer: {
+    main: '#61a5c2',
+    soft: '#d7e3fc',
+    glow: '#89c2d9',
+  },
+  SystemAdministrator: {
+    main: '#9d0208',
+    soft: '#e2eafc',
+    glow: '#d00000',
   },
 };

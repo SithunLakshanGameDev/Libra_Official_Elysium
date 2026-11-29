@@ -5,6 +5,7 @@ import {
   Droplets,
   Grid2x2,
   Home,
+  Shirt,
   ShoppingBasket,
   Stethoscope,
 } from 'lucide-react';
@@ -18,6 +19,7 @@ export type HelpCategoryId =
   | 'medical'
   | 'shelter'
   | 'transport'
+  | 'clothing'
   | 'other';
 
 export interface HelpCategory {
@@ -64,6 +66,13 @@ export const helpCategories: HelpCategory[] = [
     description: 'Drinking and household water',
     icon: <Droplets size={ICON_SIZE_MD} strokeWidth={ICON_STROKE} aria-hidden="true" />,
     tone: 'blue',
+  },
+  {
+    id: 'clothing',
+    label: 'Clothing',
+    description: 'Clothes, shoes, blankets',
+    icon: <Shirt size={ICON_SIZE_MD} strokeWidth={ICON_STROKE} aria-hidden="true" />,
+    tone: 'lavender',
   },
   {
     id: 'other',

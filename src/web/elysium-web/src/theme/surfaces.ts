@@ -1,14 +1,14 @@
 import { cardHoverSx, interactiveTransitionSx, pressSx } from './motion';
 import { themeTokens } from './tokens';
 
-/** Shared glass surface recipe used by cards, shell chrome, and drawers. */
+/** Frosted glass surface used by cards, shell chrome, and drawers. */
 export const glassSurfaceSx = {
   border: '1px solid var(--glass-border)',
   backgroundColor: 'var(--glass-fill)',
   backgroundImage: themeTokens.gradient.glass,
   backdropFilter: themeTokens.glass.filter,
   WebkitBackdropFilter: themeTokens.glass.filter,
-  boxShadow: themeTokens.shadow.surface,
+  boxShadow: 'var(--glass-shadow)',
 } as const;
 
 /**
@@ -22,13 +22,13 @@ export const cardSurfaceSx = {
 
   '@media (hover: hover)': {
     '&:hover': {
-      borderColor: `color-mix(in srgb, ${themeTokens.color.brand.teal} 22%, var(--glass-border))`,
-      boxShadow: themeTokens.shadow.hover,
+      borderColor: 'var(--nav-active-border)',
+      backgroundColor: 'var(--panel-bg-strong)',
     },
   },
 } as const;
 
-/** Card that lifts slightly on hover (shadow/border only — no scale). */
+/** Card that responds on hover (border/background only — no scale). */
 export const interactiveCardSx = {
   ...cardSurfaceSx,
   ...cardHoverSx,
@@ -53,30 +53,27 @@ export const sectionIconSx = {
   },
 } as const;
 
-/** Primary cyan → periwinkle call-to-action button. */
+/** Primary call-to-action button. */
 export const primaryButtonSx = {
   minHeight: 44,
   px: 2.75,
   borderRadius: themeTokens.radius.control,
-  color: '#F8FAFC',
-  background: themeTokens.gradient.roseAction,
-  boxShadow: themeTokens.shadow.interactive,
+  color: 'var(--text-inverse)',
+  background: 'var(--primary)',
+  boxShadow: 'none',
   ...interactiveTransitionSx,
 
   '&:hover': {
-    background: themeTokens.gradient.roseAction,
-    filter: 'brightness(1.08) saturate(1.05)',
-    boxShadow: '0 14px 34px rgba(59, 130, 196, 0.32), inset 0 1px 0 rgba(255,255,255,0.22)',
+    background: 'var(--primary-hover)',
+    boxShadow: 'none',
   },
 
   '&:active': {
-    filter: 'brightness(0.96)',
     transform: 'scale(0.98)',
-    boxShadow: themeTokens.shadow.surface,
   },
 
   '&:disabled': {
-    color: '#F8FAFC',
+    color: 'var(--text-inverse)',
     opacity: 0.45,
     boxShadow: 'none',
   },
@@ -85,7 +82,7 @@ export const primaryButtonSx = {
 /** @deprecated Prefer primaryButtonSx — kept for existing imports. */
 export const roseButtonSx = primaryButtonSx;
 
-/** Quiet white button for secondary actions. */
+/** Quiet secondary action button. */
 export const softButtonSx = {
   minHeight: 40,
   px: 2.25,
@@ -99,13 +96,12 @@ export const softButtonSx = {
 
   '&:hover': {
     backgroundColor: themeTokens.color.surface.selected,
-    borderColor: `color-mix(in srgb, ${themeTokens.color.brand.teal} 35%, var(--glass-border))`,
+    borderColor: 'var(--nav-active-border)',
   },
 
   '&:active': {
     backgroundColor: themeTokens.color.surface.selected,
     transform: 'scale(0.98)',
-    boxShadow: themeTokens.shadow.surface,
   },
 
   '&:disabled': {
@@ -113,12 +109,12 @@ export const softButtonSx = {
   },
 } as const;
 
-/** Sidebar / drawer / header chrome glass. */
+/** Sidebar / drawer / header chrome. */
 export const shellGlassSx = {
   backgroundColor: 'var(--sidebar-bg)',
   backgroundImage: themeTokens.gradient.glass,
-  backdropFilter: themeTokens.glass.filterStrong,
-  WebkitBackdropFilter: themeTokens.glass.filterStrong,
-  borderColor: 'var(--glass-border)',
-  boxShadow: themeTokens.shadow.surface,
+  backdropFilter: themeTokens.glass.filter,
+  WebkitBackdropFilter: themeTokens.glass.filter,
+  border: '1px solid var(--glass-border)',
+  boxShadow: 'var(--glass-shadow)',
 } as const;

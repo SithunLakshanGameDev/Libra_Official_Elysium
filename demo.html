@@ -1,0 +1,329 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Elysium — Frontend Demo (Static Clone)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --app-bg: #EEF2F8; --sidebar-bg: rgba(248,250,252,0.68); --header-bg: rgba(248,250,252,0.70);
+      --panel-bg: rgba(255,255,255,0.62); --panel-bg-strong: rgba(255,255,255,0.84); --surface-secondary: rgba(241,245,249,0.70);
+      --surface-hover: rgba(224,236,250,0.78); --text-primary: #0F172A; --text-secondary: #475569; --text-muted: #64748B;
+      --text-inverse: #FFFFFF; --border-color: rgba(148,163,184,0.30); --input-bg: rgba(255,255,255,0.72);
+      --primary: #0E7490; --primary-hover: #155E75; --accent-periwinkle: #6366F1; --accent-ice: #38BDF8;
+      --icon-color: #475569; --divider-color: rgba(15,23,42,0.08);
+      --nav-active-bg: linear-gradient(135deg, rgba(14,116,144,0.12), rgba(99,102,241,0.10));
+      --nav-active-border: rgba(14,116,144,0.22);
+      --glass-blur: 16px; --glass-fill: rgba(255,255,255,0.62); --glass-border: rgba(148,163,184,0.28);
+      --glass-shadow: 0 10px 30px rgba(15,23,42,0.07), inset 0 1px 0 rgba(255,255,255,0.80);
+      --glass-shadow-hover: 0 16px 40px rgba(14,116,144,0.12);
+      --glass-gradient: linear-gradient(160deg, rgba(255,255,255,0.70) 0%, rgba(255,255,255,0.32) 55%, rgba(224,236,250,0.30) 100%);
+      --rose-action: linear-gradient(135deg, #0E7490 0%, #3B82C4 55%, #5B67D8 100%);
+      --radius-card: 16px; --radius-control: 10px; --radius-pill: 999px;
+    }
+    html[data-theme="dark"] {
+      --app-bg: #0B1120; --sidebar-bg: rgba(11,17,32,0.72); --header-bg: rgba(11,17,32,0.68);
+      --panel-bg: rgba(15,23,42,0.58); --panel-bg-strong: rgba(15,23,42,0.86); --surface-secondary: rgba(30,41,59,0.55);
+      --surface-hover: rgba(56,189,248,0.10); --text-primary: #F1F5F9; --text-secondary: #94A3B8; --text-muted: #7C8BA1;
+      --text-inverse: #0B1120; --border-color: rgba(255,255,255,0.08); --input-bg: rgba(15,23,42,0.62);
+      --primary: #7DD3FC; --primary-hover: #BAE6FD; --accent-periwinkle: #A5B4FC; --accent-ice: #7DD3FC;
+      --icon-color: #94A3B8; --divider-color: rgba(255,255,255,0.06);
+      --nav-active-bg: linear-gradient(135deg, rgba(125,211,252,0.14), rgba(165,180,252,0.10));
+      --nav-active-border: rgba(125,211,252,0.24);
+      --glass-fill: rgba(15,23,42,0.58); --glass-border: rgba(255,255,255,0.08);
+      --glass-shadow: 0 12px 32px rgba(2,6,23,0.45); --glass-shadow-hover: 0 18px 44px rgba(2,6,23,0.55);
+      --glass-gradient: linear-gradient(160deg, rgba(255,255,255,0.05) 0%, rgba(255,255,255,0.01) 60%, transparent 100%);
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; height: 100%; }
+    body {
+      font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
+      background: var(--app-bg); color: var(--text-primary);
+      -webkit-font-smoothing: antialiased;
+    }
+    .app { display: flex; height: 100vh; overflow: hidden; }
+    /* Sidebar */
+    .sidebar {
+      width: 240px; flex-shrink: 0; background: var(--sidebar-bg); backdrop-filter: blur(20px) saturate(1.1);
+      border-right: 1px solid var(--glass-border); display: flex; flex-direction: column; padding: 16px 12px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; padding: 8px 10px 16px; font-weight: 800; font-size: 18px;
+      font-family: 'Plus Jakarta Sans', sans-serif; }
+    .brand .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--primary); box-shadow: 0 0 10px var(--primary); }
+    .nav-group { margin: 8px 0; }
+    .nav-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); padding: 6px 10px; }
+    .nav-item {
+      display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 10px; cursor: pointer;
+      color: var(--text-secondary); font-size: 14px; font-weight: 500; transition: all 0.18s ease; border: 1px solid transparent;
+    }
+    .nav-item:hover { background: var(--surface-hover); color: var(--text-primary); }
+    .nav-item.active { background: var(--nav-active-bg); border-color: var(--nav-active-border); color: var(--primary); font-weight: 600; }
+    .nav-item .ico { width: 18px; text-align: center; }
+    .sidebar-footer { margin-top: auto; padding-top: 12px; border-top: 1px solid var(--glass-border); }
+    /* Header */
+    .header {
+      height: 64px; display: flex; align-items: center; justify-content: space-between; padding: 0 24px;
+      background: var(--header-bg); backdrop-filter: blur(20px) saturate(1.1); border-bottom: 1px solid var(--glass-border);
+    }
+    .search { flex: 1; max-width: 420px; margin: 0 24px; }
+    .search input {
+      width: 100%; padding: 9px 14px; border-radius: 10px; border: 1px solid var(--border-color);
+      background: var(--input-bg); color: var(--text-primary); font-size: 14px; outline: none;
+    }
+    .header-actions { display: flex; align-items: center; gap: 10px; }
+    .icon-btn {
+      width: 36px; height: 36px; border-radius: 10px; border: 1px solid var(--border-color);
+      background: var(--glass-fill); color: var(--icon-color); cursor: pointer; display: grid; place-items: center;
+    }
+    .avatar { width: 36px; height: 36px; border-radius: 50%; background: var(--primary); color: var(--text-inverse);
+      display: grid; place-items: center; font-weight: 700; font-size: 14px; }
+    /* Main */
+    .main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+    .content { flex: 1; overflow: auto; padding: 24px; }
+    .page { display: none; }
+    .page.active { display: block; }
+    .page-header { margin-bottom: 20px; }
+    .page-header h1 { margin: 0; font-size: 26px; font-family: 'Plus Jakarta Sans', sans-serif; }
+    .page-header p { color: var(--text-muted); margin: 4px 0 0; font-size: 14px; }
+    .grid { display: grid; gap: 16px; }
+    .grid-4 { grid-template-columns: repeat(4, 1fr); }
+    .grid-3 { grid-template-columns: repeat(3, 1fr); }
+    .grid-2 { grid-template-columns: repeat(2, 1fr); }
+    @media (max-width: 900px) { .grid-4, .grid-3 { grid-template-columns: repeat(2,1fr); } .sidebar { display: none; } }
+    .card {
+      background: var(--panel-bg); border: 1px solid var(--glass-border); border-radius: var(--radius-card);
+      padding: 18px; backdrop-filter: blur(var(--glass-blur)); box-shadow: var(--glass-shadow); transition: box-shadow .2s;
+    }
+    .card:hover { box-shadow: var(--glass-shadow-hover); }
+    .card h3 { margin: 0 0 6px; font-size: 15px; }
+    .card .value { font-size: 28px; font-weight: 800; font-family: 'Plus Jakarta Sans', sans-serif; }
+    .card .sub { color: var(--text-muted); font-size: 12px; margin-top: 4px; }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: var(--radius-pill); font-size: 11px; font-weight: 600; }
+    .badge.teal { background: rgba(14,116,144,0.12); color: var(--primary); }
+    .badge.gold { background: rgba(217,144,36,0.12); color: #D99024; }
+    .badge.red { background: rgba(200,63,75,0.12); color: #C83F4B; }
+    .badge.slate { background: var(--surface-secondary); color: var(--text-secondary); }
+    .list { display: flex; flex-direction: column; gap: 10px; }
+    .list-item { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 12px;
+      background: var(--glass-fill); border: 1px solid var(--glass-border); }
+    .list-item .meta { flex: 1; }
+    .list-item .title { font-weight: 600; font-size: 14px; }
+    .list-item .desc { color: var(--text-muted); font-size: 12px; }
+    .btn {
+      padding: 9px 16px; border-radius: var(--radius-control); border: none; cursor: pointer; font-weight: 600; font-size: 13px;
+      background: var(--rose-action); color: #F8FAFC; box-shadow: 0 10px 28px rgba(14,116,144,0.22);
+    }
+    .btn.secondary { background: var(--glass-fill); color: var(--text-primary); border: 1px solid var(--border-color); box-shadow: none; }
+    .table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .table th, .table td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border-color); }
+    .table th { color: var(--text-muted); font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; }
+    .theme-toggle { cursor: pointer; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand"><span class="dot"></span> Elysium</div>
+      <div class="nav-group">
+        <div class="nav-label">Main</div>
+        <div class="nav-item active" data-page="dashboard"><span class="ico">🏠</span> Home</div>
+        <div class="nav-item" data-page="request"><span class="ico">🤝</span> Request Support</div>
+        <div class="nav-item" data-page="requests"><span class="ico">📄</span> My Requests</div>
+      </div>
+      <div class="nav-group">
+        <div class="nav-label">Explore</div>
+        <div class="nav-item" data-page="map"><span class="ico">🗺️</span> Map</div>
+        <div class="nav-item" data-page="news"><span class="ico">📰</span> News & Updates</div>
+        <div class="nav-item" data-page="resources"><span class="ico">📦</span> Resources</div>
+        <div class="nav-item" data-page="community"><span class="ico">👥</span> Community</div>
+      </div>
+      <div class="nav-group">
+        <div class="nav-label">Support</div>
+        <div class="nav-item" data-page="help"><span class="ico">❓</span> Help & Support</div>
+        <div class="nav-item" data-page="search"><span class="ico">🔍</span> Search</div>
+      </div>
+      <div class="sidebar-footer">
+        <div class="nav-item" data-page="settings"><span class="ico">⚙️</span> Settings</div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <header class="header">
+        <div class="brand" style="font-size:16px;">Elysium Platform</div>
+        <div class="search"><input placeholder="Search assistance, resources, shelters…" /></div>
+        <div class="header-actions">
+          <button class="icon-btn theme-toggle" id="themeToggle" title="Toggle theme">🌙</button>
+          <div class="avatar">SA</div>
+        </div>
+      </header>
+
+      <div class="content">
+        <!-- Dashboard -->
+        <section class="page active" id="page-dashboard">
+          <div class="page-header"><h1>Dashboard</h1><p>Welcome back. Here's your operational overview.</p></div>
+          <div class="grid grid-4" style="margin-bottom:16px;">
+            <div class="card"><h3>Active Requests</h3><div class="value">128</div><div class="sub">+12 this week</div></div>
+            <div class="card"><h3>Shelters Open</h3><div class="value">14</div><div class="sub">capacity 3,240</div></div>
+            <div class="card"><h3>Resources Allocated</h3><div class="value">842</div><div class="sub">units dispatched</div></div>
+            <div class="card"><h3>Volunteers Active</h3><div class="value">67</div><div class="sub">across 9 regions</div></div>
+          </div>
+          <div class="grid grid-2">
+            <div class="card">
+              <h3>Recent Assistance Requests</h3>
+              <div class="list">
+                <div class="list-item"><div>🆘</div><div class="meta"><div class="title">Medical support — District 4</div><div class="desc">Submitted 2h ago · EmergencyCoordinator</div></div><span class="badge red">Urgent</span></div>
+                <div class="list-item"><div>🏠</div><div class="meta"><div class="title">Shelter placement — Family of 5</div><div class="desc">Submitted 5h ago · CaseManager</div></div><span class="badge gold">Pending</span></div>
+                <div class="list-item"><div>📦</div><div class="meta"><div class="title">Food & water — Block C</div><div class="desc">Submitted 1d ago · LogisticsManager</div></div><span class="badge teal">In progress</span></div>
+              </div>
+            </div>
+            <div class="card">
+              <h3>Quick Actions</h3>
+              <div style="display:flex;flex-direction:column;gap:10px;">
+                <button class="btn" onclick="showPage('request')">➕ New Support Request</button>
+                <button class="btn secondary" onclick="showPage('map')">🗺️ View Crisis Map</button>
+                <button class="btn secondary" onclick="showPage('resources')">📦 Browse Resources</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Request Support -->
+        <section class="page" id="page-request">
+          <div class="page-header"><h1>Request Support</h1><p>Submit a new assistance request.</p></div>
+          <div class="card" style="max-width:640px;">
+            <div class="grid" style="gap:12px;">
+              <div><label style="font-size:13px;color:var(--text-muted);">Title</label><input style="width:100%;padding:9px 12px;border-radius:10px;border:1px solid var(--border-color);background:var(--input-bg);color:var(--text-primary);" placeholder="e.g. Medical support needed" /></div>
+              <div><label style="font-size:13px;color:var(--text-muted);">Category</label><select style="width:100%;padding:9px 12px;border-radius:10px;border:1px solid var(--border-color);background:var(--input-bg);color:var(--text-primary);"><option>Medical</option><option>Shelter</option><option>Food & Water</option><option>Logistics</option></select></div>
+              <div><label style="font-size:13px;color:var(--text-muted);">Description</label><textarea rows="4" style="width:100%;padding:9px 12px;border-radius:10px;border:1px solid var(--border-color);background:var(--input-bg);color:var(--text-primary);" placeholder="Describe the situation…"></textarea></div>
+              <div><label style="font-size:13px;color:var(--text-muted);">Urgency</label><select style="width:100%;padding:9px 12px;border-radius:10px;border:1px solid var(--border-color);background:var(--input-bg);color:var(--text-primary);"><option>Low</option><option>Medium</option><option>High</option><option>Critical</option></select></div>
+              <button class="btn">Submit Request</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- My Requests -->
+        <section class="page" id="page-requests">
+          <div class="page-header"><h1>My Requests</h1><p>Track the status of your submitted requests.</p></div>
+          <div class="card">
+            <table class="table">
+              <thead><tr><th>ID</th><th>Title</th><th>Category</th><th>Status</th><th>Submitted</th></tr></thead>
+              <tbody>
+                <tr><td>REQ-1042</td><td>Medical support — District 4</td><td>Medical</td><td><span class="badge red">Urgent</span></td><td>2h ago</td></tr>
+                <tr><td>REQ-1038</td><td>Shelter placement — Family of 5</td><td>Shelter</td><td><span class="badge gold">Pending</span></td><td>5h ago</td></tr>
+                <tr><td>REQ-1031</td><td>Food & water — Block C</td><td>Logistics</td><td><span class="badge teal">In progress</span></td><td>1d ago</td></tr>
+                <tr><td>REQ-1025</td><td>Volunteer dispatch — Zone B</td><td>Volunteers</td><td><span class="badge teal">In progress</span></td><td>2d ago</td></tr>
+                <tr><td>REQ-1019</td><td>Resource delivery — Clinic 7</td><td>Resources</td><td><span class="badge slate">Completed</span></td><td>4d ago</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- Map -->
+        <section class="page" id="page-map">
+          <div class="page-header"><h1>Crisis Map</h1><p>Geographic view of requests, shelters and resources.</p></div>
+          <div class="card" style="height:420px;display:grid;place-items:center;color:var(--text-muted);">
+            <div style="text-align:center;">
+              <div style="font-size:48px;">🗺️</div>
+              <p>Interactive map (Leaflet) renders here in the live app.</p>
+              <p style="font-size:12px;">Static clone — no backend required.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- News -->
+        <section class="page" id="page-news">
+          <div class="page-header"><h1>News & Updates</h1><p>Latest announcements and situation reports.</p></div>
+          <div class="grid grid-3">
+            <div class="card"><h3>Shelter capacity expanded in Zone A</h3><p class="sub">2 hours ago</p><p>200 additional beds now available.</p></div>
+            <div class="card"><h3>Resource convoy dispatched</h3><p class="sub">5 hours ago</p><p>Medical supplies en route to District 4.</p></div>
+            <div class="card"><h3>Volunteer briefing scheduled</h3><p class="sub">1 day ago</p><p>Orientation at 10:00 for new volunteers.</p></div>
+          </div>
+        </section>
+
+        <!-- Resources -->
+        <section class="page" id="page-resources">
+          <div class="page-header"><h1>Resources</h1><p>Inventory, reservations and allocations.</p></div>
+          <div class="card">
+            <table class="table">
+              <thead><tr><th>Item</th><th>Location</th><th>Stock</th><th>Status</th></tr></thead>
+              <tbody>
+                <tr><td>Medical kits</td><td>Depot A</td><td>320</td><td><span class="badge teal">Available</span></td></tr>
+                <tr><td>Water (L)</td><td>Depot B</td><td>12,400</td><td><span class="badge teal">Available</span></td></tr>
+                <tr><td>Tents</td><td>Depot A</td><td>48</td><td><span class="badge gold">Low</span></td></tr>
+                <tr><td>Blankets</td><td>Depot C</td><td>0</td><td><span class="badge red">Out</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- Community -->
+        <section class="page" id="page-community">
+          <div class="page-header"><h1>Community</h1><p>Partner organisations and volunteers.</p></div>
+          <div class="grid grid-2">
+            <div class="card"><h3>Partner Organisations</h3><p>12 active partners coordinating relief.</p></div>
+            <div class="card"><h3>Volunteer Pool</h3><p>234 registered, 67 active this week.</p></div>
+          </div>
+        </section>
+
+        <!-- Help -->
+        <section class="page" id="page-help">
+          <div class="page-header"><h1>Help & Support</h1><p>Guidance and contact information.</p></div>
+          <div class="card">
+            <p>For emergencies call the coordination hotline. For platform issues, contact support@elysium.example.</p>
+            <button class="btn secondary">Open Help Center</button>
+          </div>
+        </section>
+
+        <!-- Search -->
+        <section class="page" id="page-search">
+          <div class="page-header"><h1>Search</h1><p>Find requests, resources, shelters and news.</p></div>
+          <div class="card"><input style="width:100%;padding:10px 14px;border-radius:10px;border:1px solid var(--border-color);background:var(--input-bg);color:var(--text-primary);" placeholder="Type to search…" /></div>
+        </section>
+
+        <!-- Settings -->
+        <section class="page" id="page-settings">
+          <div class="page-header"><h1>Settings</h1><p>Profile, preferences and sessions.</p></div>
+          <div class="card" style="max-width:520px;">
+            <div class="grid" style="gap:12px;">
+              <div><label style="font-size:13px;color:var(--text-muted);">Display name</label><input value="Demo User" style="width:100%;padding:9px 12px;border-radius:10px;border:1px solid var(--border-color);background:var(--input-bg);color:var(--text-primary);" /></div>
+              <div><label style="font-size:13px;color:var(--text-muted);">Theme</label><select style="width:100%;padding:9px 12px;border-radius:10px;border:1px solid var(--border-color);background:var(--input-bg);color:var(--text-primary);"><option>System</option><option>Light</option><option>Dark</option></select></div>
+              <button class="btn">Save changes</button>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function showPage(id) {
+      document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+      document.getElementById('page-' + id).classList.add('active');
+      document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+      const nav = document.querySelector('.nav-item[data-page="' + id + '"]');
+      if (nav) nav.classList.add('active');
+    }
+    document.querySelectorAll('.nav-item').forEach(n => {
+      n.addEventListener('click', () => showPage(n.dataset.page));
+    });
+
+    // Theme toggle
+    const toggle = document.getElementById('themeToggle');
+    function applyTheme(t) {
+      document.documentElement.dataset.theme = t;
+      toggle.textContent = t === 'dark' ? '☀️' : '🌙';
+      localStorage.setItem('elysium-theme-preference', t);
+    }
+    const saved = localStorage.getItem('elysium-theme-preference') || 'system';
+    const resolved = saved === 'system' ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : saved;
+    applyTheme(resolved);
+    toggle.addEventListener('click', () => {
+      const cur = document.documentElement.dataset.theme;
+      applyTheme(cur === 'dark' ? 'light' : 'dark');
+    });
+  </script>
+</body>
+</html>

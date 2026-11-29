@@ -7,12 +7,22 @@ import {
 } from '@mui/material';
 import { Link as RouterLink } from 'react-router-dom';
 
+import { HeroImage } from '../../../components/media/HeroImage';
+import { useAccount } from '../../../hooks/useAccount';
 import { routePaths } from '../../../routes/routePaths';
 import { primaryButtonSx, softButtonSx } from '../../../theme/surfaces';
 import { themeTokens } from '../../../theme/tokens';
-import { HeroImage } from '../../../components/media/HeroImage';
+
+function greetingForNow() {
+  const hour = new Date().getHours();
+  if (hour < 12) return 'Good morning';
+  if (hour < 18) return 'Good afternoon';
+  return 'Good evening';
+}
 
 export function CitizenHero() {
+  const { isSignedIn, displayName } = useAccount();
+
   return (
     <Paper
       component="section"
@@ -29,7 +39,7 @@ export function CitizenHero() {
         isolation: 'isolate',
         border: `1px solid ${themeTokens.color.line.default}`,
         borderRadius: themeTokens.radius.panel,
-        backgroundColor: themeTokens.color.brand.navy,
+        backgroundColor: 'var(--dark-1)',
         boxShadow: themeTokens.shadow.surface,
       }}
     >
@@ -62,23 +72,37 @@ export function CitizenHero() {
             },
           }}
         >
-          <Typography
-            sx={{
-              mb: 1,
-              color: 'rgba(234, 242, 241, 0.88)',
-              fontFamily: themeTokens.typography.body,
-              fontSize: '0.875rem',
-              fontWeight: 600,
-            }}
-          >
-            Good morning, Jayasinghe.
-          </Typography>
+          {isSignedIn && displayName ? (
+            <Typography
+              sx={{
+                mb: 1,
+                color: 'var(--dark-10)',
+                fontFamily: themeTokens.typography.body,
+                fontSize: '0.875rem',
+                fontWeight: 600,
+              }}
+            >
+              {greetingForNow()}, {displayName}.
+            </Typography>
+          ) : (
+            <Typography
+              sx={{
+                mb: 1,
+                color: 'var(--dark-10)',
+                fontFamily: themeTokens.typography.body,
+                fontSize: '0.875rem',
+                fontWeight: 600,
+              }}
+            >
+              Crisis coordination for communities
+            </Typography>
+          )}
 
           <Typography
             id="citizen-hero-title"
             component="h1"
             sx={{
-              color: '#F8FAFC',
+              color: 'var(--light-1)',
               fontFamily: themeTokens.typography.heading,
               fontSize: {
                 xs: '1.85rem',
@@ -100,7 +124,7 @@ export function CitizenHero() {
             sx={{
               maxWidth: 420,
               mt: 1.5,
-              color: 'rgba(234, 242, 241, 0.86)',
+              color: 'var(--dark-10)',
               fontFamily: themeTokens.typography.body,
               fontSize: '0.95rem',
               lineHeight: 1.55,
@@ -140,27 +164,29 @@ export function CitizenHero() {
               Request Support
             </Button>
 
-            <Button
-              component={RouterLink}
-              to={routePaths.assistance.root}
-              variant="outlined"
-              startIcon={<FileText size={18} strokeWidth={1.75} />}
-              sx={{
-                ...softButtonSx,
-                minHeight: 48,
-                px: 2.75,
-                color: 'var(--text-primary)',
-                border: '1px solid var(--panel-bg-strong)',
-                backgroundColor: 'var(--panel-bg-strong)',
+            {isSignedIn && (
+              <Button
+                component={RouterLink}
+                to={routePaths.assistance.root}
+                variant="outlined"
+                startIcon={<FileText size={18} strokeWidth={1.75} />}
+                sx={{
+                  ...softButtonSx,
+                  minHeight: 48,
+                  px: 2.75,
+                  color: 'var(--text-primary)',
+                  border: '1px solid var(--panel-bg-strong)',
+                  backgroundColor: 'var(--panel-bg-strong)',
 
-                '&:hover': {
-                  border: '1px solid var(--panel-bg)',
-                  backgroundColor: 'var(--panel-bg)',
-                },
-              }}
-            >
-              View My Requests
-            </Button>
+                  '&:hover': {
+                    border: '1px solid var(--panel-bg)',
+                    backgroundColor: 'var(--panel-bg)',
+                  },
+                }}
+              >
+                View My Requests
+              </Button>
+            )}
           </Box>
         </Box>
       </Box>
@@ -187,8 +213,8 @@ function HeroAtmosphere() {
           position: 'absolute',
           inset: 0,
           background: {
-            xs: 'linear-gradient(180deg, rgba(11,17,32,0.90) 0%, rgba(14,52,80,0.74) 48%, rgba(67,76,170,0.30) 100%)',
-            md: 'linear-gradient(105deg, rgba(11,17,32,0.92) 0%, rgba(14,52,80,0.78) 36%, rgba(59,130,196,0.30) 70%, rgba(99,102,241,0.08) 100%)',
+            xs: 'linear-gradient(180deg, rgba(1, 42, 74, 0.88) 0%, rgba(1, 58, 99, 0.72) 48%, rgba(1, 73, 124, 0.45) 100%)',
+            md: 'linear-gradient(105deg, rgba(1, 42, 74, 0.92) 0%, rgba(1, 58, 99, 0.78) 34%, rgba(1, 79, 134, 0.42) 62%, rgba(42, 111, 151, 0.18) 100%)',
           },
         }}
       />

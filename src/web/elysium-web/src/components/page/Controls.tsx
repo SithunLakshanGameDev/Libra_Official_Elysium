@@ -54,7 +54,7 @@ const pillActive = {
   backgroundColor: 'var(--glass-fill-strong)',
   backgroundImage: themeTokens.gradient.chipActive,
   border: '1px solid var(--nav-active-border)',
-  boxShadow: '0 6px 18px rgba(14,116,144,0.14), inset 0 1px 0 rgba(255,255,255,0.08)',
+  boxShadow: 'none',
 } as const;
 
 function CountBadge({

@@ -175,7 +175,7 @@ public sealed class AssistanceRequestLifecycleServiceTests
         var repository = new FakeAssistanceRequestRepository();
         var request = CreateRequestInStatus(
             AssistanceRequestStatus.Submitted);
-        var actorId = request.RequesterUserId;
+        var actorId = request.RequesterUserId!.Value;
 
         SetRowVersion(request, Convert.FromBase64String(
             ValidRowVersion));
@@ -211,7 +211,7 @@ public sealed class AssistanceRequestLifecycleServiceTests
         var repository = new FakeAssistanceRequestRepository();
         var request = CreateRequestInStatus(
             AssistanceRequestStatus.Submitted);
-        var actorId = request.RequesterUserId;
+        var actorId = request.RequesterUserId!.Value;
 
         repository.Requests.Add(request);
 
@@ -324,7 +324,7 @@ public sealed class AssistanceRequestLifecycleServiceTests
         var repository = new FakeAssistanceRequestRepository();
         var request = CreateRequestInStatus(
             AssistanceRequestStatus.Submitted);
-        var actorId = request.RequesterUserId;
+        var actorId = request.RequesterUserId!.Value;
 
         repository.Requests.Add(request);
 

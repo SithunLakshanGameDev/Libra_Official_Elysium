@@ -34,7 +34,7 @@ export const themeTokens = {
     },
 
     brand: {
-      navy: '#0F172A',
+      navy: 'var(--text-primary)',
       navySoft: 'var(--surface-secondary)',
       teal: 'var(--primary)',
       tealSoft: 'var(--surface-hover)',
@@ -46,16 +46,16 @@ export const themeTokens = {
       blueSoft: 'var(--surface-secondary)',
       mint: 'var(--primary)',
       mintSoft: 'var(--surface-hover)',
-      gold: '#D99024',
+      gold: 'var(--warning)',
       goldSoft: 'var(--surface-secondary)',
     },
 
     semantic: {
-      success: 'var(--primary)',
-      warning: '#D99024',
-      error: '#C83F4B',
-      critical: '#C83F4B',
-      information: '#347CC7',
+      success: 'var(--success)',
+      warning: 'var(--warning)',
+      error: 'var(--critical)',
+      critical: 'var(--critical)',
+      information: 'var(--information)',
       unknown: 'var(--text-muted)',
     },
 
@@ -72,29 +72,29 @@ export const themeTokens = {
   },
 
   gradient: {
-    application: 'none',
-    atmospheric: 'var(--app-bg)',
+    application: 'var(--app-bg-gradient)',
+    atmospheric: 'var(--app-bg-gradient)',
     navigation: 'var(--header-bg)',
     selectedNavigation: 'var(--nav-active-bg)',
-    roseAction: 'linear-gradient(135deg, #0E7490 0%, #3B82C4 55%, #5B67D8 100%)',
-    hero: 'linear-gradient(135deg, rgba(11, 17, 32, 0.86) 0%, rgba(14, 75, 104, 0.82) 62%, rgba(67, 76, 170, 0.78) 100%)',
+    roseAction: 'var(--primary)',
+    hero: 'var(--panel-bg-strong)',
     glass: 'var(--glass-gradient)',
     chipActive: 'var(--nav-active-bg)',
   },
 
   shadow: {
-    navigation: '0 10px 30px rgba(15, 23, 42, 0.08)',
+    navigation: 'var(--glass-shadow)',
     surface: 'var(--glass-shadow)',
     hover: 'var(--glass-shadow-hover)',
-    interactive: '0 10px 28px rgba(14, 116, 144, 0.22), inset 0 1px 0 rgba(255,255,255,0.18)',
-    floating: '0 24px 56px rgba(2, 6, 23, 0.28), inset 0 1px 0 rgba(255,255,255,0.06)',
+    interactive: 'var(--glass-shadow-hover)',
+    floating: 'var(--glass-shadow)',
   },
 
   radius: {
-    control: '10px',
+    control: '8px',
     card: '16px',
     panel: '16px',
-    navigation: '10px',
+    navigation: '12px',
     pill: '999px',
   },
 

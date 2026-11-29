@@ -1,4 +1,4 @@
-import { useCallback, useState, type ReactNode } from 'react';
+import { useCallback, useState } from 'react';
 
 import {
   ArrowRight,
@@ -23,15 +23,25 @@ import { Link as RouterLink } from 'react-router-dom';
 
 import { ModuleBoundary } from '../../../components/feedback/ModuleBoundary';
 import { PageLayout } from '../../../components/layout/PageLayout';
-import { StatusChip } from '../../../components/page/Badges';
+import { SampleDataNotice } from '../../../components/page/SampleDataNotice';
+import { SectionHeader } from '../../../components/page/SectionHeader';
+import { StatusBadge } from '../../../components/page/StatusBadge';
+import { useAccount } from '../../../hooks/useAccount';
 import { routePaths } from '../../../routes/routePaths';
+import { hasAnyRole, staffRoles } from '../../../types/roles';
 import { entranceSx, interactiveTransitionSx, useCountUp } from '../../../theme/motion';
-import { cardSurfaceSx, sectionIconSx, softButtonSx } from '../../../theme/surfaces';
+import { cardSurfaceSx, softButtonSx } from '../../../theme/surfaces';
 import { themeTokens } from '../../../theme/tokens';
 import { YourSupportSummary } from '../../assistance/components/YourSupportSummary';
 import { mapCategoryColors } from '../../map/data/mapLocations';
 import { SituationBrief } from '../../news/components/SituationBrief';
 import { CitizenHero } from '../components/CitizenHero';
+import {
+  EmergencyCoordinatorDashboard,
+  ShelterAdministratorDashboard,
+  StaffDashboardSummary,
+  VolunteerCoordinatorDashboard,
+} from '../components/RoleDashboardPanels';
 import {
   SituationMap,
   type SituationMapCounts,
@@ -82,7 +92,33 @@ const updates = [
   },
 ];
 
+function RoleDashboardHero() {
+  const { primaryRole } = useAccount();
+
+  switch (primaryRole) {
+    case 'VolunteerCoordinator':
+      return <VolunteerCoordinatorDashboard />;
+    case 'EmergencyCoordinator':
+    case 'SystemAdministrator':
+      return <EmergencyCoordinatorDashboard />;
+    case 'ShelterAdministrator':
+      return <ShelterAdministratorDashboard />;
+    default:
+      return null;
+  }
+}
+
 export function DashboardPage() {
+  const { isSignedIn, primaryRole, roles } = useAccount();
+  const showCitizenExperience = primaryRole === 'Citizen';
+  const showStaffSummary =
+    !showCitizenExperience &&
+    primaryRole !== 'VolunteerCoordinator' &&
+    primaryRole !== 'EmergencyCoordinator' &&
+    primaryRole !== 'SystemAdministrator' &&
+    primaryRole !== 'ShelterAdministrator' &&
+    hasAnyRole(roles, staffRoles);
+
   return (
     <PageLayout
       railLabel="Situation and support"
@@ -93,113 +129,56 @@ export function DashboardPage() {
               <SituationBrief />
             </ModuleBoundary>
           </Box>
-          <Box sx={entranceSx(80)}>
-            <ModuleBoundary name="Your Support">
-              <YourSupportSummary />
-            </ModuleBoundary>
-          </Box>
+          {isSignedIn && (
+            <Box sx={entranceSx(80)}>
+              <ModuleBoundary name="Your Support">
+                <YourSupportSummary />
+              </ModuleBoundary>
+            </Box>
+          )}
           <Box sx={entranceSx(120)}>
-            <HopeQuote />
+            <EmergencyGuidance />
           </Box>
         </>
       }
     >
-      <Box sx={entranceSx(0)}>
-        <CitizenHero />
-      </Box>
-      <Box sx={entranceSx(40)}>
-        <ModuleBoundary name="Situation Overview">
-          <SituationOverview />
-        </ModuleBoundary>
-      </Box>
-      <Box sx={entranceSx(80)}>
-        <ModuleBoundary name="Recent Updates">
-          <RecentUpdates />
-        </ModuleBoundary>
-      </Box>
+      {showCitizenExperience && (
+        <Box sx={entranceSx(0)}>
+          <CitizenHero />
+        </Box>
+      )}
+      {!showCitizenExperience && (
+        <Box sx={entranceSx(0)}>
+          <RoleDashboardHero />
+        </Box>
+      )}
+      {showStaffSummary && (
+        <Box sx={{ mt: 2, ...entranceSx(10) }}>
+          <StaffDashboardSummary />
+        </Box>
+      )}
+      {showCitizenExperience && (
+        <>
+          <Box sx={{ mt: 2, ...entranceSx(20) }}>
+            <SampleDataNotice title="Public situation data">
+              Map markers, announcements and recent updates below are demonstration
+              content until live crisis and mapping services are connected.
+            </SampleDataNotice>
+          </Box>
+          <Box sx={entranceSx(40)}>
+            <ModuleBoundary name="Situation Overview">
+              <SituationOverview />
+            </ModuleBoundary>
+          </Box>
+          <Box sx={entranceSx(80)}>
+            <ModuleBoundary name="Recent Updates">
+              <RecentUpdates />
+            </ModuleBoundary>
+          </Box>
+        </>
+      )}
     </PageLayout>
   );
-}
-
-function CardHeader({
-  icon,
-  title,
-  subtitle,
-  badge,
-  action,
-}: {
-  icon: ReactNode;
-  title: string;
-  subtitle: string;
-  badge?: ReactNode;
-  action: ReactNode;
-}) {
-  return (
-    <Box
-      sx={{
-        display: 'flex',
-        flexWrap: 'wrap',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        gap: 1.5,
-      }}
-    >
-      <Box
-        sx={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: 1.5,
-          minWidth: 0,
-        }}
-      >
-        <Box aria-hidden="true" sx={sectionIconSx}>
-          {icon}
-        </Box>
-
-        <Box sx={{ minWidth: 0 }}>
-          <Box
-            sx={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: 1.25,
-            }}
-          >
-            <Typography
-              component="h2"
-              sx={{
-                color: themeTokens.color.ink[900],
-                fontFamily: themeTokens.typography.heading,
-                fontSize: '1.125rem',
-                fontWeight: 700,
-                lineHeight: 1.35,
-                overflowWrap: 'anywhere',
-              }}
-            >
-              {title}
-            </Typography>
-
-            {badge}
-          </Box>
-
-          <Typography
-            sx={{
-              mt: 0.25,
-              color: themeTokens.color.ink[600],
-              fontSize: '0.8rem',
-            }}
-          >
-            {subtitle}
-          </Typography>
-        </Box>
-      </Box>
-
-      {action}
-    </Box>
-  );
-}
-
-function SampleDataBadge() {
-  return <StatusChip tone="slate" label="Sample data" />;
 }
 
 function LegendCount({ value }: { value: number }) {
@@ -275,11 +254,11 @@ function SituationOverview() {
         },
       }}
     >
-      <CardHeader
+      <SectionHeader
         icon={<MapPin size={18} strokeWidth={1.75} />}
         title="Situation Overview"
-        subtitle="Explore affected areas, shelters, medical sites, resources and active requests near you."
-        badge={<SampleDataBadge />}
+        subtitle="Explore affected areas, shelters, medical sites, resources and active requests."
+        badge={<StatusBadge label="Sample data" tone="neutral" />}
         action={
           <Button
             component={RouterLink}
@@ -320,8 +299,8 @@ function SituationOverview() {
               minHeight: 36,
               px: 1.25,
               borderRadius: themeTokens.radius.control,
-              border: `1px solid ${themeTokens.color.line.default}`,
-              backgroundColor: themeTokens.color.canvas.cool,
+              border: '1px solid var(--border-color)',
+              backgroundColor: 'var(--panel-bg-strong)',
             }}
           >
             <Box
@@ -499,10 +478,11 @@ function RecentUpdates() {
         },
       }}
     >
-      <CardHeader
+      <SectionHeader
         icon={<Clock size={18} strokeWidth={1.75} />}
         title="Recent Updates"
         subtitle="Latest activity across the Elysium network."
+        badge={<StatusBadge label="Sample data" tone="info" />}
         action={
           <Button
             component={RouterLink}
@@ -604,45 +584,40 @@ function RecentUpdates() {
   );
 }
 
-function HopeQuote() {
+function EmergencyGuidance() {
   return (
     <Box
-      component="figure"
       sx={{
         m: 0,
         p: 2.5,
         borderRadius: themeTokens.radius.card,
-        border: `1px solid ${themeTokens.color.line.default}`,
-        backgroundColor: themeTokens.color.canvas.cool,
+        border: `1px solid var(--danger-border)`,
+        backgroundColor: 'var(--danger-bg)',
       }}
     >
-      <Box
-        component="blockquote"
+      <Typography
+        component="h2"
         sx={{
-          m: 0,
-          color: themeTokens.color.ink[800],
+          color: themeTokens.color.ink[950],
           fontFamily: themeTokens.typography.heading,
-          fontSize: '1.05rem',
-          fontWeight: 600,
-          lineHeight: 1.45,
-          letterSpacing: '-0.01em',
+          fontSize: '1rem',
+          fontWeight: 700,
         }}
       >
-        &ldquo;Even in the hardest times, kindness finds a way.&rdquo;
-      </Box>
-
-      <Box
-        component="figcaption"
+        Emergency information
+      </Typography>
+      <Typography
         sx={{
-          mt: 1.25,
-          color: themeTokens.color.brand.teal,
-          fontFamily: themeTokens.typography.body,
-          fontSize: '0.8125rem',
-          fontWeight: 600,
+          mt: 1,
+          color: themeTokens.color.ink[800],
+          fontSize: '0.85rem',
+          lineHeight: 1.5,
         }}
       >
-        &mdash; Elysium
-      </Box>
+        If you are in immediate danger, contact official local emergency
+        services first. Elysium coordinates community assistance and is not an
+        emergency line.
+      </Typography>
     </Box>
   );
 }

@@ -8,6 +8,7 @@ using Elysium.Operations.Infrastructure;
 using Elysium.Operations.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
 
@@ -38,7 +39,9 @@ builder.Services
     });
 
 builder.Services.AddAuthorizationBuilder()
-    .AddPolicy(Policies.ManageShelters, p => p.RequireRole(Roles.ShelterManagers))
+    .AddPolicy(Policies.ManageShelterCatalog, p => p.RequireRole(Roles.ShelterCatalogManagers))
+    .AddPolicy(Policies.ManageShelterOperations, p => p.RequireRole(Roles.ShelterOperationalRoles))
+    .AddPolicy(Policies.ManageShelterAdministrators, p => p.RequireRole(Roles.ShelterAdministratorManagers))
     .AddPolicy(Policies.ReviewShelterHistory, p => p.RequireRole(Roles.ShelterReviewers))
     .AddPolicy(Policies.ManageVolunteers, p => p.RequireRole(Roles.VolunteerManagers));
 
@@ -75,6 +78,14 @@ builder.Services.AddOperationsApplication();
 builder.Services.AddHealthChecks().AddDbContextCheck<OperationsDbContext>("operations-db");
 
 var app = builder.Build();
+
+if (app.Environment.IsDevelopment())
+{
+    await using var scope = app.Services.CreateAsyncScope();
+    await scope.ServiceProvider
+        .GetRequiredService<OperationsDbContext>()
+        .Database.MigrateAsync();
+}
 
 app.UseExceptionHandler();
 app.UseSwagger();

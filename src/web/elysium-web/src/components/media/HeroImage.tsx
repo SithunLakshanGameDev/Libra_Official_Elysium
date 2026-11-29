@@ -8,7 +8,7 @@ export function HeroImage() {
   return (
     <Box
       component="img"
-      src="/assets/images/hero/poster.jpg"
+      src="/assets/images/hero/ems-background.webp"
       alt=""
       aria-hidden="true"
       loading="eager"
@@ -24,6 +24,7 @@ export function HeroImage() {
         width: '100%',
         height: '100%',
         objectFit: 'cover',
+        objectPosition: 'right center',
       }}
     />
   );

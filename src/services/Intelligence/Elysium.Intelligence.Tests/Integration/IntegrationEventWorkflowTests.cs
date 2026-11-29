@@ -296,7 +296,8 @@ public sealed class IntegrationEventWorkflowTests
                 new SandboxEmailSender(),
                 new EmailDeliveryStore(db),
                 new EmailDeliveryOptions()),
-            new WorkflowNotificationOptions(null));
+            new WorkflowNotificationOptions(null),
+            new UserNotificationService(db));
     }
 
     private static string Envelope(string eventType, object payload, Guid messageId, int version = 1)

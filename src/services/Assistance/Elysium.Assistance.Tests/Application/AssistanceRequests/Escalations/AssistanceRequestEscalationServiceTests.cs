@@ -97,7 +97,7 @@ public sealed class AssistanceRequestEscalationServiceTests
         var repository = new FakeAssistanceRequestRepository();
         var assistanceRequest = CreateRequestInStatus(
             AssistanceRequestStatus.Submitted);
-        var actorUserId = assistanceRequest.RequesterUserId;
+        var actorUserId = assistanceRequest.RequesterUserId!.Value;
 
         repository.Requests.Add(assistanceRequest);
 
@@ -369,7 +369,7 @@ public sealed class AssistanceRequestEscalationServiceTests
         var result = await service.ListAsync(
             assistanceRequest.Id,
             OwnerOnlyAccess(
-                assistanceRequest.RequesterUserId),
+                assistanceRequest.RequesterUserId!.Value),
             CancellationToken.None);
 
         Assert.True(result.IsSuccess);
@@ -426,7 +426,7 @@ public sealed class AssistanceRequestEscalationServiceTests
         var result = await service.ListAsync(
             assistanceRequest.Id,
             OwnerOnlyAccess(
-                assistanceRequest.RequesterUserId),
+                assistanceRequest.RequesterUserId!.Value),
             CancellationToken.None);
 
         Assert.True(result.IsSuccess);
