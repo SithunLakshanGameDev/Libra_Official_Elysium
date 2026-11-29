@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 
-import { SearchOffRounded } from '@mui/icons-material';
+import { SearchX } from 'lucide-react';
 import { Box, Button, Typography } from '@mui/material';
 import { Link as RouterLink, useSearchParams } from 'react-router-dom';
 
@@ -114,7 +114,7 @@ export function SearchPage() {
 
       {term && total === 0 && (
         <EmptyState
-          icon={<SearchOffRounded />}
+          icon={<SearchX size={18} strokeWidth={1.75} />}
           title="Nothing found"
           message="Check the spelling, try a shorter word, or browse the sections from the menu."
           action={

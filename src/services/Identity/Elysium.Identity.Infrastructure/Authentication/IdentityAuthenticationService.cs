@@ -124,7 +124,7 @@ public sealed class IdentityAuthenticationService : IAuthenticationService
         }
 
         var signingKey = new SymmetricSecurityKey(
-            Convert.FromBase64String(_jwtOptions.SigningKey));
+            _jwtOptions.GetSigningKeyBytes());
 
         var jwt = new JwtSecurityToken(
             issuer: _jwtOptions.Issuer,
@@ -280,7 +280,7 @@ public sealed class IdentityAuthenticationService : IAuthenticationService
         }
 
         var signingKey = new SymmetricSecurityKey(
-            Convert.FromBase64String(_jwtOptions.SigningKey));
+            _jwtOptions.GetSigningKeyBytes());
 
         var jwt = new JwtSecurityToken(
             issuer: _jwtOptions.Issuer,

@@ -1,4 +1,4 @@
-import { CloseRounded } from '@mui/icons-material';
+import { X } from 'lucide-react';
 import {
   Box,
   Button,
@@ -51,7 +51,7 @@ export function ArticleDialog({ article, onClose }: ArticleDialogProps) {
                 '&:hover': { backgroundColor: 'var(--text-inverse)' },
               }}
             >
-              <CloseRounded />
+              <X size={18} strokeWidth={1.75} />
             </IconButton>
           </Box>
 

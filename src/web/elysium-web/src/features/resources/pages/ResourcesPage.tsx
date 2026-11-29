@@ -1,11 +1,6 @@
 import { useMemo, useState } from 'react';
 
-import {
-  ArrowForwardRounded,
-  DirectionsOutlined,
-  SearchOffRounded,
-  SearchRounded,
-} from '@mui/icons-material';
+import { ArrowRight, Navigation, Search, SearchX } from 'lucide-react';
 import {
   Alert,
   Box,
@@ -157,7 +152,7 @@ export function ResourcesPage() {
               component={RouterLink}
               to={routePaths.assistance.create}
               variant="contained"
-              endIcon={<ArrowForwardRounded />}
+              endIcon={<ArrowRight size={16} strokeWidth={1.75} />}
               sx={{ ...roseButtonSx, mt: 2 }}
             >
               Request Support
@@ -208,7 +203,7 @@ export function ResourcesPage() {
             inputProps={{ 'aria-label': 'Search resources' }}
             startAdornment={
               <InputAdornment position="start">
-                <SearchRounded fontSize="small" />
+                <Search size={16} strokeWidth={1.75} aria-hidden="true" />
               </InputAdornment>
             }
             sx={{
@@ -259,7 +254,7 @@ export function ResourcesPage() {
 
         {results.length === 0 ? (
           <EmptyState
-            icon={<SearchOffRounded />}
+            icon={<SearchX size={18} strokeWidth={1.75} />}
             title="No resources found"
             message="Try a different search, or show all types of resources."
             action={
@@ -535,7 +530,7 @@ function ResourceDialog({
               target="_blank"
               rel="noopener noreferrer"
               variant="contained"
-              startIcon={<DirectionsOutlined />}
+              startIcon={<Navigation size={16} strokeWidth={1.75} />}
               aria-label={`Get directions to ${item.name} (opens in a new tab)`}
               sx={roseButtonSx}
             >

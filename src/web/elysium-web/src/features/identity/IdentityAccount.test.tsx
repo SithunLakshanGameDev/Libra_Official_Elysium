@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AppProviders } from '../../app/AppProviders';
 import { apiClient, identitySession } from '../../api/apiClient';
 import { apiEndpoints } from '../../api/apiEndpoints';
+import { ApiError } from '../../api/apiError';
 import { IdentityAccount } from './IdentityAccount';
 
 describe('Identity account control', () => {
@@ -51,5 +52,31 @@ describe('Identity account control', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(post).toHaveBeenCalledWith(auth.logout, { refreshToken: 'test-refresh' });
     expect(screen.getByRole('button', { name: 'Sign in' })).toBeInTheDocument();
+  });
+
+  it('explains a network failure separately from invalid credentials', async () => {
+    vi.spyOn(apiClient, 'post').mockRejectedValue(
+      new ApiError({
+        status: 0,
+        isNetworkError: true,
+        problem: { title: 'Unable to reach the service', status: 0, detail: 'Network Error' },
+      }),
+    );
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter>
+        <AppProviders>
+          <IdentityAccount />
+        </AppProviders>
+      </MemoryRouter>,
+    );
+    await user.click(screen.getByRole('button', { name: 'Sign in' }));
+    const dialog = within(screen.getByRole('dialog'));
+    await user.type(dialog.getByLabelText(/email/i), 'citizen@example.test');
+    await user.type(dialog.getByLabelText(/password/i), 'test-input');
+    await user.click(dialog.getByRole('button', { name: 'Sign in' }));
+    expect(
+      await screen.findByText(/cannot reach the identity service/i),
+    ).toBeInTheDocument();
   });
 });

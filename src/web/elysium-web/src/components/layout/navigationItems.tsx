@@ -16,7 +16,7 @@ export interface NavigationItem {
   label: string;
   path: string;
   icon: LucideIcon;
-  /** Shows an unread indicator. Replace with real state when notifications exist. */
+  /** Shows an unread indicator. */
   hasNotification?: boolean;
   /** Overrides the default "is this the current page?" test for routes that share a prefix. */
   isCurrent?: (pathname: string) => boolean;
@@ -62,7 +62,6 @@ export const exploreItems: NavigationItem[] = [
     label: 'News & Updates',
     path: routePaths.news,
     icon: Newspaper,
-    hasNotification: true,
   },
   {
     label: 'Resources',

@@ -1,11 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 
-import {
-  CheckRounded,
-  ChevronRightRounded,
-  DirectionsOutlined,
-  TuneRounded,
-} from '@mui/icons-material';
+import { Check, ChevronRight, Navigation, SlidersHorizontal } from 'lucide-react';
 import {
   Box,
   Button,
@@ -144,7 +139,7 @@ export function MapPage() {
         <Button
           type="button"
           variant="outlined"
-          startIcon={<TuneRounded />}
+          startIcon={<SlidersHorizontal size={18} strokeWidth={1.75} />}
           aria-haspopup="menu"
           aria-expanded={Boolean(menuAnchor)}
           onClick={(event) => setMenuAnchor(event.currentTarget)}
@@ -163,7 +158,7 @@ export function MapPage() {
             aria-checked={openOnly}
             onClick={() => setOpenOnly((value) => !value)}
           >
-            {openOnly && <CheckRounded fontSize="small" sx={{ mr: 1 }} />}
+            {openOnly && <Check size={16} strokeWidth={1.75} style={{ marginRight: 8 }} />}
             <Box sx={{ ml: openOnly ? 0 : 3.5 }}>Hide full and closed</Box>
           </MenuItem>
 
@@ -180,7 +175,7 @@ export function MapPage() {
               onClick={() => setSort(value)}
             >
               {sort === value && (
-                <CheckRounded fontSize="small" sx={{ mr: 1 }} />
+                <Check size={16} strokeWidth={1.75} style={{ marginRight: 8 }} />
               )}
               <Box sx={{ ml: sort === value ? 0 : 3.5 }}>{label}</Box>
             </MenuItem>
@@ -259,6 +254,10 @@ export function MapPage() {
             borderRadius: '18px',
             border: `1px solid ${themeTokens.color.line.subtle}`,
             backgroundColor: 'var(--panel-bg)',
+            backgroundImage: themeTokens.gradient.glass,
+            backdropFilter: themeTokens.glass.filter,
+            WebkitBackdropFilter: themeTokens.glass.filter,
+            boxShadow: themeTokens.shadow.surface,
           }}
         >
           <Box
@@ -297,7 +296,7 @@ export function MapPage() {
 
           {visible.length === 0 ? (
             <EmptyState
-              icon={<TuneRounded />}
+              icon={<SlidersHorizontal size={18} strokeWidth={1.75} />}
               title="Nothing matches these filters"
               message="Try showing all location types or including full and closed places."
               action={
@@ -390,14 +389,17 @@ export function MapPage() {
                         </Box>
                       </Box>
 
-                      <ChevronRightRounded
+                      <Box
                         aria-hidden="true"
                         sx={{
+                          display: 'inline-flex',
                           color: themeTokens.color.ink[500],
                           transform: active ? 'rotate(90deg)' : 'none',
                           transition: 'transform 160ms ease',
                         }}
-                      />
+                      >
+                        <ChevronRight size={18} strokeWidth={1.75} />
+                      </Box>
                     </ButtonBase>
 
                     {active && (
@@ -422,7 +424,7 @@ export function MapPage() {
                           target="_blank"
                           rel="noopener noreferrer"
                           size="small"
-                          startIcon={<DirectionsOutlined />}
+                          startIcon={<Navigation size={16} strokeWidth={1.75} />}
                           aria-label={`Get directions to ${location.name} (opens in a new tab)`}
                           sx={{ mt: 1, color: themeTokens.color.focus }}
                         >

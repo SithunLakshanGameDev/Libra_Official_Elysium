@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { Box } from '@mui/material';
 
 import { railFromWidth } from '../../theme/layoutBreakpoints';
+import { staggerChildrenSx } from '../../theme/motion';
 import { themeTokens } from '../../theme/tokens';
 
 interface PageLayoutProps {
@@ -53,6 +54,7 @@ export function PageLayout({
             md: themeTokens.layout.pageGap,
           },
           minWidth: 0,
+          ...staggerChildrenSx(),
         }}
       >
         {children}
@@ -69,6 +71,7 @@ export function PageLayout({
               md: themeTokens.layout.pageGap,
             },
             minWidth: 0,
+            ...staggerChildrenSx(60, 6),
 
             ...(stickyRail
               ? {

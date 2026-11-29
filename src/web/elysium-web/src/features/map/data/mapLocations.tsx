@@ -1,11 +1,8 @@
 import type { ReactNode } from 'react';
 
-import {
-  GroupsOutlined,
-  HomeRounded,
-  LocalHospitalRounded,
-  ViewInArRounded,
-} from '@mui/icons-material';
+import { Boxes, Home, Hospital, Users } from 'lucide-react';
+
+import { ICON_SIZE_MD, ICON_STROKE } from '../../../components/icons/iconDefaults';
 
 import type { Tone } from '../../../theme/tones';
 import type { Availability } from '../../shared/availability';
@@ -35,28 +32,28 @@ export const kindMeta: Record<
     plural: 'Shelters',
     tone: 'blue',
     color: '#347CC7',
-    icon: <HomeRounded />,
+    icon: <Home size={ICON_SIZE_MD} strokeWidth={ICON_STROKE} aria-hidden="true" />,
   },
   medical: {
     label: 'Medical',
     plural: 'Medical',
     tone: 'mint',
     color: '#1EA064',
-    icon: <LocalHospitalRounded />,
+    icon: <Hospital size={ICON_SIZE_MD} strokeWidth={ICON_STROKE} aria-hidden="true" />,
   },
   resource: {
     label: 'Resource hub',
     plural: 'Resources',
     tone: 'lavender',
     color: '#6B5CE0',
-    icon: <ViewInArRounded />,
+    icon: <Boxes size={ICON_SIZE_MD} strokeWidth={ICON_STROKE} aria-hidden="true" />,
   },
   volunteer: {
     label: 'Volunteer point',
     plural: 'Volunteers',
     tone: 'gold',
     color: '#D99024',
-    icon: <GroupsOutlined />,
+    icon: <Users size={ICON_SIZE_MD} strokeWidth={ICON_STROKE} aria-hidden="true" />,
   },
 };
 

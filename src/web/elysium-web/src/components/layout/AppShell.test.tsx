@@ -142,6 +142,27 @@ describe('AppShell: desktop navigation', () => {
       screen.getByRole('link', { name: /notifications: new alerts available/i }),
     ).toBeInTheDocument();
   });
+
+  it('clears unread dots after checking news alerts', async () => {
+    renderShell('/news?type=alert');
+
+    await waitFor(() =>
+      expect(
+        within(sidebar()).getByRole('link', { name: /^news & updates$/i }),
+      ).toBeInTheDocument(),
+    );
+    await waitFor(() =>
+      expect(
+        screen.getByRole('link', { name: /^notifications$/i }),
+      ).toBeInTheDocument(),
+    );
+    expect(
+      within(sidebar()).queryByRole('link', { name: /news & updates.*new alerts/i }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('link', { name: /notifications: new alerts available/i }),
+    ).not.toBeInTheDocument();
+  });
 });
 
 describe('AppShell: mobile drawer', () => {

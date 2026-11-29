@@ -1,8 +1,4 @@
-import {
-  CloseRounded,
-  DirectionsOutlined,
-  MyLocationRounded,
-} from '@mui/icons-material';
+import { Crosshair, Navigation, X } from 'lucide-react';
 import {
   Box,
   Button,
@@ -265,7 +261,7 @@ export function MapCanvas({
             '&:hover': { backgroundColor: 'var(--text-inverse)' },
           }}
         >
-          <MyLocationRounded fontSize="small" />
+          <Crosshair size={16} strokeWidth={1.75} />
         </IconButton>
       </Box>
 
@@ -347,7 +343,7 @@ export function MapCanvas({
             onClick={() => onSelect(null)}
             sx={{ position: 'absolute', top: 6, right: 6 }}
           >
-            <CloseRounded fontSize="small" />
+            <X size={16} strokeWidth={1.75} />
           </IconButton>
 
           <Typography
@@ -407,7 +403,7 @@ export function MapCanvas({
             rel="noopener noreferrer"
             variant="contained"
             size="small"
-            startIcon={<DirectionsOutlined />}
+            startIcon={<Navigation size={16} strokeWidth={1.75} />}
             aria-label={`Get directions to ${selected.name} (opens in a new tab)`}
             sx={{
               mt: 1.5,

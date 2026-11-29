@@ -1,11 +1,4 @@
-import {
-  ArrowRight,
-  BadgeCheck,
-  ChevronDown,
-  ChevronUp,
-  Radio,
-  TriangleAlert,
-} from 'lucide-react';
+import { ArrowRight, ChevronDown, ChevronUp, Radio } from 'lucide-react';
 import {
   Box,
   Button,
@@ -14,7 +7,7 @@ import {
   Paper,
   Typography,
 } from '@mui/material';
-import { useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { useMemo, useState, useSyncExternalStore } from 'react';
 import { Link as RouterLink } from 'react-router-dom';
 
 import { StatusChip } from '../../../components/page/Badges';
@@ -30,7 +23,6 @@ import {
   filterBriefArticles,
   getBriefArticles,
   type BriefFilter,
-  type BriefKind,
 } from '../data/briefFeed';
 import type { NewsArticle } from '../types';
 import {
@@ -39,12 +31,6 @@ import {
   subscribeBriefRead,
 } from '../state/briefReadStore';
 import { sourceMeta, stateMeta } from './newsLabels';
-
-const kindIcon: Record<BriefKind, ReactNode> = {
-  critical: <TriangleAlert size={14} strokeWidth={2} aria-hidden="true" />,
-  operational: <Radio size={14} strokeWidth={2} aria-hidden="true" />,
-  verified: <BadgeCheck size={14} strokeWidth={2} aria-hidden="true" />,
-};
 
 export function SituationBrief() {
   const [filter, setFilter] = useState<BriefFilter>('all');
@@ -97,7 +83,7 @@ export function SituationBrief() {
         }}
       >
         <Box aria-hidden="true" sx={sectionIconSx}>
-          <Radio size={20} strokeWidth={1.75} />
+          <Radio size={18} strokeWidth={1.75} />
         </Box>
 
         <Typography
@@ -167,7 +153,10 @@ export function SituationBrief() {
           overflow: 'hidden',
           borderRadius: themeTokens.radius.control,
           border: `1px solid ${themeTokens.color.line.default}`,
-          backgroundColor: 'var(--text-inverse)',
+          backgroundImage: themeTokens.gradient.glass,
+          backgroundColor: 'var(--glass-fill)',
+          backdropFilter: themeTokens.glass.filter,
+          WebkitBackdropFilter: themeTokens.glass.filter,
         }}
       >
         {visible.length === 0 ? (
@@ -219,7 +208,7 @@ function BriefAlertCard({ article }: { article: NewsArticle }) {
       component="li"
       sx={{
         borderBottom: `1px solid ${themeTokens.color.line.default}`,
-        backgroundColor: 'var(--text-inverse)',
+        backgroundColor: 'transparent',
         '&:last-of-type': { borderBottom: 0 },
       }}
     >
@@ -242,11 +231,10 @@ function BriefAlertCard({ article }: { article: NewsArticle }) {
           <StatusChip
             tone={meta.tone}
             label={meta.label}
-            icon={kindIcon[kind]}
           />
 
           {state ? (
-            <StatusChip tone={state.tone} label={state.label} icon={state.icon} />
+            <StatusChip tone={state.tone} label={state.label} />
           ) : null}
 
           {unread ? (

@@ -6,33 +6,52 @@
   <link rel="apple-touch-icon" href="/favicon.png" />
   <style>
     :root {
-      --app-bg: #EEF3F8;
-      --sidebar-bg: rgba(255,255,255,0.92);
-      --header-bg: rgba(255,255,255,0.94);
-      --panel-bg: rgba(255,255,255,0.90);
-      --panel-bg-strong: #FFFFFF;
-      --surface-secondary: #F1F5F9;
-      --surface-hover: #E8F1F3;
-      --text-primary: #172B43;
-      --text-secondary: #64748B;
-      --text-muted: #8291A5;
+      --app-bg: #EEF2F8;
+      --sidebar-bg: rgba(248,250,252,0.68);
+      --header-bg: rgba(248,250,252,0.70);
+      --panel-bg: rgba(255,255,255,0.62);
+      --panel-bg-strong: rgba(255,255,255,0.84);
+      --surface-secondary: rgba(241,245,249,0.70);
+      --surface-hover: rgba(224,236,250,0.78);
+      --text-primary: #0F172A;
+      --text-secondary: #475569;
+      --text-muted: #64748B;
       --text-inverse: #FFFFFF;
-      --border-color: #DFE7EF;
-      --input-bg: #FFFFFF;
-      --input-text: #172B43;
+      --border-color: rgba(148,163,184,0.30);
+      --input-bg: rgba(255,255,255,0.72);
+      --input-text: #0F172A;
       --placeholder-color: #94A3B8;
-      --primary: #087F78;
-      --primary-hover: #066A65;
-      --icon-color: #405A75;
-      --divider-color: rgba(23,43,67,0.10);
-      --danger-bg: #FFF3F6;
-      --danger-bg-strong: #FFF6F7;
-      --danger-border: rgba(235,111,152,0.35);
-      --shader-1: rgba(255,236,120,0.55);
-      --shader-2: rgba(70,220,200,0.50);
-      --shader-3: rgba(165,230,245,0.50);
-      --shader-4: rgba(135,230,140,0.38);
-      --shader-5: rgba(255,200,220,0.32);
+      --primary: #0E7490;
+      --primary-hover: #155E75;
+      --accent-periwinkle: #6366F1;
+      --accent-ice: #38BDF8;
+      --icon-color: #475569;
+      --divider-color: rgba(15,23,42,0.08);
+      --danger-bg: #FFF1F3;
+      --danger-bg-strong: #FFF5F6;
+      --danger-border: rgba(225,29,72,0.28);
+      --tone-teal-fg: #115E67; --tone-teal-bg: #E3F4F6; --tone-teal-solid: #0E7490;
+      --tone-blue-fg: #1D4F91; --tone-blue-bg: #E6F0FB; --tone-blue-solid: #3B82C4;
+      --tone-periwinkle-fg: #3730A3; --tone-periwinkle-bg: #ECEDFD; --tone-periwinkle-solid: #6366F1;
+      --tone-gold-fg: #7A5010; --tone-gold-bg: #FBF3E6; --tone-gold-solid: #D99024;
+      --tone-red-fg: #9F1239; --tone-red-bg: #FDEBEF; --tone-red-solid: #E11D48;
+      --tone-slate-fg: #334155; --tone-slate-bg: #EEF2F6; --tone-slate-solid: #64748B;
+      --nav-active-bg: linear-gradient(135deg, rgba(14,116,144,0.12), rgba(99,102,241,0.10));
+      --nav-active-border: rgba(14,116,144,0.22);
+      --shader-1: rgba(125,211,252,0.34);
+      --shader-2: rgba(165,180,252,0.30);
+      --shader-3: rgba(153,246,228,0.26);
+      --shader-4: rgba(186,230,253,0.30);
+      --shader-5: rgba(199,210,254,0.24);
+      --glass-blur: 16px;
+      --glass-blur-strong: 20px;
+      --glass-saturate: 1.12;
+      --glass-fill: rgba(255,255,255,0.62);
+      --glass-fill-strong: rgba(255,255,255,0.84);
+      --glass-border: rgba(148,163,184,0.28);
+      --glass-shadow: 0 10px 30px rgba(15,23,42,0.07), inset 0 1px 0 rgba(255,255,255,0.80);
+      --glass-shadow-hover: 0 16px 40px rgba(14,116,144,0.12), inset 0 1px 0 rgba(255,255,255,0.90);
+      --glass-gradient: linear-gradient(160deg, rgba(255,255,255,0.70) 0%, rgba(255,255,255,0.32) 55%, rgba(224,236,250,0.30) 100%);
       --elysium-bg: var(--app-bg);
       --elysium-sidebar: var(--sidebar-bg);
       --elysium-card: var(--panel-bg);
@@ -42,33 +61,52 @@
       --elysium-border: var(--border-color);
     }
     html[data-theme="dark"] {
-      --app-bg: #0B1420;
-      --sidebar-bg: rgba(15,29,44,0.96);
-      --header-bg: rgba(15,29,44,0.96);
-      --panel-bg: rgba(22,38,56,0.94);
-      --panel-bg-strong: #162638;
-      --surface-secondary: #1C3045;
-      --surface-hover: #253B50;
-      --text-primary: #E8F0F7;
-      --text-secondary: #B0C0D0;
-      --text-muted: #8FA2B6;
-      --text-inverse: #102033;
-      --border-color: #30465A;
-      --input-bg: #192D42;
-      --input-text: #E8F0F7;
-      --placeholder-color: #8FA2B6;
-      --primary: #00B5A5;
-      --primary-hover: #19C6B5;
-      --icon-color: #B0C0D0;
-      --divider-color: rgba(255,255,255,0.10);
-      --danger-bg: rgba(74,26,38,0.62);
-      --danger-bg-strong: rgba(74,26,38,0.72);
-      --danger-border: rgba(200,63,75,0.45);
-      --shader-1: rgba(8,14,26,0.92);
-      --shader-2: rgba(24,44,72,0.80);
-      --shader-3: rgba(96,138,188,0.24);
-      --shader-4: rgba(190,66,80,0.10);
-      --shader-5: rgba(54,112,124,0.12);
+      --app-bg: #0B1120;
+      --sidebar-bg: rgba(11,17,32,0.72);
+      --header-bg: rgba(11,17,32,0.68);
+      --panel-bg: rgba(15,23,42,0.58);
+      --panel-bg-strong: rgba(15,23,42,0.86);
+      --surface-secondary: rgba(30,41,59,0.55);
+      --surface-hover: rgba(56,189,248,0.10);
+      --text-primary: #F1F5F9;
+      --text-secondary: #94A3B8;
+      --text-muted: #7C8BA1;
+      --text-inverse: #0B1120;
+      --border-color: rgba(255,255,255,0.08);
+      --input-bg: rgba(15,23,42,0.62);
+      --input-text: #F1F5F9;
+      --placeholder-color: #64748B;
+      --primary: #7DD3FC;
+      --primary-hover: #BAE6FD;
+      --accent-periwinkle: #A5B4FC;
+      --accent-ice: #7DD3FC;
+      --icon-color: #94A3B8;
+      --divider-color: rgba(255,255,255,0.06);
+      --danger-bg: rgba(76,5,25,0.45);
+      --danger-bg-strong: rgba(76,5,25,0.55);
+      --danger-border: rgba(251,113,133,0.35);
+      --tone-teal-fg: #5EEAD4; --tone-teal-bg: rgba(45,212,191,0.12); --tone-teal-solid: #2DD4BF;
+      --tone-blue-fg: #7DD3FC; --tone-blue-bg: rgba(56,189,248,0.12); --tone-blue-solid: #38BDF8;
+      --tone-periwinkle-fg: #C7D2FE; --tone-periwinkle-bg: rgba(129,140,248,0.14); --tone-periwinkle-solid: #818CF8;
+      --tone-gold-fg: #FCD34D; --tone-gold-bg: rgba(251,191,36,0.12); --tone-gold-solid: #F59E0B;
+      --tone-red-fg: #FDA4AF; --tone-red-bg: rgba(244,63,94,0.14); --tone-red-solid: #FB7185;
+      --tone-slate-fg: #CBD5E1; --tone-slate-bg: rgba(148,163,184,0.12); --tone-slate-solid: #94A3B8;
+      --nav-active-bg: linear-gradient(135deg, rgba(125,211,252,0.14), rgba(165,180,252,0.10));
+      --nav-active-border: rgba(125,211,252,0.24);
+      --shader-1: rgba(56,189,248,0.10);
+      --shader-2: rgba(129,140,248,0.10);
+      --shader-3: rgba(45,212,191,0.07);
+      --shader-4: rgba(14,165,233,0.06);
+      --shader-5: rgba(99,102,241,0.07);
+      --glass-blur: 16px;
+      --glass-blur-strong: 20px;
+      --glass-saturate: 1.10;
+      --glass-fill: rgba(15,23,42,0.58);
+      --glass-fill-strong: rgba(15,23,42,0.82);
+      --glass-border: rgba(255,255,255,0.08);
+      --glass-shadow: 0 12px 32px rgba(2,6,23,0.45), inset 0 1px 0 rgba(255,255,255,0.05);
+      --glass-shadow-hover: 0 18px 44px rgba(2,6,23,0.55), 0 0 0 1px rgba(125,211,252,0.10), inset 0 1px 0 rgba(255,255,255,0.07);
+      --glass-gradient: linear-gradient(160deg, rgba(255,255,255,0.05) 0%, rgba(255,255,255,0.01) 60%, transparent 100%);
       --elysium-bg: var(--app-bg);
       --elysium-sidebar: var(--sidebar-bg);
       --elysium-card: var(--panel-bg);
@@ -96,7 +134,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&family=Noto+Sans+Sinhala:wght@400;500;600;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Noto+Sans+Sinhala:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
   </head>

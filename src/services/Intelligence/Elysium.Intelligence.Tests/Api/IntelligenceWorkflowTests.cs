@@ -77,23 +77,36 @@ public sealed class IntelligenceWorkflowTests : IClassFixture<IntelligenceApiFac
             new ReviewRecommendationRequest(Guid.NewGuid(), ReviewDecision.Modified, true, "Changed after the event."),
             role: "Reviewer"));
 
-        Assert.Equal(HttpStatusCode.BadRequest, review.StatusCode);
+        Assert.Equal((HttpStatusCode)422, review.StatusCode);
     }
 
     [Fact]
-    public async Task Review_WithoutRole_IsForbidden_AndDoesNotChangeTheRecommendation()
+    public async Task Review_WithoutRole_IsUnauthorized_AndDoesNotChangeTheRecommendation()
     {
         var created = await CreatePriorityAsync();
         var response = await _client.PostAsJsonAsync(
             $"/api/v1/recommendations/{created.Id}/reviews",
             new ReviewRecommendationRequest(Guid.NewGuid(), ReviewDecision.Approved, true, null));
 
-        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
 
         using var scope = _factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<IntelligenceDbContext>();
         var stored = await db.Recommendations.SingleAsync(x => x.Id == created.Id);
         Assert.Equal(RecommendationStatus.AwaitingReview, stored.Status);
+    }
+
+    [Fact]
+    public async Task Review_ModifiedDecision_IsUnprocessable()
+    {
+        var created = await CreatePriorityAsync();
+        var response = await _client.SendAsync(Request(
+            HttpMethod.Post,
+            $"/api/v1/recommendations/{created.Id}/reviews",
+            new ReviewRecommendationRequest(Guid.NewGuid(), ReviewDecision.Modified, true, "Use event workflow."),
+            role: "Reviewer"));
+
+        Assert.Equal((HttpStatusCode)422, response.StatusCode);
     }
 
     [Fact]
@@ -107,7 +120,7 @@ public sealed class IntelligenceWorkflowTests : IClassFixture<IntelligenceApiFac
             role: "Coordinator"));
 
         var denied = await _client.GetAsync($"/api/v1/audit-records?subjectType=AssistanceRequest&subjectId={created.SubjectId}");
-        Assert.Equal(HttpStatusCode.Forbidden, denied.StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, denied.StatusCode);
 
         var request = new HttpRequestMessage(
             HttpMethod.Get,
@@ -180,6 +193,27 @@ public sealed class IntelligenceWorkflowTests : IClassFixture<IntelligenceApiFac
         Assert.Equal(NotificationDeliveryStatus.Failed, permanentBody.Status);
         Assert.True(permanentBody.IsTerminal);
         Assert.Equal(1, permanentBody.AttemptCount);
+    }
+
+    [Fact]
+    public async Task Email_WithoutRole_IsUnauthorized()
+    {
+        var response = await _client.PostAsJsonAsync(
+            "/api/v1/notifications/email",
+            new SendEmailRequest(
+                "key-" + Guid.NewGuid().ToString("N"),
+                "coordinator@example.com",
+                "recommendation-recorded",
+                "AssistanceRequest",
+                Guid.NewGuid(),
+                new Dictionary<string, string>
+                {
+                    ["priority"] = "High",
+                    ["subjectType"] = "AssistanceRequest"
+                }),
+            Json);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
     [Fact]
@@ -259,6 +293,7 @@ public sealed class IntelligenceWorkflowTests : IClassFixture<IntelligenceApiFac
                 ["priority"] = "High",
                 ["subjectType"] = "AssistanceRequest"
             }),
+            role: "Coordinator",
             actorId: Guid.NewGuid()));
     }
 

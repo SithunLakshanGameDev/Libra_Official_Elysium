@@ -1,11 +1,6 @@
 import { useMemo } from 'react';
 
-import {
-  AddRounded,
-  ArrowForwardRounded,
-  DescriptionOutlined,
-  NotificationImportantRounded,
-} from '@mui/icons-material';
+import { ArrowRight, BellRing, FileText, Plus } from 'lucide-react';
 import { Box, Button, Typography } from '@mui/material';
 import { Link as RouterLink } from 'react-router-dom';
 
@@ -163,7 +158,7 @@ export function MyRequestsPage() {
               component={RouterLink}
               to={routePaths.assistance.create}
               variant="contained"
-              endIcon={<ArrowForwardRounded />}
+              endIcon={<ArrowRight size={16} strokeWidth={1.75} />}
               sx={{ ...roseButtonSx, mt: 2 }}
             >
               Request Support
@@ -182,7 +177,7 @@ export function MyRequestsPage() {
               component={RouterLink}
               to={routePaths.assistance.create}
               variant="contained"
-              startIcon={<AddRounded />}
+              startIcon={<Plus size={18} strokeWidth={1.75} />}
               sx={roseButtonSx}
             >
               New Request
@@ -226,7 +221,7 @@ export function MyRequestsPage() {
         >
           {visible.length === 0 ? (
             <EmptyState
-              icon={<DescriptionOutlined />}
+              icon={<FileText size={18} strokeWidth={1.75} />}
               title={emptyCopy[tab].title}
               message={emptyCopy[tab].message}
             />
@@ -334,6 +329,18 @@ function RequestRow({ request }: { request: AssistanceRequest }) {
           {status.helper}
         </Typography>
 
+        {request.aiRecommendation?.status === 'pending_review' && (
+          <Typography
+            sx={{
+              color: themeTokens.color.ink[700],
+              fontSize: '0.76rem',
+              fontWeight: 650,
+            }}
+          >
+            AI recommendation pending human review
+          </Typography>
+        )}
+
         {request.attention && (
           <Typography
             sx={{
@@ -346,7 +353,7 @@ function RequestRow({ request }: { request: AssistanceRequest }) {
               '& svg': { fontSize: 18 },
             }}
           >
-            <NotificationImportantRounded aria-hidden="true" />
+            <BellRing size={16} strokeWidth={1.75} aria-hidden="true" />
             Needs attention: {request.attention.message}
           </Typography>
         )}

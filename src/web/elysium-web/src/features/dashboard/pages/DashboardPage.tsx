@@ -52,7 +52,7 @@ const updates = [
     time: '2 hours ago',
     title: 'New shelter opened',
     detail: 'Kandy Central',
-    icon: <Home size={20} strokeWidth={1.75} />,
+    icon: <Home size={18} strokeWidth={1.75} />,
     background: brand.blueSoft,
     color: brand.blue,
   },
@@ -60,7 +60,7 @@ const updates = [
     time: '5 hours ago',
     title: 'Resource delivery',
     detail: 'Medical supplies',
-    icon: <Package size={20} strokeWidth={1.75} />,
+    icon: <Package size={18} strokeWidth={1.75} />,
     background: brand.tealSoft,
     color: brand.teal,
   },
@@ -68,7 +68,7 @@ const updates = [
     time: '8 hours ago',
     title: 'High priority request',
     detail: 'Matale District',
-    icon: <TriangleAlert size={20} strokeWidth={1.75} />,
+    icon: <TriangleAlert size={18} strokeWidth={1.75} />,
     background: 'var(--danger-bg)',
     color: semantic.critical,
   },
@@ -76,9 +76,9 @@ const updates = [
     time: '1 day ago',
     title: 'Volunteer team deployed',
     detail: 'Kurunegala District',
-    icon: <Users size={20} strokeWidth={1.75} />,
+    icon: <Users size={18} strokeWidth={1.75} />,
     background: brand.navySoft,
-    color: brand.navy,
+    color: brand.lavender,
   },
 ];
 
@@ -209,9 +209,9 @@ function LegendCount({ value }: { value: number }) {
     <Typography
       sx={{
         color: themeTokens.color.ink[900],
-        fontFamily: themeTokens.typography.heading,
-        fontSize: '0.95rem',
-        fontWeight: 700,
+        fontFamily: themeTokens.typography.mono,
+        fontSize: '0.9rem',
+        fontWeight: 600,
         fontVariantNumeric: 'tabular-nums',
         minWidth: '1.25ch',
         textAlign: 'right',
@@ -276,7 +276,7 @@ function SituationOverview() {
       }}
     >
       <CardHeader
-        icon={<MapPin size={20} strokeWidth={1.75} />}
+        icon={<MapPin size={18} strokeWidth={1.75} />}
         title="Situation Overview"
         subtitle="Explore affected areas, shelters, medical sites, resources and active requests near you."
         badge={<SampleDataBadge />}
@@ -363,7 +363,7 @@ function AssistanceShortcuts() {
       title: 'Request Assistance',
       description: 'Tell us what you need.',
       path: routePaths.assistance.create,
-      icon: <HeartHandshake size={20} strokeWidth={1.75} />,
+      icon: <HeartHandshake size={18} strokeWidth={1.75} />,
       color: brand.teal,
       background: brand.tealSoft,
     },
@@ -371,7 +371,7 @@ function AssistanceShortcuts() {
       title: 'Find a Shelter',
       description: 'Nearby safe locations.',
       path: `${routePaths.resources}?type=shelter`,
-      icon: <Home size={20} strokeWidth={1.75} />,
+      icon: <Home size={18} strokeWidth={1.75} />,
       color: brand.blue,
       background: brand.blueSoft,
     },
@@ -379,15 +379,15 @@ function AssistanceShortcuts() {
       title: 'Check Resources',
       description: 'Food, water, medical.',
       path: routePaths.resources,
-      icon: <Package size={20} strokeWidth={1.75} />,
-      color: brand.navy,
+      icon: <Package size={18} strokeWidth={1.75} />,
+      color: brand.lavender,
       background: brand.navySoft,
     },
     {
       title: 'Volunteer',
       description: 'Be part of the change.',
       path: `${routePaths.community}?tab=volunteer`,
-      icon: <Users size={20} strokeWidth={1.75} />,
+      icon: <Users size={18} strokeWidth={1.75} />,
       color: semantic.warning,
       background: brand.goldSoft,
     },
@@ -500,7 +500,7 @@ function RecentUpdates() {
       }}
     >
       <CardHeader
-        icon={<Clock size={20} strokeWidth={1.75} />}
+        icon={<Clock size={18} strokeWidth={1.75} />}
         title="Recent Updates"
         subtitle="Latest activity across the Elysium network."
         action={

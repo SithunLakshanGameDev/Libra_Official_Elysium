@@ -1,7 +1,4 @@
-import {
-  ArrowForwardRounded,
-  DescriptionOutlined,
-} from '@mui/icons-material';
+import { ArrowRight, FileText } from 'lucide-react';
 import {
   Box,
   Button,
@@ -39,7 +36,7 @@ export function YourSupportSummary({ signedIn = true }: YourSupportSummaryProps)
     >
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
         <Box aria-hidden="true" sx={sectionIconSx}>
-          <DescriptionOutlined />
+          <FileText size={18} strokeWidth={1.75} aria-hidden="true" />
         </Box>
 
         <Typography
@@ -103,7 +100,7 @@ export function YourSupportSummary({ signedIn = true }: YourSupportSummaryProps)
                   component={RouterLink}
                   to={assistanceDetailsPath(request.id)}
                   size="small"
-                  endIcon={<ArrowForwardRounded />}
+                  endIcon={<ArrowRight size={16} strokeWidth={1.75} />}
                   aria-label={`View ${request.title}, ${request.id}`}
                   sx={{ justifySelf: 'start', minHeight: 44, color: themeTokens.color.focus }}
                 >
@@ -133,7 +130,7 @@ function RequestSupportButton() {
       component={RouterLink}
       to={routePaths.assistance.create}
       variant="contained"
-      endIcon={<ArrowForwardRounded />}
+      endIcon={<ArrowRight size={16} strokeWidth={1.75} />}
       sx={{
         minHeight: 44,
         px: 3,
@@ -197,7 +194,7 @@ function SupportPanel({
               },
             }}
           >
-            <DescriptionOutlined />
+            <FileText size={18} strokeWidth={1.75} aria-hidden="true" />
           </Box>
 
           <Box sx={{ minWidth: 0 }}>

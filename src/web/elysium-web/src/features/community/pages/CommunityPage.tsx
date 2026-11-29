@@ -1,10 +1,6 @@
 import { useState } from 'react';
 
-import {
-  CheckRounded,
-  IosShareRounded,
-  VolunteerActivismOutlined,
-} from '@mui/icons-material';
+import { Check, HeartHandshake, Share2 } from 'lucide-react';
 import {
   Box,
   Button,
@@ -94,7 +90,7 @@ export function CommunityPage() {
             <Button
               type="button"
               variant="contained"
-              startIcon={<VolunteerActivismOutlined />}
+              startIcon={<HeartHandshake size={18} strokeWidth={1.75} />}
               onClick={() => setTab('volunteer')}
               sx={{ ...roseButtonSx, mt: 2 }}
             >
@@ -113,7 +109,7 @@ export function CommunityPage() {
             <Button
               type="button"
               variant="contained"
-              startIcon={<IosShareRounded />}
+              startIcon={<Share2 size={18} strokeWidth={1.75} />}
               onClick={() => setShareOpen(true)}
               sx={roseButtonSx}
             >
@@ -303,7 +299,7 @@ function VolunteerPanel() {
               variant={isJoined ? 'outlined' : 'contained'}
               disabled={full}
               onClick={() => toggle(item.id, item.title)}
-              startIcon={isJoined ? <CheckRounded /> : undefined}
+              startIcon={isJoined ? <Check size={18} strokeWidth={1.75} /> : undefined}
               aria-label={`${isJoined ? 'Withdraw from' : 'Sign up for'} ${item.title}`}
               sx={isJoined ? { minHeight: 40 } : { ...roseButtonSx, minHeight: 40, px: 2.5 }}
             >

@@ -1,12 +1,6 @@
 import { useMemo, useState } from 'react';
 
-import {
-  ChatOutlined,
-  ExpandMoreRounded,
-  SearchOffRounded,
-  SearchRounded,
-  ShieldOutlined,
-} from '@mui/icons-material';
+import { ChevronDown, MessageCircle, Search, SearchX, Shield } from 'lucide-react';
 import {
   Accordion,
   AccordionDetails,
@@ -80,7 +74,7 @@ export function HelpPage() {
               <Button
                 type="button"
                 variant="contained"
-                startIcon={<ChatOutlined />}
+                startIcon={<MessageCircle size={18} strokeWidth={1.75} />}
                 onClick={() => setTab('contact')}
                 sx={roseButtonSx}
               >
@@ -90,7 +84,7 @@ export function HelpPage() {
               <Button
                 type="button"
                 variant="outlined"
-                startIcon={<ShieldOutlined />}
+                startIcon={<Shield size={18} strokeWidth={1.75} />}
                 onClick={() => setTab('safety')}
                 sx={softButtonSx}
               >
@@ -182,7 +176,7 @@ function FaqPanel() {
         inputProps={{ 'aria-label': 'Search questions' }}
         startAdornment={
           <InputAdornment position="start">
-            <SearchRounded fontSize="small" />
+            <Search size={16} strokeWidth={1.75} aria-hidden="true" />
           </InputAdornment>
         }
         sx={{
@@ -198,7 +192,7 @@ function FaqPanel() {
 
       {results.length === 0 ? (
         <EmptyState
-          icon={<SearchOffRounded />}
+          icon={<SearchX size={18} strokeWidth={1.75} />}
           title="No matching questions"
           message="Try different words, or get in touch and we will help."
           action={<Button onClick={() => setQuery('')}>Clear search</Button>}
@@ -220,7 +214,7 @@ function FaqPanel() {
               }}
             >
               <AccordionSummary
-                expandIcon={<ExpandMoreRounded />}
+                expandIcon={<ChevronDown size={18} strokeWidth={1.75} />}
                 sx={{ px: 2, minHeight: 52 }}
               >
                 <Typography sx={{ color: themeTokens.color.ink[950], fontSize: '0.92rem', fontWeight: 650 }}>

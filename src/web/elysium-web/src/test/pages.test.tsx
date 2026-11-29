@@ -58,7 +58,7 @@ describe('Request Support wizard', () => {
   it('validates the details step, then submits and shows the request in My Requests', async () => {
     renderAt('/assistance/new');
 
-    fireEvent.click(await screen.findByRole('radio', { name: /clean water/i }));
+    fireEvent.click(await screen.findByRole('checkbox', { name: /clean water/i }));
     fireEvent.click(screen.getByRole('button', { name: /next/i }));
 
     // Empty details: errors are shown and we stay on the step.
@@ -89,6 +89,50 @@ describe('Request Support wizard', () => {
     expect(list).toBeInTheDocument();
     expect(screen.getAllByText('Clean Water').length).toBeGreaterThan(0);
   }, 15000);
+});
+
+describe('Request Support category selection', () => {
+  it('allows selecting multiple support categories', async () => {
+    renderAt('/assistance/new');
+
+    fireEvent.click(await screen.findByRole('checkbox', { name: /clean water/i }));
+    fireEvent.click(screen.getByRole('checkbox', { name: /^shelter/i }));
+    fireEvent.click(screen.getByRole('button', { name: /next/i }));
+
+    expect(
+      await screen.findByRole('heading', { name: /step 2 of 4: details/i }),
+    ).toBeInTheDocument();
+  });
+});
+
+describe('Request AI review visibility', () => {
+  it('shows recommendation and pending human review for in-review requests', async () => {
+    renderAt('/assistance/REQ-2026-0148');
+
+    expect(
+      await screen.findByRole('heading', { name: /ai recommendation/i }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/suggested priority: high/i),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/pending human review/i),
+    ).toBeInTheDocument();
+  });
+
+  it('keeps recommendation visible after override with human-decision details', async () => {
+    renderAt('/assistance/REQ-2026-0141');
+
+    expect(
+      await screen.findByRole('heading', { name: /ai recommendation/i }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: /human decision/i }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/final priority: high/i)).toBeInTheDocument();
+    expect(screen.getByText(/decision: modified/i)).toBeInTheDocument();
+    expect(screen.getByText(/override reason:/i)).toBeInTheDocument();
+  });
 });
 
 describe('Resources', () => {

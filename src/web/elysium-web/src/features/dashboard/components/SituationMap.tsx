@@ -1,11 +1,7 @@
 import {
   Crosshair,
   Expand,
-  Home,
-  Package,
-  Plus,
   Search,
-  TriangleAlert,
   X,
 } from 'lucide-react';
 import {
@@ -23,7 +19,6 @@ import {
   useMemo,
   useRef,
   useState,
-  type ReactNode,
 } from 'react';
 import {
   MapContainer,
@@ -73,32 +68,27 @@ const FACILITY_KINDS: MapKind[] = ['shelter', 'medical', 'resource'];
 
 const CATEGORY_META: Record<
   SituationCategory,
-  { label: string; color: string; icon: ReactNode }
+  { label: string; color: string }
 > = {
   affected: {
     label: 'Affected',
     color: mapCategoryColors.affected,
-    icon: <TriangleAlert size={14} strokeWidth={2} />,
   },
   shelter: {
     label: 'Shelters',
     color: mapCategoryColors.shelter,
-    icon: <Home size={14} strokeWidth={2} />,
   },
   medical: {
     label: 'Medical',
     color: mapCategoryColors.medical,
-    icon: <Plus size={14} strokeWidth={2} />,
   },
   resource: {
     label: 'Resources',
     color: mapCategoryColors.resource,
-    icon: <Package size={14} strokeWidth={2} />,
   },
   request: {
     label: 'Requests',
     color: mapCategoryColors.request,
-    icon: <TriangleAlert size={14} strokeWidth={2} />,
   },
 };
 
@@ -562,7 +552,10 @@ export function SituationMap({ onCountsChange }: SituationMapProps) {
             minWidth: 0,
             minHeight: 44,
             height: 44,
-            backgroundColor: 'var(--text-inverse)',
+            backgroundColor: 'var(--input-bg)',
+            backgroundImage: themeTokens.gradient.glass,
+            backdropFilter: themeTokens.glass.filter,
+            WebkitBackdropFilter: themeTokens.glass.filter,
             borderRadius: themeTokens.radius.control,
             fontSize: '0.8125rem',
           }}
@@ -622,34 +615,27 @@ export function SituationMap({ onCountsChange }: SituationMapProps) {
               clickable
               onClick={() => toggleCategory(category)}
               aria-pressed={active}
-              icon={
-                <Box
-                  aria-hidden="true"
-                  sx={{
-                    display: 'grid',
-                    placeItems: 'center',
-                    color: active ? meta.color : themeTokens.color.ink[500],
-                    ml: 0.5,
-                  }}
-                >
-                  {meta.icon}
-                </Box>
-              }
               label={`${meta.label} ${count}`}
               sx={{
                 minHeight: 44,
                 height: 44,
                 fontWeight: 600,
                 fontSize: '0.75rem',
-                color: active ? themeTokens.color.ink[900] : themeTokens.color.ink[600],
+                color: active ? themeTokens.color.ink[900] : themeTokens.color.ink[700],
                 backgroundColor: active
-                  ? 'var(--text-inverse)'
-                  : themeTokens.color.canvas.cool,
+                  ? 'var(--glass-fill-strong)'
+                  : 'var(--glass-fill)',
+                backdropFilter: themeTokens.glass.filter,
+                WebkitBackdropFilter: themeTokens.glass.filter,
                 border: `1px solid ${
                   active ? meta.color : themeTokens.color.line.default
                 }`,
-                '& .MuiChip-icon': {
-                  marginLeft: '6px',
+                boxShadow: active
+                  ? `0 6px 18px color-mix(in srgb, ${meta.color} 18%, transparent)`
+                  : 'none',
+                transition: `background-color ${themeTokens.motion.standard}ms ${themeTokens.motion.easeOut}, border-color ${themeTokens.motion.standard}ms ${themeTokens.motion.easeOut}, box-shadow ${themeTokens.motion.deliberate}ms ${themeTokens.motion.easeOut}, transform ${themeTokens.motion.immediate}ms ${themeTokens.motion.easeOut}`,
+                '&:hover': {
+                  backgroundColor: 'var(--surface-hover)',
                 },
                 '&:focus-visible': {
                   outline: `2px solid ${themeTokens.color.focus}`,
@@ -668,7 +654,7 @@ export function SituationMap({ onCountsChange }: SituationMapProps) {
     isolation: 'isolate' as const,
     overflow: 'hidden',
     borderRadius: themeTokens.radius.card,
-    border: '1px solid #E4EAF0',
+    border: `1px solid ${themeTokens.color.line.default}`,
     backgroundColor: 'var(--text-inverse)',
     boxShadow: '0 8px 24px rgba(20, 43, 69, 0.06)',
     minWidth: 0,

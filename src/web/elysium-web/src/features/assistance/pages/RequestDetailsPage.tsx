@@ -1,9 +1,6 @@
 import { useState } from 'react';
 
-import {
-  ArrowBackRounded,
-  CheckRounded,
-} from '@mui/icons-material';
+import { ArrowLeft, Check } from 'lucide-react';
 import {
   Box,
   Button,
@@ -43,7 +40,7 @@ export function RequestDetailsPage() {
     return (
       <PageCard>
         <EmptyState
-          icon={<ArrowBackRounded />}
+          icon={<ArrowLeft size={18} strokeWidth={1.75} />}
           title="We could not find that request"
           message="It may have been removed, or the link may be incorrect."
           action={
@@ -83,6 +80,9 @@ export function RequestDetailsPage() {
     ['Submitted', request.submittedLabel],
   ];
 
+  const recommendation = request.aiRecommendation;
+  const humanDecision = request.humanDecision;
+
   return (
     <PageLayout
       rail={
@@ -119,7 +119,7 @@ export function RequestDetailsPage() {
         <Button
           component={RouterLink}
           to={routePaths.assistance.root}
-          startIcon={<ArrowBackRounded />}
+          startIcon={<ArrowLeft size={18} strokeWidth={1.75} />}
           sx={{ mb: 1.5, ml: -1, color: themeTokens.color.focus }}
         >
           My Requests
@@ -166,6 +166,111 @@ export function RequestDetailsPage() {
         >
           {request.description}
         </Typography>
+
+        <Box
+          sx={{
+            display: 'grid',
+            gap: 1.5,
+            mt: 2.5,
+          }}
+        >
+          <Box
+            sx={{
+              p: 1.75,
+              borderRadius: '14px',
+              backgroundColor: 'var(--panel-bg)',
+              border: `1px solid ${themeTokens.color.line.subtle}`,
+            }}
+          >
+            <Typography
+              component="h2"
+              sx={{
+                color: themeTokens.color.ink[950],
+                fontSize: '0.95rem',
+                fontWeight: 750,
+              }}
+            >
+              AI recommendation
+            </Typography>
+            {!recommendation || recommendation.status === 'unavailable' ? (
+              <Typography sx={{ mt: 0.75, color: themeTokens.color.ink[600], fontSize: '0.84rem' }}>
+                Recommendation is unavailable. A coordinator will review this request manually.
+              </Typography>
+            ) : recommendation.status === 'failed' ? (
+              <Typography sx={{ mt: 0.75, color: themeTokens.color.semantic.error, fontSize: '0.84rem' }}>
+                Recommendation provider failed. Manual review is required.
+              </Typography>
+            ) : (
+              <Box sx={{ mt: 1, display: 'grid', gap: 0.75 }}>
+                <Typography sx={{ color: themeTokens.color.ink[900], fontSize: '0.86rem', fontWeight: 700 }}>
+                  Suggested priority: {recommendation.recommendedPriority}
+                </Typography>
+                <Typography sx={{ color: themeTokens.color.ink[700], fontSize: '0.82rem' }}>
+                  Confidence ({recommendation.confidenceLabel}): {(recommendation.confidence * 100).toFixed(0)}%
+                </Typography>
+                <Typography sx={{ color: themeTokens.color.ink[700], fontSize: '0.82rem', lineHeight: 1.45 }}>
+                  {recommendation.explanation}
+                </Typography>
+                {recommendation.factors.length > 0 && (
+                  <Box component="ul" sx={{ m: 0, pl: 2, color: themeTokens.color.ink[700], fontSize: '0.8rem' }}>
+                    {recommendation.factors.map((factor) => (
+                      <li key={factor}>{factor}</li>
+                    ))}
+                  </Box>
+                )}
+                <Typography sx={{ color: themeTokens.color.ink[600], fontSize: '0.76rem' }}>
+                  Provider: {recommendation.providerName} v{recommendation.providerVersion} · Generated {recommendation.generatedLabel}
+                </Typography>
+              </Box>
+            )}
+          </Box>
+
+          <Box
+            sx={{
+              p: 1.75,
+              borderRadius: '14px',
+              backgroundColor: 'var(--panel-bg)',
+              border: `1px solid ${themeTokens.color.line.subtle}`,
+            }}
+          >
+            <Typography
+              component="h2"
+              sx={{
+                color: themeTokens.color.ink[950],
+                fontSize: '0.95rem',
+                fontWeight: 750,
+              }}
+            >
+              Human decision
+            </Typography>
+            {!recommendation || recommendation.status === 'pending_review' ? (
+              <Typography sx={{ mt: 0.75, color: themeTokens.color.ink[600], fontSize: '0.84rem' }}>
+                Pending human review. Final prioritization is not set yet.
+              </Typography>
+            ) : humanDecision ? (
+              <Box sx={{ mt: 1, display: 'grid', gap: 0.75 }}>
+                <Typography sx={{ color: themeTokens.color.ink[900], fontSize: '0.86rem', fontWeight: 700 }}>
+                  Final priority: {humanDecision.finalPriority}
+                </Typography>
+                <Typography sx={{ color: themeTokens.color.ink[700], fontSize: '0.82rem' }}>
+                  Decision: {humanDecision.decision}
+                </Typography>
+                <Typography sx={{ color: themeTokens.color.ink[700], fontSize: '0.82rem' }}>
+                  Reviewer: {humanDecision.reviewerLabel} · {humanDecision.reviewedLabel}
+                </Typography>
+                {humanDecision.overrideReason && (
+                  <Typography sx={{ color: themeTokens.color.ink[700], fontSize: '0.82rem', lineHeight: 1.45 }}>
+                    Override reason: {humanDecision.overrideReason}
+                  </Typography>
+                )}
+              </Box>
+            ) : (
+              <Typography sx={{ mt: 0.75, color: themeTokens.color.ink[600], fontSize: '0.84rem' }}>
+                No human decision record is available yet.
+              </Typography>
+            )}
+          </Box>
+        </Box>
 
         <Box
           component="dl"
@@ -275,7 +380,7 @@ export function RequestDetailsPage() {
                       : themeTokens.color.brand.lavender,
                   }}
                 >
-                  <CheckRounded sx={{ fontSize: 18 }} />
+                  <Check size={18} strokeWidth={1.75} />
                 </Box>
 
                 <Box>

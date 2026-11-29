@@ -22,9 +22,14 @@ interface AppHeaderProps {
   /** Shown only when the navigation is a drawer. */
   menuButtonRef?: React.Ref<HTMLButtonElement>;
   onOpenMenu?: () => void;
+  hasUnreadAlerts?: boolean;
 }
 
-export function AppHeader({ menuButtonRef, onOpenMenu }: AppHeaderProps) {
+export function AppHeader({
+  menuButtonRef,
+  onOpenMenu,
+  hasUnreadAlerts = false,
+}: AppHeaderProps) {
   const navigate = useNavigate();
   const { resolved, setPreference, preference } = useThemeMode();
   const [term, setTerm] = useState('');
@@ -59,8 +64,10 @@ export function AppHeader({ menuButtonRef, onOpenMenu }: AppHeaderProps) {
         minHeight: themeTokens.layout.headerHeight,
         minWidth: 0,
         backgroundColor: 'var(--header-bg)',
-        backdropFilter: 'blur(16px)',
-        borderBottom: `1px solid ${themeTokens.color.line.default}`,
+        backgroundImage: themeTokens.gradient.glass,
+        backdropFilter: themeTokens.glass.filter,
+        WebkitBackdropFilter: themeTokens.glass.filter,
+        borderBottom: `1px solid var(--glass-border)`,
         mx: { xs: -1.5, sm: -2, lg: -2.5 },
         px: { xs: 1.5, sm: 2, lg: 2.5 },
         mb: 2,
@@ -78,7 +85,7 @@ export function AppHeader({ menuButtonRef, onOpenMenu }: AppHeaderProps) {
             color: themeTokens.color.ink[900],
           }}
         >
-          <Menu size={22} strokeWidth={1.75} />
+          <Menu size={18} strokeWidth={1.75} />
         </IconButton>
       )}
 
@@ -160,38 +167,46 @@ export function AppHeader({ menuButtonRef, onOpenMenu }: AppHeaderProps) {
           sx={{ width: 44, height: 44, color: themeTokens.color.ink[800] }}
         >
           {resolved === 'dark' ? (
-            <Sun size={20} strokeWidth={1.75} aria-hidden="true" />
+            <Sun size={18} strokeWidth={1.75} aria-hidden="true" />
           ) : (
-            <Moon size={20} strokeWidth={1.75} aria-hidden="true" />
+            <Moon size={18} strokeWidth={1.75} aria-hidden="true" />
           )}
         </IconButton>
 
         <IconButton
           component={RouterLink}
           to={`${routePaths.news}?type=alert`}
-          aria-label="Notifications: new alerts available"
+          aria-label={
+            hasUnreadAlerts
+              ? 'Notifications: new alerts available'
+              : 'Notifications'
+          }
           sx={{
             width: 44,
             height: 44,
             color: themeTokens.color.ink[800],
             '&:hover': {
               color: themeTokens.color.brand.teal,
-              backgroundColor: themeTokens.color.canvas.cool,
+              backgroundColor: themeTokens.color.surface.selected,
             },
           }}
         >
-          <Badge
-            variant="dot"
-            overlap="circular"
-            sx={{
-              '& .MuiBadge-badge': {
-                backgroundColor: themeTokens.color.semantic.critical,
-                boxShadow: `0 0 0 2px ${'var(--text-inverse)'}`,
-              },
-            }}
-          >
-            <Bell size={20} strokeWidth={1.75} aria-hidden="true" />
-          </Badge>
+          {hasUnreadAlerts ? (
+            <Badge
+              variant="dot"
+              overlap="circular"
+              sx={{
+                '& .MuiBadge-badge': {
+                  backgroundColor: themeTokens.color.semantic.critical,
+                  boxShadow: '0 0 0 2px var(--app-bg)',
+                },
+              }}
+            >
+              <Bell size={18} strokeWidth={1.75} aria-hidden="true" />
+            </Badge>
+          ) : (
+            <Bell size={18} strokeWidth={1.75} aria-hidden="true" />
+          )}
         </IconButton>
 
         <IdentityAccount />

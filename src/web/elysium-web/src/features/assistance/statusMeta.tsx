@@ -1,12 +1,13 @@
 import type { ReactNode } from 'react';
 
 import {
-  CancelOutlined,
-  CheckCircleOutlineRounded,
-  HourglassTopRounded,
-  TaskAltRounded,
-} from '@mui/icons-material';
+  CircleCheck,
+  CircleX,
+  Hourglass,
+  ListChecks,
+} from 'lucide-react';
 
+import { ICON_SIZE_MD, ICON_STROKE } from '../../components/icons/iconDefaults';
 import type { Tone } from '../../theme/tones';
 import type { RequestStatus, RequestUrgency, SpecialNeed } from './types';
 
@@ -18,25 +19,25 @@ export const statusMeta: Record<
     label: 'In Review',
     helper: "We're assessing your request.",
     tone: 'gold',
-    icon: <HourglassTopRounded />,
+    icon: <Hourglass size={ICON_SIZE_MD} strokeWidth={ICON_STROKE} aria-hidden="true" />,
   },
   approved: {
     label: 'Approved',
     helper: 'Resources are being prepared.',
     tone: 'blue',
-    icon: <CheckCircleOutlineRounded />,
+    icon: <CircleCheck size={ICON_SIZE_MD} strokeWidth={ICON_STROKE} aria-hidden="true" />,
   },
   completed: {
     label: 'Completed',
     helper: 'Support has been provided.',
     tone: 'mint',
-    icon: <TaskAltRounded />,
+    icon: <ListChecks size={ICON_SIZE_MD} strokeWidth={ICON_STROKE} aria-hidden="true" />,
   },
   cancelled: {
     label: 'Cancelled',
     helper: 'This request was cancelled.',
     tone: 'slate',
-    icon: <CancelOutlined />,
+    icon: <CircleX size={ICON_SIZE_MD} strokeWidth={ICON_STROKE} aria-hidden="true" />,
   },
 };
 

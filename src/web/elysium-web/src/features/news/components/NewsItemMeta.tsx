@@ -3,12 +3,7 @@ import { Box, Typography } from '@mui/material';
 import { StatusChip } from '../../../components/page/Badges';
 import { themeTokens } from '../../../theme/tokens';
 import type { NewsArticle } from '../types';
-import {
-  alertIcon,
-  categoryMeta,
-  sourceMeta,
-  stateMeta,
-} from './newsLabels';
+import { categoryMeta, sourceMeta, stateMeta } from './newsLabels';
 
 /**
  * Type, source, time, area and (for alerts) effective period of one item.
@@ -30,14 +25,12 @@ export function NewsItemMeta({
         <StatusChip
           tone={category.tone}
           label={category.label}
-          icon={article.category === 'alert' ? alertIcon : undefined}
         />
 
         {article.state !== 'active' && (
           <StatusChip
             tone={stateMeta[article.state].tone}
             label={stateMeta[article.state].label}
-            icon={stateMeta[article.state].icon}
           />
         )}
 
@@ -50,7 +43,7 @@ export function NewsItemMeta({
       </Box>
 
       <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', columnGap: 1, rowGap: 0.25 }}>
-        <StatusChip tone={source.tone} label={source.label} icon={source.icon} />
+        <StatusChip tone={source.tone} label={source.label} />
 
         {showArea && (
           <Typography

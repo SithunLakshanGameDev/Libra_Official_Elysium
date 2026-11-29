@@ -1,13 +1,14 @@
 import type { ReactNode } from 'react';
 
 import {
-  BlockRounded,
-  CheckCircleOutlineRounded,
-  ErrorOutlineRounded,
-  HelpOutlineRounded,
-  RemoveCircleOutlineRounded,
-} from '@mui/icons-material';
+  Ban,
+  CircleAlert,
+  CircleCheck,
+  CircleHelp,
+  CircleMinus,
+} from 'lucide-react';
 
+import { ICON_SIZE_MD, ICON_STROKE } from '../../components/icons/iconDefaults';
 import type { Tone } from '../../theme/tones';
 
 export type Availability =
@@ -24,27 +25,27 @@ export const availabilityMeta: Record<
   open: {
     label: 'Open',
     tone: 'mint',
-    icon: <CheckCircleOutlineRounded />,
+    icon: <CircleCheck size={ICON_SIZE_MD} strokeWidth={ICON_STROKE} aria-hidden="true" />,
   },
   limited: {
     label: 'Limited',
     tone: 'gold',
-    icon: <ErrorOutlineRounded />,
+    icon: <CircleAlert size={ICON_SIZE_MD} strokeWidth={ICON_STROKE} aria-hidden="true" />,
   },
   full: {
     label: 'Full',
     tone: 'red',
-    icon: <RemoveCircleOutlineRounded />,
+    icon: <CircleMinus size={ICON_SIZE_MD} strokeWidth={ICON_STROKE} aria-hidden="true" />,
   },
   closed: {
     label: 'Closed',
     tone: 'slate',
-    icon: <BlockRounded />,
+    icon: <Ban size={ICON_SIZE_MD} strokeWidth={ICON_STROKE} aria-hidden="true" />,
   },
   unknown: {
     label: 'Unknown',
     tone: 'slate',
-    icon: <HelpOutlineRounded />,
+    icon: <CircleHelp size={ICON_SIZE_MD} strokeWidth={ICON_STROKE} aria-hidden="true" />,
   },
 };
 

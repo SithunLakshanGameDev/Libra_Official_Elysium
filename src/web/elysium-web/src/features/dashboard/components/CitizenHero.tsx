@@ -78,7 +78,7 @@ export function CitizenHero() {
             id="citizen-hero-title"
             component="h1"
             sx={{
-              color: 'var(--text-inverse)',
+              color: '#F8FAFC',
               fontFamily: themeTokens.typography.heading,
               fontSize: {
                 xs: '1.85rem',
@@ -135,16 +135,6 @@ export function CitizenHero() {
                 ...primaryButtonSx,
                 minHeight: 48,
                 px: 3,
-                backgroundColor: themeTokens.color.brand.teal,
-                backgroundImage: 'none',
-                boxShadow: '0 4px 14px rgba(0, 0, 0, 0.18)',
-
-                '&:hover': {
-                  backgroundColor: '#145A58',
-                  backgroundImage: 'none',
-                  filter: 'none',
-                  boxShadow: '0 4px 14px rgba(0, 0, 0, 0.22)',
-                },
               }}
             >
               Request Support
@@ -197,8 +187,8 @@ function HeroAtmosphere() {
           position: 'absolute',
           inset: 0,
           background: {
-            xs: 'linear-gradient(180deg, rgba(20,43,69,0.92) 0%, rgba(20,43,69,0.78) 48%, rgba(20,43,69,0.35) 100%)',
-            md: 'linear-gradient(90deg, rgba(20,43,69,0.94) 0%, rgba(20,43,69,0.82) 36%, rgba(20,43,69,0.28) 62%, rgba(20,43,69,0.08) 100%)',
+            xs: 'linear-gradient(180deg, rgba(11,17,32,0.90) 0%, rgba(14,52,80,0.74) 48%, rgba(67,76,170,0.30) 100%)',
+            md: 'linear-gradient(105deg, rgba(11,17,32,0.92) 0%, rgba(14,52,80,0.78) 36%, rgba(59,130,196,0.30) 70%, rgba(99,102,241,0.08) 100%)',
           },
         }}
       />

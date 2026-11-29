@@ -1,8 +1,4 @@
-import {
-  CheckRounded,
-  ErrorOutlineRounded,
-  InfoOutlined,
-} from '@mui/icons-material';
+import { Check, CircleAlert, Info } from 'lucide-react';
 import {
   Box,
   Button,
@@ -25,7 +21,7 @@ import type { RequestUrgency, SpecialNeed } from '../types';
 import { ChoiceCard } from './ChoiceCard';
 
 export interface RequestForm {
-  category: HelpCategoryId | '';
+  categories: HelpCategoryId[];
   urgency: RequestUrgency;
   description: string;
   people: string;
@@ -37,7 +33,7 @@ export interface RequestForm {
 }
 
 export const emptyForm: RequestForm = {
-  category: '',
+  categories: [],
   urgency: 'routine',
   description: '',
   people: '1',
@@ -72,6 +68,13 @@ const legendSx = {
 } as const;
 
 export function NeedStep({ form, errors, onChange }: StepProps) {
+  const toggleCategory = (categoryId: HelpCategoryId) =>
+    onChange({
+      categories: form.categories.includes(categoryId)
+        ? form.categories.filter((id) => id !== categoryId)
+        : [...form.categories, categoryId],
+    });
+
   return (
     <Box component="fieldset" sx={fieldsetReset}>
       <Typography component="legend" sx={legendSx}>
@@ -86,7 +89,7 @@ export function NeedStep({ form, errors, onChange }: StepProps) {
           fontSize: '0.84rem',
         }}
       >
-        Choose the closest match. You can add more detail in the next step.
+        Choose one or more options. You can add more detail in the next step.
       </Typography>
 
       <Box
@@ -98,16 +101,16 @@ export function NeedStep({ form, errors, onChange }: StepProps) {
         }}
       >
         {helpCategories.map((category) => {
-          const checked = form.category === category.id;
+          const checked = form.categories.includes(category.id);
 
           return (
             <ChoiceCard
               key={category.id}
-              type="radio"
-              name="category"
+              type="checkbox"
+              name="categories"
               value={category.id}
               checked={checked}
-              onChange={() => onChange({ category: category.id })}
+              onChange={() => toggleCategory(category.id)}
             >
               <Box
                 sx={{
@@ -160,7 +163,7 @@ export function NeedStep({ form, errors, onChange }: StepProps) {
                       backgroundColor: themeTokens.color.brand.rose,
                     }}
                   >
-                    <CheckRounded sx={{ fontSize: 15 }} />
+                    <Check size={15} strokeWidth={1.75} />
                   </Box>
                 )}
               </Box>
@@ -251,11 +254,11 @@ export function DetailsStep({ form, errors, onChange }: StepProps) {
               p: 1.75,
               borderRadius: '14px',
               color: '#8A1C2B',
-              backgroundColor: '#FDE8EA',
+              backgroundColor: 'var(--tone-red-bg)',
               border: '1px solid rgba(210, 58, 82, 0.3)',
             }}
           >
-            <ErrorOutlineRounded sx={{ flexShrink: 0 }} />
+            <CircleAlert size={18} strokeWidth={1.75} style={{ flexShrink: 0 }} />
             <Typography sx={{ fontSize: '0.86rem', lineHeight: 1.5 }}>
               <strong>If anyone is in immediate danger, contact your
               local emergency services first.</strong> Elysium is not an
@@ -395,10 +398,14 @@ export function ReviewStep({
   onChange,
   onEdit,
 }: ReviewStepProps) {
-  const category = form.category ? helpCategoryById[form.category] : null;
+  const categories = form.categories.map((id) => helpCategoryById[id].label);
 
   const rows: Array<{ label: string; value: string; step: number }> = [
-    { label: 'Type of help', value: category?.label ?? '', step: 0 },
+    {
+      label: 'Types of help',
+      value: categories.length ? categories.join(', ') : '',
+      step: 0,
+    },
     {
       label: 'Urgency',
       value: urgencyMeta[form.urgency].label,
@@ -540,7 +547,7 @@ export function ReviewStep({
           color: themeTokens.color.ink[600],
         }}
       >
-        <InfoOutlined sx={{ fontSize: 18, mt: '2px' }} />
+        <Info size={18} strokeWidth={1.75} style={{ marginTop: 2 }} />
         <Typography sx={{ fontSize: '0.78rem', lineHeight: 1.5 }}>
           You can cancel a request at any time from My Requests.
         </Typography>

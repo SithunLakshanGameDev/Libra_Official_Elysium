@@ -1,10 +1,6 @@
 import { useMemo, useState } from 'react';
 
-import {
-  ArrowForwardRounded,
-  SearchRounded,
-  SearchOffRounded,
-} from '@mui/icons-material';
+import { ArrowRight, Search, SearchX } from 'lucide-react';
 import {
   Alert,
   Box,
@@ -118,7 +114,6 @@ export function NewsPage() {
                     <StatusChip
                       tone={sourceMeta[key].tone}
                       label={sourceMeta[key].label}
-                      icon={sourceMeta[key].icon}
                     />
                   </Box>
                   <Typography sx={{ color: themeTokens.color.ink[600], fontSize: '0.8rem', lineHeight: 1.45 }}>
@@ -185,7 +180,7 @@ export function NewsPage() {
             inputProps={{ 'aria-label': 'Search news' }}
             startAdornment={
               <InputAdornment position="start">
-                <SearchRounded fontSize="small" />
+                <Search size={16} strokeWidth={1.75} aria-hidden="true" />
               </InputAdornment>
             }
             sx={{
@@ -207,7 +202,7 @@ export function NewsPage() {
 
         {results.length === 0 ? (
           <EmptyState
-            icon={<SearchOffRounded />}
+            icon={<SearchX size={18} strokeWidth={1.75} />}
             title="No news found"
             message="Try a different word, or show all types of news."
             action={
@@ -259,11 +254,17 @@ function cardSurface(article: NewsArticle) {
 
   return {
     overflow: 'hidden',
-    borderRadius: '18px',
+    borderRadius: themeTokens.radius.card,
     backgroundColor: critical ? 'var(--danger-bg-strong)' : 'var(--panel-bg)',
+    backgroundImage: critical
+      ? 'linear-gradient(160deg, rgba(255,255,255,0.06) 0%, transparent 100%)'
+      : themeTokens.gradient.glass,
     border: critical
       ? '2px solid #B42336'
       : `1px solid ${themeTokens.color.line.subtle}`,
+    boxShadow: themeTokens.shadow.surface,
+    backdropFilter: themeTokens.glass.filter,
+    WebkitBackdropFilter: themeTokens.glass.filter,
     opacity: article.state === 'withdrawn' ? 0.85 : 1,
   } as const;
 }
@@ -273,7 +274,7 @@ function ReadMore({ article, onOpen }: { article: NewsArticle; onOpen: () => voi
     <Button
       type="button"
       onClick={onOpen}
-      endIcon={<ArrowForwardRounded />}
+      endIcon={<ArrowRight size={16} strokeWidth={1.75} />}
       aria-label={`Read more: ${article.title}`}
       sx={{ minHeight: 44, color: themeTokens.color.focus }}
     >
@@ -290,7 +291,7 @@ function FeaturedCard({ article, onOpen }: { article: NewsArticle; onOpen: () =>
         ...cardSurface(article),
         display: 'grid',
         gridTemplateColumns: { xs: '1fr', md: 'minmax(0, 5fr) minmax(0, 6fr)' },
-        boxShadow: themeTokens.shadow.surface,
+        boxShadow: themeTokens.shadow.floating,
       }}
     >
       <NewsCover

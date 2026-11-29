@@ -4,48 +4,76 @@ import { themeTokens } from './tokens';
 
 const { motion, color, shadow } = themeTokens;
 
-/** Color / border / shadow / background — no scaling. */
+/** Color / border / shadow / background, plus a short transform for press feedback. */
 export const interactiveTransitionSx = {
   transition: [
-    `background-color ${motion.standard}ms ${motion.easeInOut}`,
-    `border-color ${motion.standard}ms ${motion.easeInOut}`,
-    `box-shadow ${motion.standard}ms ${motion.easeOut}`,
-    `color ${motion.standard}ms ${motion.easeInOut}`,
-    `opacity ${motion.standard}ms ${motion.easeInOut}`,
-    `filter ${motion.standard}ms ${motion.easeInOut}`,
+    `background-color ${motion.standard}ms ${motion.easeOut}`,
+    `border-color ${motion.standard}ms ${motion.easeOut}`,
+    `box-shadow ${motion.deliberate}ms ${motion.easeOut}`,
+    `color ${motion.standard}ms ${motion.easeOut}`,
+    `opacity ${motion.standard}ms ${motion.easeOut}`,
+    `filter ${motion.standard}ms ${motion.easeOut}`,
+    `transform ${motion.immediate}ms ${motion.easeOut}`,
   ].join(', '),
 } as const;
 
-/** Hover elevation without layout shift or scale. */
+export const pressSx = {
+  '&:active': {
+    transform: 'scale(0.98)',
+  },
+} as const;
+
+/** Hover: border brightens and a soft glow lifts the surface. No layout shift. */
 export const cardHoverSx = {
   ...interactiveTransitionSx,
 
   '&:hover': {
-    borderColor: color.line.strong,
-    backgroundColor: color.surface.primary,
-    boxShadow: shadow.interactive,
+    borderColor: `color-mix(in srgb, ${color.brand.teal} 38%, var(--glass-border))`,
+    boxShadow: shadow.hover,
+  },
+} as const;
+
+const entranceKeyframes = {
+  '@keyframes elysium-entrance': {
+    from: {
+      opacity: 0,
+      transform: 'translateY(8px)',
+    },
+    to: {
+      opacity: 1,
+      transform: 'none',
+    },
   },
 } as const;
 
 /**
- * One-shot entrance. Global prefers-reduced-motion in createAppTheme
- * collapses duration to near-zero.
+ * One-shot fade-up. Uses `backwards` fill so no transform lingers afterwards
+ * (a persistent transform would re-parent fixed/sticky descendants).
  */
 export function entranceSx(delayMs = 0) {
   return {
-    animation: `elysium-entrance ${motion.standard}ms ${motion.easeOut} both`,
+    animation: `elysium-entrance ${motion.entrance}ms ${motion.easeOut} backwards`,
     animationDelay: `${delayMs}ms`,
+    ...entranceKeyframes,
+  } as const;
+}
 
-    '@keyframes elysium-entrance': {
-      from: {
-        opacity: 0,
-        transform: 'translateY(6px)',
-      },
-      to: {
-        opacity: 1,
-        transform: 'translateY(0)',
-      },
+/** Staggered fade-up for the direct children of a container. */
+export function staggerChildrenSx(stepMs = 45, maxChildren = 8) {
+  const delays: Record<string, { animationDelay: string }> = {};
+
+  for (let index = 2; index <= maxChildren; index += 1) {
+    delays[`& > *:nth-of-type(${index})`] = {
+      animationDelay: `${(index - 1) * stepMs}ms`,
+    };
+  }
+
+  return {
+    '& > *': {
+      animation: `elysium-entrance ${motion.entrance}ms ${motion.easeOut} backwards`,
     },
+    ...delays,
+    ...entranceKeyframes,
   } as const;
 }
 

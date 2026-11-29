@@ -1,11 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 
-import {
-  ArrowBackRounded,
-  ArrowForwardRounded,
-  CheckRounded,
-  TaskAltRounded,
-} from '@mui/icons-material';
+import { ArrowLeft, ArrowRight, Check, ListChecks } from 'lucide-react';
 import { Box, Button, CircularProgress, Typography } from '@mui/material';
 import { Link as RouterLink } from 'react-router-dom';
 
@@ -58,7 +53,7 @@ export function RequestSupportPage() {
 
   const goNext = () => {
     if (step === 0) {
-      if (!form.category) {
+      if (form.categories.length === 0) {
         setErrors({ category: 'Choose the type of help you need to continue.' });
         return;
       }
@@ -91,7 +86,7 @@ export function RequestSupportPage() {
       return;
     }
 
-    if (!form.category) return;
+    if (form.categories.length === 0) return;
 
     setSubmitting(true);
 
@@ -99,11 +94,13 @@ export function RequestSupportPage() {
     await new Promise((resolve) => setTimeout(resolve, 700));
 
     const id = createRequestId();
-    const category = helpCategoryById[form.category];
+    const primaryCategory = form.categories[0];
+    const category = helpCategoryById[primaryCategory];
 
     addRequest({
       id,
-      category: form.category,
+      category: primaryCategory,
+      categories: form.categories,
       title: category.label,
       district: form.district,
       locationNote: form.locationNote.trim(),
@@ -293,7 +290,7 @@ export function RequestSupportPage() {
                 <Button
                   type="button"
                   variant="outlined"
-                  startIcon={<ArrowBackRounded />}
+                  startIcon={<ArrowLeft size={18} strokeWidth={1.75} />}
                   onClick={() => setStep((current) => current - 1)}
                   sx={softButtonSx}
                 >
@@ -307,7 +304,7 @@ export function RequestSupportPage() {
                 <Button
                   type="button"
                   variant="contained"
-                  endIcon={<ArrowForwardRounded />}
+                  endIcon={<ArrowRight size={18} strokeWidth={1.75} />}
                   onClick={goNext}
                   sx={roseButtonSx}
                 >
@@ -406,7 +403,7 @@ function Stepper({ current }: { current: number }) {
                 fontWeight: 700,
               }}
             >
-              {complete ? <CheckRounded sx={{ fontSize: 18 }} /> : index + 1}
+              {complete ? <Check size={18} strokeWidth={1.75} /> : index + 1}
             </Box>
 
             <Typography
@@ -471,10 +468,10 @@ function SuccessView({
           height: 72,
           borderRadius: '50%',
           color: '#16765A',
-          backgroundColor: '#E5F7F1',
+          backgroundColor: 'var(--tone-teal-bg)',
         }}
       >
-        <TaskAltRounded sx={{ fontSize: 40 }} />
+        <ListChecks size={40} strokeWidth={1.75} />
       </Box>
 
       <Typography

@@ -37,7 +37,12 @@ public static class IntelligenceEndpoints
         HttpContext http,
         CancellationToken cancellationToken)
     {
-        if (!ActorAccess.CanReview(http))
+        if (!ActorAccess.TryGetRole(http, out var role))
+        {
+            return ApiProblems.Unauthorized(http, "Authentication is required.");
+        }
+
+        if (!ActorAccess.CanReview(role))
         {
             return ApiProblems.Forbidden(http, "An authorised reviewer role is required.");
         }
@@ -45,6 +50,14 @@ public static class IntelligenceEndpoints
         if (request is null)
         {
             return ApiProblems.Validation(http, "request", "Request body is required.");
+        }
+
+        // This endpoint remains intentionally constrained to terminal decisions.
+        if (request.Decision is ReviewDecision.Modified or ReviewDecision.Deferred)
+        {
+            return ApiProblems.Unprocessable(
+                http,
+                "This endpoint accepts only Approved or Rejected decisions. Use the event workflow for Modified or Deferred.");
         }
 
         try
@@ -95,7 +108,12 @@ public static class IntelligenceEndpoints
         HttpContext http,
         CancellationToken cancellationToken)
     {
-        if (!ActorAccess.CanReadAudit(http))
+        if (!ActorAccess.TryGetRole(http, out var role))
+        {
+            return ApiProblems.Unauthorized(http, "Authentication is required.");
+        }
+
+        if (!ActorAccess.CanReadAudit(role))
         {
             return ApiProblems.Forbidden(http, "An auditor role is required.");
         }
@@ -123,6 +141,16 @@ public static class IntelligenceEndpoints
         HttpContext http,
         CancellationToken cancellationToken)
     {
+        if (!ActorAccess.TryGetRole(http, out var role))
+        {
+            return ApiProblems.Unauthorized(http, "Authentication is required.");
+        }
+
+        if (!ActorAccess.CanSendCommunication(role))
+        {
+            return ApiProblems.Forbidden(http, "An authorised coordinator role is required.");
+        }
+
         if (request is null)
         {
             return ApiProblems.Validation(http, "request", "Request body is required.");
@@ -285,16 +313,25 @@ public sealed record LocationLookupResponse(
 
 internal static class ActorAccess
 {
-    public static bool CanReview(HttpContext http)
+    public static bool CanReview(string role)
     {
-        var role = Role(http);
         return role is "Reviewer" or "Coordinator";
     }
 
-    public static bool CanReadAudit(HttpContext http)
+    public static bool CanReadAudit(string role)
     {
-        var role = Role(http);
         return role is "Auditor" or "Coordinator";
+    }
+
+    public static bool CanSendCommunication(string role)
+    {
+        return role is "Coordinator";
+    }
+
+    public static bool TryGetRole(HttpContext http, out string role)
+    {
+        role = http.Request.Headers["X-Actor-Role"].FirstOrDefault()?.Trim() ?? string.Empty;
+        return role.Length > 0;
     }
 
     public static bool TryGetActorId(HttpContext http, out Guid actorId)
@@ -308,10 +345,6 @@ internal static class ActorAccess
         return http.Items["CorrelationId"] as string ?? Guid.NewGuid().ToString();
     }
 
-    private static string? Role(HttpContext http)
-    {
-        return http.Request.Headers["X-Actor-Role"].FirstOrDefault()?.Trim();
-    }
 }
 
 internal static class ApiProblems
@@ -340,6 +373,11 @@ internal static class ApiProblems
         return Problem(http, StatusCodes.Status403Forbidden, "You are not allowed to perform this action.", detail, null, null);
     }
 
+    public static IResult Unauthorized(HttpContext http, string detail)
+    {
+        return Problem(http, StatusCodes.Status401Unauthorized, "Authentication is required.", detail, null, null);
+    }
+
     public static IResult NotFound(HttpContext http, string detail)
     {
         return Problem(http, StatusCodes.Status404NotFound, "The record was not found.", detail, null, null);
@@ -353,6 +391,11 @@ internal static class ApiProblems
     public static IResult Unavailable(HttpContext http, string detail)
     {
         return Problem(http, StatusCodes.Status503ServiceUnavailable, "A required provider is unavailable.", detail, null, null);
+    }
+
+    public static IResult Unprocessable(HttpContext http, string detail)
+    {
+        return Problem(http, StatusCodes.Status422UnprocessableEntity, "The request is syntactically valid but cannot be processed.", detail, null, null);
     }
 
     private static IResult Problem(

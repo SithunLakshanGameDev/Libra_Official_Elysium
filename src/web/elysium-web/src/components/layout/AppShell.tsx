@@ -1,15 +1,40 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { Box, Drawer, IconButton, Link, Tooltip } from '@mui/material';
-import { Outlet, ScrollRestoration } from 'react-router-dom';
+import { Outlet, ScrollRestoration, useLocation } from 'react-router-dom';
 
+import { routePaths } from '../../routes/routePaths';
+import { markAlertsAsSeen, markNewsAsSeen, useUnreadState } from '../../features/news/state/unreadState';
 import { useNavigationMode } from '../../hooks/useNavigationMode';
+import { shellGlassSx } from '../../theme/surfaces';
 import { themeTokens } from '../../theme/tokens';
 import { AppHeader } from './AppHeader';
 import { AppNavigation } from './AppNavigation';
 
 const { navigationWidth, compactNavigationWidth } = themeTokens.layout;
+
+const ambientOrbs = [
+  { color: 'var(--shader-1)', size: '58vmax', duration: 22, keyframes: 'elysium-drift-a', position: { top: '-22vmax', left: '-14vmax' } },
+  { color: 'var(--shader-2)', size: '52vmax', duration: 25, keyframes: 'elysium-drift-b', position: { top: '-18vmax', right: '-16vmax' } },
+  { color: 'var(--shader-3)', size: '46vmax', duration: 19, keyframes: 'elysium-drift-c', position: { bottom: '-20vmax', left: '24vw' } },
+  { color: 'var(--shader-4)', size: '38vmax', duration: 17, keyframes: 'elysium-drift-a', position: { top: '30vh', right: '-12vmax' } },
+];
+
+const ambientKeyframes = {
+  '@keyframes elysium-drift-a': {
+    from: { transform: 'translate3d(0, 0, 0) scale(1)' },
+    to: { transform: 'translate3d(4vmax, 3vmax, 0) scale(1.08)' },
+  },
+  '@keyframes elysium-drift-b': {
+    from: { transform: 'translate3d(0, 0, 0) scale(1.04)' },
+    to: { transform: 'translate3d(-5vmax, 4vmax, 0) scale(0.96)' },
+  },
+  '@keyframes elysium-drift-c': {
+    from: { transform: 'translate3d(0, 0, 0) scale(0.98)' },
+    to: { transform: 'translate3d(3vmax, -4vmax, 0) scale(1.06)' },
+  },
+} as const;
 
 /**
  * Scrolling model: the document is the only page-level scroller.
@@ -18,7 +43,9 @@ const { navigationWidth, compactNavigationWidth } = themeTokens.layout;
  *  - Local scroll regions exist only where a list is deliberately constrained.
  */
 export function AppShell() {
+  const location = useLocation();
   const navigation = useNavigationMode();
+  const { hasUnreadAlerts, hasUnreadNews } = useUnreadState();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
 
@@ -27,6 +54,16 @@ export function AppShell() {
     navigation.resolved === 'compact' ? compactNavigationWidth : navigationWidth;
 
   const closeDrawer = () => setDrawerOpen(false);
+
+  useEffect(() => {
+    if (!location.pathname.startsWith(routePaths.news)) return;
+
+    markNewsAsSeen();
+    const type = new URLSearchParams(location.search).get('type');
+    if (type === 'alert') {
+      markAlertsAsSeen();
+    }
+  }, [location.pathname, location.search]);
 
   return (
     <Box
@@ -45,19 +82,34 @@ export function AppShell() {
           position: 'fixed',
           inset: 0,
           zIndex: 0,
+          overflow: 'hidden',
           pointerEvents: 'none',
           backgroundImage: [
-            'radial-gradient(ellipse 70% 48% at 12% 2%, var(--shader-1), transparent 62%)',
-            'radial-gradient(ellipse 62% 42% at 78% -6%, var(--shader-2), transparent 65%)',
-            'radial-gradient(ellipse 80% 38% at 88% 26%, var(--shader-3), transparent 66%)',
-            'radial-gradient(circle at 58% 82%, var(--shader-4), transparent 55%)',
-            'radial-gradient(circle at 18% 100%, var(--shader-5), transparent 60%)',
+            'radial-gradient(ellipse 70% 50% at 50% 120%, var(--shader-5), transparent 70%)',
             'url(/assets/patterns/topo.svg)',
           ].join(', '),
-          backgroundRepeat: 'no-repeat, no-repeat, no-repeat, no-repeat, no-repeat, repeat',
-          backgroundSize: 'cover, cover, cover, cover, cover, 240px 240px',
+          backgroundRepeat: 'no-repeat, repeat',
+          backgroundSize: 'cover, 240px 240px',
         }}
-      />
+      >
+        {ambientOrbs.map((orb) => (
+          <Box
+            key={orb.color}
+            sx={{
+              position: 'absolute',
+              ...orb.position,
+              width: orb.size,
+              height: orb.size,
+              borderRadius: '50%',
+              background: `radial-gradient(circle at 50% 50%, ${orb.color}, transparent 68%)`,
+              filter: 'blur(24px)',
+              willChange: 'transform',
+              animation: `${orb.keyframes} ${orb.duration}s ease-in-out infinite alternate`,
+              ...ambientKeyframes,
+            }}
+          />
+        ))}
+      </Box>
 
       <Link
         href="#main-content"
@@ -100,7 +152,7 @@ export function AppShell() {
           minWidth: 0,
           minHeight: '100dvh',
           mx: 'auto',
-          transition: `grid-template-columns ${themeTokens.motion.deliberate}ms ${themeTokens.motion.easeInOut}`,
+          transition: `grid-template-columns ${themeTokens.motion.deliberate}ms ${themeTokens.motion.easeOut}`,
         }}
       >
         {!usesDrawer && (
@@ -114,18 +166,25 @@ export function AppShell() {
               width: sidebarWidth,
               height: '100dvh',
               zIndex: 3,
-              overflow: 'hidden',
-              backgroundColor: 'var(--sidebar-bg)',
-              backgroundImage: 'url(/assets/patterns/topo.svg)',
-              backgroundRepeat: 'repeat',
-              backgroundSize: '240px 240px',
-              borderRight: `1px solid ${themeTokens.color.line.default}`,
-              transition: `width ${themeTokens.motion.deliberate}ms ${themeTokens.motion.easeInOut}`,
+              overflow: 'visible',
+              ...shellGlassSx,
+              boxShadow: 'none',
+              borderRight: `1px solid var(--glass-border)`,
+              transition: `width ${themeTokens.motion.deliberate}ms ${themeTokens.motion.easeOut}`,
             }}
           >
-            <Box sx={{ height: '100%', overflow: 'hidden' }}>
+            <Box
+              sx={{
+                height: '100%',
+                minHeight: 0,
+                overflowX: 'hidden',
+                overflowY: 'hidden',
+                borderRadius: 0,
+              }}
+            >
               <AppNavigation
                 variant={navigation.resolved === 'compact' ? 'compact' : 'expanded'}
+                unreadNews={hasUnreadNews}
               />
             </Box>
 
@@ -150,12 +209,15 @@ export function AppShell() {
                     position: 'absolute',
                     top: 28,
                     right: -12,
+                    zIndex: 4,
                     width: 24,
                     height: 24,
                     color: themeTokens.color.ink[700],
-                    backgroundColor: 'var(--text-inverse)',
-                    border: `1px solid ${themeTokens.color.line.default}`,
+                    backgroundColor: 'var(--glass-fill-strong)',
+                    border: `1px solid var(--glass-border)`,
                     boxShadow: themeTokens.shadow.surface,
+                    backdropFilter: themeTokens.glass.filter,
+                    WebkitBackdropFilter: themeTokens.glass.filter,
                     transition: [
                       `background-color ${themeTokens.motion.standard}ms ${themeTokens.motion.easeInOut}`,
                       `color ${themeTokens.motion.standard}ms ${themeTokens.motion.easeInOut}`,
@@ -170,6 +232,10 @@ export function AppShell() {
                     '&:active': {
                       backgroundColor: themeTokens.color.brand.tealSoft,
                       boxShadow: 'none',
+                    },
+                    '&:focus-visible': {
+                      outline: `2px solid ${themeTokens.color.focus}`,
+                      outlineOffset: 2,
                     },
                     '&::after': {
                       content: '""',
@@ -200,6 +266,7 @@ export function AppShell() {
           <AppHeader
             menuButtonRef={menuButtonRef}
             onOpenMenu={usesDrawer ? () => setDrawerOpen(true) : undefined}
+            hasUnreadAlerts={hasUnreadAlerts}
           />
 
           <Box component="main" id="main-content" tabIndex={-1} sx={{ minWidth: 0 }}>
@@ -216,14 +283,29 @@ export function AppShell() {
           open={drawerOpen}
           onClose={closeDrawer}
           ModalProps={{ disableRestoreFocus: false }}
+          transitionDuration={{ enter: themeTokens.motion.entrance, exit: themeTokens.motion.standard }}
           slotProps={{
+            backdrop: {
+              sx: {
+                backgroundColor: 'rgba(2, 6, 23, 0.38)',
+                backdropFilter: 'blur(6px)',
+                WebkitBackdropFilter: 'blur(6px)',
+              },
+            },
+            transition: {
+              easing: { enter: themeTokens.motion.easeOut, exit: themeTokens.motion.easeOut },
+            },
             paper: {
               'aria-label': 'Application navigation',
               sx: {
                 width: 'min(88vw, 300px)',
+                display: 'flex',
+                flexDirection: 'column',
+                height: '100%',
                 border: 0,
-                borderRight: `1px solid ${themeTokens.color.line.default}`,
-                backgroundColor: 'var(--text-inverse)',
+                borderRight: `1px solid var(--glass-border)`,
+                ...shellGlassSx,
+                backgroundColor: 'var(--sidebar-bg)',
                 boxShadow: themeTokens.shadow.floating,
               },
             },
@@ -237,12 +319,16 @@ export function AppShell() {
               onClick={closeDrawer}
               sx={{ width: 44, height: 44 }}
             >
-              <X size={22} strokeWidth={1.75} />
+              <X size={18} strokeWidth={1.75} />
             </IconButton>
           </Box>
 
           <Box sx={{ flexGrow: 1, minHeight: 0 }}>
-            <AppNavigation variant="drawer" onNavigate={closeDrawer} />
+            <AppNavigation
+              variant="drawer"
+              unreadNews={hasUnreadNews}
+              onNavigate={closeDrawer}
+            />
           </Box>
         </Drawer>
       )}

@@ -28,12 +28,14 @@ export function StatusChip({ tone, label, icon }: StatusChipProps) {
         borderRadius: themeTokens.radius.pill,
         color: style.fg,
         backgroundColor: style.bg,
+        border: `1px solid color-mix(in srgb, ${style.fg} 18%, transparent)`,
         fontSize: '0.72rem',
-        fontWeight: 700,
+        fontWeight: 600,
+        letterSpacing: '0.01em',
         lineHeight: 1,
         whiteSpace: 'nowrap',
 
-        '& svg': { fontSize: 14 },
+        '& svg': { width: 14, height: 14, flexShrink: 0 },
       }}
     >
       {icon ?? (
@@ -41,10 +43,11 @@ export function StatusChip({ tone, label, icon }: StatusChipProps) {
           component="span"
           aria-hidden="true"
           sx={{
-            width: 7,
-            height: 7,
+            width: 6,
+            height: 6,
             borderRadius: '50%',
             backgroundColor: 'currentColor',
+            opacity: 0.9,
           }}
         />
       )}

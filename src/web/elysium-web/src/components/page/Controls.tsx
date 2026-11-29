@@ -23,27 +23,38 @@ const pillBase = {
   fontWeight: 600,
   whiteSpace: 'nowrap',
   transition: [
-    `background-color ${themeTokens.motion.standard}ms ${themeTokens.motion.easeInOut}`,
-    `color ${themeTokens.motion.standard}ms ${themeTokens.motion.easeInOut}`,
-    `border-color ${themeTokens.motion.standard}ms ${themeTokens.motion.easeInOut}`,
+    `background-color ${themeTokens.motion.standard}ms ${themeTokens.motion.easeOut}`,
+    `color ${themeTokens.motion.standard}ms ${themeTokens.motion.easeOut}`,
+    `border-color ${themeTokens.motion.standard}ms ${themeTokens.motion.easeOut}`,
+    `box-shadow ${themeTokens.motion.deliberate}ms ${themeTokens.motion.easeOut}`,
+    `transform ${themeTokens.motion.immediate}ms ${themeTokens.motion.easeOut}`,
   ].join(', '),
+
+  '& svg': { width: 16, height: 16, flexShrink: 0 },
+  '&:active': { transform: 'scale(0.98)' },
 } as const;
 
 const pillIdle = {
   color: themeTokens.color.ink[700],
-  backgroundColor: 'var(--text-inverse)',
-  border: `1px solid ${themeTokens.color.line.default}`,
+  backgroundColor: 'var(--glass-fill)',
+  backgroundImage: themeTokens.gradient.glass,
+  border: `1px solid ${themeTokens.color.line.glass}`,
+  backdropFilter: themeTokens.glass.filter,
+  WebkitBackdropFilter: themeTokens.glass.filter,
 
   '&:hover': {
-    backgroundColor: themeTokens.color.canvas.cool,
-    borderColor: themeTokens.color.line.strong,
+    color: themeTokens.color.ink[900],
+    backgroundColor: themeTokens.color.surface.selected,
+    borderColor: 'var(--nav-active-border)',
   },
 } as const;
 
 const pillActive = {
-  color: 'var(--text-inverse)',
-  backgroundColor: themeTokens.color.brand.navy,
-  border: `1px solid ${themeTokens.color.brand.navy}`,
+  color: themeTokens.color.brand.teal,
+  backgroundColor: 'var(--glass-fill-strong)',
+  backgroundImage: themeTokens.gradient.chipActive,
+  border: '1px solid var(--nav-active-border)',
+  boxShadow: '0 6px 18px rgba(14,116,144,0.14), inset 0 1px 0 rgba(255,255,255,0.08)',
 } as const;
 
 function CountBadge({
@@ -60,14 +71,17 @@ function CountBadge({
         minWidth: 20,
         px: 0.6,
         borderRadius: themeTokens.radius.pill,
-        fontSize: '0.7rem',
-        fontWeight: 700,
+        fontFamily: themeTokens.typography.mono,
+        fontSize: '0.6875rem',
+        fontWeight: 600,
+        fontVariantNumeric: 'tabular-nums',
         lineHeight: '18px',
         textAlign: 'center',
-        color: active ? themeTokens.color.brand.navy : themeTokens.color.ink[700],
+        color: active ? themeTokens.color.brand.teal : themeTokens.color.ink[700],
         backgroundColor: active
-          ? 'var(--text-inverse)'
-          : themeTokens.color.canvas.cool,
+          ? 'var(--surface-hover)'
+          : 'var(--surface-secondary)',
+        transition: `background-color ${themeTokens.motion.standard}ms ${themeTokens.motion.easeOut}, color ${themeTokens.motion.standard}ms ${themeTokens.motion.easeOut}`,
       }}
     >
       {count}
@@ -134,7 +148,7 @@ export function PillTabs<T extends string>({
               opacity: 1,
 
               '&.Mui-selected': {
-                color: 'var(--text-inverse)',
+                color: themeTokens.color.brand.teal,
               },
             }}
           />
@@ -189,8 +203,6 @@ export function FilterChips<T extends string>({
                 outline: `2px solid ${themeTokens.color.focus}`,
                 outlineOffset: 2,
               },
-
-              '& svg': { fontSize: 17 },
             }}
           >
             {option.icon}

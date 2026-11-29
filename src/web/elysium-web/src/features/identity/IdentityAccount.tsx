@@ -7,10 +7,10 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { apiClient, identitySession } from '../../api/apiClient';
 import { apiEndpoints } from '../../api/apiEndpoints';
-import { ApiError } from '../../api/apiError';
 import { ProfileIdentity } from '../../components/layout/ProfileIdentity';
 import { appRoles, type AppRole } from '../../types/roles';
 import { themeTokens } from '../../theme/tokens';
+import { describeSignInFailure } from './signInErrors';
 
 interface OrganisationPage {
   pageNumber: number;
@@ -65,9 +65,7 @@ export function IdentityAccount() {
       await identitySession.signIn(String(form.get('email')), String(form.get('password')));
       setOpen(false);
     } catch (cause) {
-      setError(cause instanceof ApiError && cause.status === 401
-        ? 'Sign-in failed. Check your email and password.'
-        : 'Could not sign in. Check the connection and try again.');
+      setError(describeSignInFailure(cause));
     } finally {
       setBusy(false);
     }

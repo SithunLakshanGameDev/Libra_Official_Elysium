@@ -45,8 +45,8 @@ export function SidebarFooter({
     >
       <ListItemIcon
         sx={{
-          minWidth: compact ? 0 : 40,
-          justifyContent: 'center',
+          minWidth: compact ? 0 : 34,
+          justifyContent: compact ? 'center' : 'flex-start',
           color: 'inherit',
         }}
       >
@@ -74,7 +74,7 @@ export function SidebarFooter({
 
   return compact ? (
     <Tooltip title="Settings" placement="right">
-      <Box>{button}</Box>
+      {button}
     </Tooltip>
   ) : (
     <Box>{button}</Box>

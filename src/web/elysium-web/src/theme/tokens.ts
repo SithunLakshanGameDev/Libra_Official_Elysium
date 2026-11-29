@@ -22,24 +22,27 @@ export const themeTokens = {
       atmospheric: 'var(--panel-bg)',
       subtle: 'var(--surface-secondary)',
       selected: 'var(--surface-hover)',
+      glass: 'var(--glass-fill)',
+      glassStrong: 'var(--glass-fill-strong)',
     },
 
     line: {
       subtle: 'var(--border-color)',
       default: 'var(--border-color)',
       strong: 'var(--border-color)',
+      glass: 'var(--glass-border)',
     },
 
     brand: {
-      navy: '#142B45',
+      navy: '#0F172A',
       navySoft: 'var(--surface-secondary)',
       teal: 'var(--primary)',
       tealSoft: 'var(--surface-hover)',
       rose: 'var(--primary)',
       roseSoft: 'var(--surface-hover)',
-      lavender: '#142B45',
+      lavender: 'var(--accent-periwinkle)',
       lavenderSoft: 'var(--surface-secondary)',
-      blue: '#347CC7',
+      blue: 'var(--accent-ice)',
       blueSoft: 'var(--surface-secondary)',
       mint: 'var(--primary)',
       mintSoft: 'var(--surface-hover)',
@@ -60,25 +63,36 @@ export const themeTokens = {
     white: 'var(--text-inverse)',
   },
 
+  glass: {
+    blur: 'var(--glass-blur)',
+    blurStrong: 'var(--glass-blur-strong)',
+    saturate: 'var(--glass-saturate)',
+    filter: 'blur(var(--glass-blur)) saturate(var(--glass-saturate))',
+    filterStrong: 'blur(var(--glass-blur-strong)) saturate(var(--glass-saturate))',
+  },
+
   gradient: {
     application: 'none',
     atmospheric: 'var(--app-bg)',
     navigation: 'var(--header-bg)',
-    selectedNavigation: 'var(--surface-hover)',
-    roseAction: 'linear-gradient(135deg, #142B45, var(--primary))',
-    hero: 'linear-gradient(135deg, #142B45 0%, var(--primary) 72%, var(--primary) 100%)',
+    selectedNavigation: 'var(--nav-active-bg)',
+    roseAction: 'linear-gradient(135deg, #0E7490 0%, #3B82C4 55%, #5B67D8 100%)',
+    hero: 'linear-gradient(135deg, rgba(11, 17, 32, 0.86) 0%, rgba(14, 75, 104, 0.82) 62%, rgba(67, 76, 170, 0.78) 100%)',
+    glass: 'var(--glass-gradient)',
+    chipActive: 'var(--nav-active-bg)',
   },
 
   shadow: {
-    navigation: '0 1px 0 rgba(20,43,69,0.06)',
-    surface: '0 1px 2px rgba(20,43,69,0.05), 0 8px 24px rgba(20,43,69,0.07)',
-    interactive: '0 2px 10px rgba(20,43,69,0.12)',
-    floating: '0 12px 32px rgba(20,43,69,0.18)',
+    navigation: '0 10px 30px rgba(15, 23, 42, 0.08)',
+    surface: 'var(--glass-shadow)',
+    hover: 'var(--glass-shadow-hover)',
+    interactive: '0 10px 28px rgba(14, 116, 144, 0.22), inset 0 1px 0 rgba(255,255,255,0.18)',
+    floating: '0 24px 56px rgba(2, 6, 23, 0.28), inset 0 1px 0 rgba(255,255,255,0.06)',
   },
 
   radius: {
-    control: '8px',
-    card: '12px',
+    control: '10px',
+    card: '16px',
     panel: '16px',
     navigation: '10px',
     pill: '999px',
@@ -102,15 +116,17 @@ export const themeTokens = {
   },
 
   typography: {
-    heading: 'Manrope, Inter, "Noto Sans Sinhala", "Segoe UI", system-ui, sans-serif',
+    heading: '"Plus Jakarta Sans", Inter, "Noto Sans Sinhala", "Segoe UI", system-ui, sans-serif',
     body: 'Inter, "Noto Sans Sinhala", "Segoe UI", system-ui, sans-serif',
+    mono: '"JetBrains Mono", ui-monospace, "SFMono-Regular", Consolas, monospace',
   },
 
   motion: {
-    immediate: 120,
-    standard: 200,
-    deliberate: 280,
-    easeOut: 'cubic-bezier(0.22, 1, 0.36, 1)',
-    easeInOut: 'cubic-bezier(0.4, 0, 0.2, 1)',
+    immediate: 140,
+    standard: 220,
+    deliberate: 320,
+    entrance: 350,
+    easeOut: 'cubic-bezier(0.16, 1, 0.3, 1)',
+    easeInOut: 'cubic-bezier(0.16, 1, 0.3, 1)',
   },
 };

@@ -9,6 +9,7 @@ import {
 } from '@mui/material';
 import { Link as RouterLink, useLocation } from 'react-router-dom';
 
+import { routePaths } from '../../routes/routePaths';
 import { themeTokens } from '../../theme/tokens';
 import { ElysiumBrand } from '../brand/ElysiumBrand';
 import { ElysiumMark } from '../brand/ElysiumMark';
@@ -40,11 +41,12 @@ const visuallyHidden = {
 interface AppNavigationProps {
   /** `drawer` shows the full labels, like `expanded`, inside the mobile drawer. */
   variant: 'expanded' | 'compact' | 'drawer';
+  unreadNews?: boolean;
   /** Called after a route link is activated, so the drawer can close. */
   onNavigate?: () => void;
 }
 
-export function AppNavigation({ variant, onNavigate }: AppNavigationProps) {
+export function AppNavigation({ variant, unreadNews = false, onNavigate }: AppNavigationProps) {
   const { pathname } = useLocation();
   const compact = variant === 'compact';
 
@@ -57,8 +59,21 @@ export function AppNavigation({ variant, onNavigate }: AppNavigationProps) {
         height: '100%',
         overflowX: 'hidden',
         overflowY: 'auto',
-        scrollbarWidth: 'none',
-        '&::-webkit-scrollbar': { display: 'none' },
+        overscrollBehavior: 'contain',
+        scrollbarWidth: 'thin',
+        scrollbarColor: 'transparent transparent',
+        transition: `scrollbar-color ${themeTokens.motion.standard}ms ${themeTokens.motion.easeOut}`,
+        '&:hover, &:focus-within': {
+          scrollbarColor: 'var(--border-color) transparent',
+        },
+        '&::-webkit-scrollbar': { width: 6 },
+        '&::-webkit-scrollbar-thumb': {
+          borderRadius: 999,
+          backgroundColor: 'transparent',
+        },
+        '&:hover::-webkit-scrollbar-thumb': {
+          backgroundColor: 'var(--border-color)',
+        },
         px: compact ? 1 : 1.5,
         pt: 2.5,
         pb: 2,
@@ -100,6 +115,7 @@ export function AppNavigation({ variant, onNavigate }: AppNavigationProps) {
                 <NavLinkItem
                   key={item.path}
                   item={item}
+                  unreadNews={unreadNews}
                   pathname={pathname}
                   compact={compact}
                   onNavigate={onNavigate}
@@ -137,6 +153,7 @@ export function AppNavigation({ variant, onNavigate }: AppNavigationProps) {
             <NavLinkItem
               key={item.path}
               item={item}
+              unreadNews={unreadNews}
               pathname={pathname}
               compact={compact}
               onNavigate={onNavigate}
@@ -152,17 +169,20 @@ export function AppNavigation({ variant, onNavigate }: AppNavigationProps) {
 
 function NavLinkItem({
   item,
+  unreadNews,
   pathname,
   compact,
   onNavigate,
 }: {
   item: NavigationItem;
+  unreadNews: boolean;
   pathname: string;
   compact: boolean;
   onNavigate?: () => void;
 }) {
   const current = isCurrentRoute(item, pathname);
   const Icon = item.icon;
+  const hasNotification = item.path === routePaths.news ? unreadNews : Boolean(item.hasNotification);
 
   const button = (
     <ListItemButton
@@ -173,15 +193,15 @@ function NavLinkItem({
       aria-current={current ? 'page' : undefined}
       aria-label={
         compact
-          ? `${item.label}${item.hasNotification ? ', new alerts' : ''}`
+          ? `${item.label}${hasNotification ? ', new alerts' : ''}`
           : undefined
       }
       sx={navItemButtonSx(compact)}
     >
       <ListItemIcon
         sx={{
-          minWidth: compact ? 0 : 40,
-          justifyContent: 'center',
+          minWidth: compact ? 0 : 34,
+          justifyContent: compact ? 'center' : 'flex-start',
           color: 'inherit',
         }}
       >
@@ -205,7 +225,7 @@ function NavLinkItem({
         />
       )}
 
-      {item.hasNotification && <NotificationMark compact={compact} />}
+      {hasNotification && <NotificationMark compact={compact} />}
     </ListItemButton>
   );
 
@@ -226,14 +246,14 @@ function NotificationMark({ compact }: { compact: boolean }) {
         aria-hidden="true"
         sx={{
           ...(compact
-            ? { position: 'absolute', top: 8, right: 12 }
+            ? { position: 'absolute', top: 7, right: 12 }
             : { ml: 1, mt: -1 }),
           width: 8,
           height: 8,
           flexShrink: 0,
           borderRadius: '50%',
           backgroundColor: themeTokens.color.semantic.critical,
-          boxShadow: `0 0 0 2px ${'var(--text-inverse)'}`,
+          boxShadow: '0 0 0 2px var(--app-bg), 0 0 8px rgba(225, 29, 72, 0.45)',
         }}
       />
       {!compact && (
