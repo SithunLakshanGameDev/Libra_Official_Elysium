@@ -81,6 +81,13 @@ public sealed class AdvisoryRecommendationService
             throw new UnauthorizedAccessException("Authorised human review is required.");
         }
 
+        if (decision is not (ReviewDecision.Approved or ReviewDecision.Rejected))
+        {
+            throw new ArgumentException(
+                "The review endpoint accepts Approved or Rejected.",
+                nameof(decision));
+        }
+
         if (decision == ReviewDecision.Rejected && string.IsNullOrWhiteSpace(overrideReason))
         {
             throw new ArgumentException(

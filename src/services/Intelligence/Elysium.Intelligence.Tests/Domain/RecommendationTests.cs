@@ -126,6 +126,30 @@ public sealed class RecommendationTests
         Assert.Equal(RecommendationStatus.Rejected, recommendation.Status);
     }
 
+    [Fact]
+    public void ApplyReview_WhenModified_AcceptsWithoutChangingTheScore()
+    {
+        var recommendation = CreatePriority();
+        var score = recommendation.Score;
+        var priority = recommendation.Priority;
+
+        recommendation.ApplyReview(AuthorisedReview(recommendation.Id, ReviewDecision.Modified));
+
+        Assert.Equal(RecommendationStatus.Accepted, recommendation.Status);
+        Assert.Equal(score, recommendation.Score);
+        Assert.Equal(priority, recommendation.Priority);
+    }
+
+    [Fact]
+    public void ApplyReview_WhenDeferred_LeavesTheRecommendationWaiting()
+    {
+        var recommendation = CreatePriority();
+
+        recommendation.ApplyReview(AuthorisedReview(recommendation.Id, ReviewDecision.Deferred));
+
+        Assert.Equal(RecommendationStatus.AwaitingReview, recommendation.Status);
+    }
+
     private static Recommendation CreatePriority()
     {
         return new Recommendation(

@@ -1,8 +1,11 @@
+using Elysium.Intelligence.Application.Integration;
 using Elysium.Intelligence.Application.Mapping;
 using Elysium.Intelligence.Application.Notifications;
 using Elysium.Intelligence.Application.Recommendations;
+using Elysium.Intelligence.Infrastructure.Messaging;
 using Elysium.Intelligence.Infrastructure.Persistence;
 using Elysium.Intelligence.Infrastructure.Providers;
+using MassTransit;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -38,8 +41,60 @@ public static class DependencyInjection
             TimeSpan.FromMilliseconds(ReadInt(configuration, "Mapping:TimeoutMilliseconds", 2000))));
         services.AddScoped<IRecommendationRepository, RecommendationRepository>();
         services.AddScoped<IEmailDeliveryStore, EmailDeliveryStore>();
+        services.AddScoped<IIntegrationEventStore, IntegrationEventStore>();
         services.AddScoped<AdvisoryRecommendationService>();
         services.AddScoped<EmailDeliveryService>();
+        services.AddScoped<IntegrationEventDispatcher>();
+        services.AddSingleton(new WorkflowNotificationOptions(
+            configuration["Notifications:WorkflowRecipient"]));
+
+        var rabbitHost = configuration["Messaging:RabbitMq:Host"];
+        if (!string.IsNullOrWhiteSpace(rabbitHost))
+        {
+            var rabbitPort = ReadInt(configuration, "Messaging:RabbitMq:Port", 5672);
+            var rabbitUser = configuration["Messaging:RabbitMq:User"];
+            var rabbitPassword = configuration["Messaging:RabbitMq:Password"];
+            services.AddMassTransit(bus =>
+            {
+                bus.AddConsumer<PublishedOutboxConsumer>();
+                bus.AddConsumer<VolunteerAssignedConsumer>();
+                bus.UsingRabbitMq((context, rabbit) =>
+                {
+                    rabbit.Host(new Uri($"rabbitmq://{rabbitHost}:{rabbitPort}/"), host =>
+                    {
+                        host.Username(string.IsNullOrWhiteSpace(rabbitUser) ? "guest" : rabbitUser);
+                        host.Password(string.IsNullOrWhiteSpace(rabbitPassword) ? "guest" : rabbitPassword);
+                    });
+
+                    rabbit.Message<PublishedOutboxMessage>(message =>
+                        message.SetEntityName("Elysium.Assistance.Infrastructure.Messaging:PublishedOutboxMessage"));
+                    rabbit.Message<VolunteerAssignedEvent>(message =>
+                        message.SetEntityName("Elysium.Operations.Application.Events:VolunteerAssignedEvent"));
+
+                    rabbit.ReceiveEndpoint("intelligence-integration-events", endpoint =>
+                    {
+                        endpoint.ConfigureConsumer<PublishedOutboxConsumer>(context);
+                        endpoint.UseMessageRetry(retry =>
+                        {
+                            retry.Ignore<PermanentIntegrationException>();
+                            retry.Immediate(2);
+                        });
+                    });
+                    rabbit.ReceiveEndpoint("intelligence-volunteer-assigned", endpoint =>
+                    {
+                        endpoint.ConfigureConsumer<VolunteerAssignedConsumer>(context);
+                        endpoint.UseMessageRetry(retry =>
+                        {
+                            retry.Ignore<PermanentIntegrationException>();
+                            retry.Immediate(2);
+                        });
+                    });
+                });
+            });
+            services.AddScoped<IIntegrationEventPublisher, RabbitIntegrationEventPublisher>();
+            services.AddScoped<OutboxDispatchService>();
+            services.AddHostedService<OutboxPublisherHostedService>();
+        }
 
         return services;
     }

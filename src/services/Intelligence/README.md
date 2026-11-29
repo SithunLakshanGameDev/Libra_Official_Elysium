@@ -130,7 +130,7 @@ The sandbox does not call a real inbox and has no secret.
 | `transient@` | Three temporary failures, then a visible terminal failure |
 | `permanent@` | Rejected once and marked as a terminal failure |
 
-Templates are `recommendation-recorded` and `review-decided`. Only `priority`, `decision`, and `subjectType` are filled in.
+Templates are `recommendation-recorded`, `review-decided`, and `workflow-notice`. Only `priority`, `decision`, and `subjectType` are filled in. `workflow-notice` is the template used when a workflow event is consumed.
 
 ## Mapping
 
@@ -140,6 +140,22 @@ Coordinates outside the WGS84 range are rejected even if stored coordinates were
 
 Successful lookups are cached for five minutes. OpenStreetMap data is © OpenStreetMap contributors and is licensed under the Open Database License. This service does not call the public Nominatim API by default, so demos do not depend on that network. The local adapter still validates and normalizes coordinates.
 
+## Integration events
+
+Intelligence consumes version 1 of the event catalogue. The same `messageId` is stored once. A second delivery does not create another recommendation, review, or email.
+
+`AssistanceRequestSubmitted` creates one priority recommendation and writes `AIRecommendationGenerated` to the outbox in the same transaction. The Assistance event includes people affected and does not include urgency, so the score uses people affected only and confidence is 0.5500. The provider remains `rule-based` version `2`. The outbox payload is the same camelCase envelope Assistance already stores, including a base64 recommendation row version. On SQL Server the recommendation and the outbox row commit together. Automatic recommendations are audited as actor `8f0b1c2d-3e4f-4a6b-8c8d-9e0f1a2b3c4d`.
+
+`AIRecommendationReviewed` records the Assistance decision on that recommendation. Approved and Modified move it to Accepted. Modified and Rejected require an override reason, and the original score and explanation stay as they were. Deferred leaves it `AwaitingReview` and writes an audit row. A later terminal decision can still be recorded. Once the recommendation is Accepted or Rejected, another review event is acknowledged and does not add a second human review. If the recommendation is not stored yet, the message fails so the broker can retry it.
+
+`ResourceAllocated`, `ShelterAssigned`, `VolunteerAssigned`, and `NotificationRequested` each send one sandbox email to `Notifications:WorkflowRecipient` (`coordinator@elysium.local` when unset). The template is `workflow-notice`. SMS and in-app requests are audited as not sent. The direct email endpoint still accepts `recommendation-recorded` and `review-decided`.
+
+The review HTTP endpoint still accepts only Approved and Rejected. Modified and Deferred arrive on `AIRecommendationReviewed`.
+
+Set `Messaging:RabbitMq:Host` to join the broker. Leave it empty and the API starts without RabbitMQ; the handlers and the outbox still work. When the host is set, Intelligence listens on `intelligence-integration-events` for Assistance's `PublishedOutboxMessage` and on `intelligence-volunteer-assigned` for Operations' `VolunteerAssignedEvent`. A permanent payload is not retried. Any other failure is retried twice and then moved to the broker error queue. The outbox publisher retries five times and then marks the row dead-lettered.
+
+Assistance's own consumer listens for `IntegrationEventEnvelope<AIRecommendationGenerated>` on `assistance-ai-recommendations`. Intelligence publishes the outbox document Assistance already uses (`PublishedOutboxMessage`). Resources writes `ResourceAllocated` to its own outbox and does not publish it to RabbitMQ yet. Those two hops stay with their owners.
+
 ## Traceability
 
 | Issue | What was added | Proof |
@@ -148,6 +164,9 @@ Successful lookups are cached for five minutes. OpenStreetMap data is © OpenStr
 | INT-004 | Sandbox email, retry, idempotency key | `IntelligenceWorkflowTests.Email_SendsOnce_RetriesATransientFailure_AndStopsAPermanentFailure` |
 | INT-005 | Mapping lookup, validation, timeout, cache, stored fallback | `IntelligenceWorkflowTests` mapping tests |
 | INT-006 | The tests and these notes | `dotnet test src/services/Intelligence/Elysium.Intelligence.Tests` |
+| INT-007 | Consume `AssistanceRequestSubmitted` and write `AIRecommendationGenerated` | `IntegrationEventWorkflowTests.SubmittedRequest_StoresOneRecommendation_AndAnOutboxEvent` |
+| INT-008 | Consume `AIRecommendationReviewed` and record the human decision | `IntegrationEventWorkflowTests.ReviewedRecommendation_RecordsEachHumanDecisionOnce` |
+| INT-009 | Consume workflow events and send one sandbox email | `IntegrationEventWorkflowTests.WorkflowEvents_SendOneSandboxEmail_AndIgnoreRedelivery` |
 
 ## Tests
 
@@ -161,4 +180,4 @@ dotnet test src/services/Intelligence/Elysium.Intelligence.Tests
 - The mapping adapter does not call the public OpenStreetMap network unless that integration is turned on later. Fallback uses stored coordinates.
 - Retry of the external AI adapter is immediate and limited to two attempts.
 - Account authentication is owned by the Identity service. Review and audit checks use the `X-Actor-Role` header until JWTs exist.
-- RabbitMQ subscription for `NotificationRequested` is not wired in this foundation.
+- RabbitMQ is off until `Messaging:RabbitMq:Host` is set. Assistance still consumes a typed recommendation envelope, and Resources does not publish `ResourceAllocated` to the broker yet.

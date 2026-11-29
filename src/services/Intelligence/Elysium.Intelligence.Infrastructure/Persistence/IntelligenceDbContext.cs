@@ -1,4 +1,5 @@
 using Elysium.Intelligence.Domain.Auditing;
+using Elysium.Intelligence.Domain.Integration;
 using Elysium.Intelligence.Domain.Notifications;
 using Elysium.Intelligence.Domain.Recommendations;
 using Elysium.Intelligence.Domain.Reviews;
@@ -20,6 +21,10 @@ public sealed class IntelligenceDbContext : DbContext
     public DbSet<NotificationAttempt> NotificationAttempts => Set<NotificationAttempt>();
 
     public DbSet<AuditRecord> AuditRecords => Set<AuditRecord>();
+
+    public DbSet<InboxMessage> InboxMessages => Set<InboxMessage>();
+
+    public DbSet<OutboxMessage> OutboxMessages => Set<OutboxMessage>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

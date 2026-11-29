@@ -68,6 +68,19 @@ public sealed class IntelligenceWorkflowTests : IClassFixture<IntelligenceApiFac
     }
 
     [Fact]
+    public async Task Review_ForModified_IsRejectedOnTheHttpEndpoint()
+    {
+        var created = await CreatePriorityAsync();
+        var review = await _client.SendAsync(Request(
+            HttpMethod.Post,
+            $"/api/v1/recommendations/{created.Id}/reviews",
+            new ReviewRecommendationRequest(Guid.NewGuid(), ReviewDecision.Modified, true, "Changed after the event."),
+            role: "Reviewer"));
+
+        Assert.Equal(HttpStatusCode.BadRequest, review.StatusCode);
+    }
+
+    [Fact]
     public async Task Review_WithoutRole_IsForbidden_AndDoesNotChangeTheRecommendation()
     {
         var created = await CreatePriorityAsync();
