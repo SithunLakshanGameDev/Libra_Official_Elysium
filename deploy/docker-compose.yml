@@ -1,0 +1,193 @@
+name: elysium
+
+x-sql-password: &sql-password ${SQL_SERVER_PASSWORD}
+x-jwt-issuer: &jwt-issuer ${JWT_ISSUER:-Elysium.Identity}
+x-jwt-audience: &jwt-audience ${JWT_AUDIENCE:-Elysium.Platform}
+x-jwt-signing-key: &jwt-signing-key ${JWT_SIGNING_KEY}
+
+services:
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: elysium-sqlserver
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: *sql-password
+    ports:
+      - "1433:1433"
+    volumes:
+      - elysium-sqlserver-data:/var/opt/mssql
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -C -Q \"SELECT 1\" -b || exit 1",
+        ]
+      interval: 10s
+      timeout: 10s
+      retries: 30
+      start_period: 40s
+
+  rabbitmq:
+    image: rabbitmq:3.13-management-alpine
+    container_name: elysium-rabbitmq
+    hostname: elysium-rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-elysium}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD}
+      RABBITMQ_ERLANG_COOKIE: elysium_local_rabbit_cookie
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 10s
+      retries: 12
+      start_period: 20s
+
+  identity:
+    build:
+      context: ../src/services/Identity
+      dockerfile: Dockerfile
+    container_name: elysium-identity-api
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_URLS: http://+:8080
+      ConnectionStrings__IdentityDatabase: Server=sqlserver,1433;Database=Elysium_Identity;User Id=sa;Password=${SQL_SERVER_PASSWORD};TrustServerCertificate=True
+      Jwt__Issuer: *jwt-issuer
+      Jwt__Audience: *jwt-audience
+      Jwt__SigningKey: *jwt-signing-key
+      DemoAccounts__Enabled: ${DEMO_ACCOUNTS_ENABLED:-true}
+      DemoAccounts__Password: ${DEMO_ACCOUNTS_PASSWORD}
+    ports:
+      - "5101:8080"
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+
+  assistance:
+    build:
+      context: ../src/services/Assistance
+      dockerfile: Dockerfile
+    container_name: elysium-assistance-api
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_URLS: http://+:8080
+      ConnectionStrings__AssistanceDatabase: Server=sqlserver,1433;Database=Elysium_Assistance;User Id=sa;Password=${SQL_SERVER_PASSWORD};TrustServerCertificate=True
+      RabbitMq__Host: rabbitmq
+      RabbitMq__Port: 5672
+      RabbitMq__User: ${RABBITMQ_USER:-elysium}
+      RabbitMq__Password: ${RABBITMQ_PASSWORD}
+      Jwt__Issuer: *jwt-issuer
+      Jwt__Audience: *jwt-audience
+      Jwt__Key: *jwt-signing-key
+    ports:
+      - "5068:8080"
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+
+  resources:
+    build:
+      context: ../src/services/Resources
+      dockerfile: Dockerfile
+    container_name: elysium-resources-api
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_URLS: http://+:8080
+      ConnectionStrings__Resources: Server=sqlserver,1433;Database=Elysium_Resources;User Id=sa;Password=${SQL_SERVER_PASSWORD};TrustServerCertificate=True
+      Jwt__Issuer: *jwt-issuer
+      Jwt__Audience: *jwt-audience
+      Jwt__SigningKey: *jwt-signing-key
+    ports:
+      - "5296:8080"
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+
+  operations:
+    build:
+      context: ../src/services/operations
+      dockerfile: Dockerfile
+    container_name: elysium-operations-api
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_URLS: http://+:8080
+      ConnectionStrings__OperationsDb: Server=sqlserver,1433;Database=Elysium_Operations;User Id=sa;Password=${SQL_SERVER_PASSWORD};TrustServerCertificate=True
+      Jwt__Issuer: *jwt-issuer
+      Jwt__Audience: *jwt-audience
+      Jwt__Key: *jwt-signing-key
+      RabbitMq__Host: rabbitmq
+      RabbitMq__Username: ${RABBITMQ_USER:-elysium}
+      RabbitMq__Password: ${RABBITMQ_PASSWORD}
+    ports:
+      - "5205:8080"
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+
+  intelligence:
+    build:
+      context: ../src/services/Intelligence
+      dockerfile: Dockerfile
+    container_name: elysium-intelligence-api
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_URLS: http://+:8080
+      ConnectionStrings__Intelligence: Server=sqlserver,1433;Database=Elysium_Intelligence;User Id=sa;Password=${SQL_SERVER_PASSWORD};TrustServerCertificate=True
+      Messaging__RabbitMq__Host: rabbitmq
+      Messaging__RabbitMq__Port: 5672
+      Messaging__RabbitMq__User: ${RABBITMQ_USER:-elysium}
+      Messaging__RabbitMq__Password: ${RABBITMQ_PASSWORD}
+      Gemini__ApiKey: ${GEMINI_API_KEY:-}
+      Gemini__Model: ${GEMINI_MODEL:-gemini-2.5-flash}
+      Jwt__Issuer: *jwt-issuer
+      Jwt__Audience: *jwt-audience
+      Jwt__SigningKey: *jwt-signing-key
+    ports:
+      - "5312:8080"
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+
+  gateway:
+    image: nginx:1.27-alpine
+    container_name: elysium-gateway
+    volumes:
+      - ./gateway/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    ports:
+      - "5000:80"
+    depends_on:
+      - identity
+      - assistance
+      - resources
+      - operations
+      - intelligence
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 10s
+
+  web:
+    build:
+      context: ../src/web/elysium-web
+      dockerfile: Dockerfile
+      args:
+        VITE_GATEWAY_BASE_URL: /api
+    container_name: elysium-web
+    ports:
+      - "8080:80"
+    depends_on:
+      gateway:
+        condition: service_healthy
+
+volumes:
+  elysium-sqlserver-data:

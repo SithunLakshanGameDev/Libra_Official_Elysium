@@ -3,6 +3,7 @@ using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
 using Elysium.Identity.Application.Authentication;
+using Elysium.Identity.Application.Authorization;
 using Elysium.Identity.Infrastructure.Identity;
 using Elysium.Identity.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Identity;
@@ -14,6 +15,17 @@ namespace Elysium.Identity.Infrastructure.Authentication;
 
 public sealed class IdentityAuthenticationService : IAuthenticationService
 {
+    private static readonly HashSet<string> StaffInviteRoles = new(StringComparer.Ordinal)
+    {
+        IdentityRoles.EmergencyCoordinator,
+        IdentityRoles.CaseManager,
+        IdentityRoles.LogisticsManager,
+        IdentityRoles.ShelterAdministrator,
+        IdentityRoles.VolunteerCoordinator,
+        IdentityRoles.PartnerOfficer,
+        IdentityRoles.SystemAdministrator
+    };
+
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly IdentityDbContext _db;
     private readonly JwtOptions _jwtOptions;
@@ -93,6 +105,198 @@ public sealed class IdentityAuthenticationService : IAuthenticationService
             return null;
         }
 
+        return await IssueTokensAsync(user, cancellationToken);
+    }
+
+    public async Task<RegistrationResult> RegisterCitizenAsync(
+        string fullName,
+        string email,
+        string password,
+        CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        fullName = fullName?.Trim() ?? string.Empty;
+        email = email?.Trim() ?? string.Empty;
+
+        if (fullName.Length is < 2 or > 200 ||
+            string.IsNullOrWhiteSpace(email) ||
+            string.IsNullOrEmpty(password))
+        {
+            return new RegistrationResult(null, "A valid name, email and password are required.", false);
+        }
+
+        var existing = await _userManager.FindByEmailAsync(email);
+        if (existing is not null)
+        {
+            // Do not reveal whether the email is registered.
+            return new RegistrationResult(null, "Registration is unavailable for these details.", true);
+        }
+
+        var user = new ApplicationUser
+        {
+            UserName = email,
+            Email = email,
+            FullName = fullName,
+            IsActive = true,
+            EmailConfirmed = true
+        };
+
+        var createResult = await _userManager.CreateAsync(user, password);
+        if (!createResult.Succeeded)
+        {
+            var passwordError = createResult.Errors.Any(e =>
+                e.Code.Contains("Password", StringComparison.OrdinalIgnoreCase));
+            return new RegistrationResult(
+                null,
+                passwordError
+                    ? "The password does not meet the security requirements."
+                    : "Registration is unavailable for these details.",
+                !passwordError);
+        }
+
+        var roleResult = await _userManager.AddToRoleAsync(user, IdentityRoles.Citizen);
+        if (!roleResult.Succeeded)
+        {
+            await _userManager.DeleteAsync(user);
+            return new RegistrationResult(null, "Registration could not be completed.", false);
+        }
+
+        var tokens = await IssueTokensAsync(user, cancellationToken);
+        return new RegistrationResult(tokens, null, false);
+    }
+
+    public async Task<InvitationCreateResult> CreateStaffInvitationAsync(
+        string email,
+        string fullName,
+        string roleName,
+        string invitedByUserId,
+        string reason,
+        CancellationToken cancellationToken = default)
+    {
+        email = email?.Trim() ?? string.Empty;
+        fullName = fullName?.Trim() ?? string.Empty;
+        roleName = roleName?.Trim() ?? string.Empty;
+        reason = reason?.Trim() ?? string.Empty;
+
+        if (email.Length == 0 || fullName.Length is < 2 or > 200 || reason.Length is < 3 or > 500)
+        {
+            return new InvitationCreateResult(null, null, null, null, 400, "Valid invitation details are required.");
+        }
+
+        if (!StaffInviteRoles.Contains(roleName))
+        {
+            return new InvitationCreateResult(null, null, null, null, 400, "The selected role cannot be invited.");
+        }
+
+        if (await _userManager.FindByEmailAsync(email) is not null)
+        {
+            return new InvitationCreateResult(null, null, null, null, 409, "An account with that email already exists.");
+        }
+
+        var normalized = email.ToUpperInvariant();
+        var openInvite = await _db.StaffInvitations.AnyAsync(
+            x => x.NormalizedEmail == normalized &&
+                 x.AcceptedAtUtc == null &&
+                 x.RevokedAtUtc == null &&
+                 x.ExpiresAtUtc > DateTimeOffset.UtcNow,
+            cancellationToken);
+
+        if (openInvite)
+        {
+            return new InvitationCreateResult(null, null, null, null, 409, "An open invitation already exists for that email.");
+        }
+
+        var rawToken = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
+        var tokenHash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(rawToken)));
+        var expires = DateTimeOffset.UtcNow.AddDays(7);
+
+        _db.StaffInvitations.Add(new StaffInvitation
+        {
+            Email = email,
+            NormalizedEmail = normalized,
+            FullName = fullName,
+            RoleName = roleName,
+            TokenHash = tokenHash,
+            InvitedByUserId = invitedByUserId,
+            ExpiresAtUtc = expires
+        });
+
+        await _db.SaveChangesAsync(cancellationToken);
+
+        return new InvitationCreateResult(rawToken, email, roleName, expires, 201, null);
+    }
+
+    public async Task<InvitationAcceptResult> AcceptInvitationAsync(
+        string invitationToken,
+        string password,
+        string? fullName,
+        CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(invitationToken) || string.IsNullOrEmpty(password))
+        {
+            return new InvitationAcceptResult(null, 400, "A valid invitation token and password are required.");
+        }
+
+        var tokenHash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(invitationToken.Trim())));
+        var invitation = await _db.StaffInvitations
+            .SingleOrDefaultAsync(x => x.TokenHash == tokenHash, cancellationToken);
+
+        if (invitation is null ||
+            invitation.AcceptedAtUtc is not null ||
+            invitation.RevokedAtUtc is not null ||
+            invitation.ExpiresAtUtc <= DateTimeOffset.UtcNow)
+        {
+            return new InvitationAcceptResult(null, 401, "The invitation is invalid or has expired.");
+        }
+
+        if (await _userManager.FindByEmailAsync(invitation.Email) is not null)
+        {
+            return new InvitationAcceptResult(null, 409, "An account with that email already exists.");
+        }
+
+        var name = string.IsNullOrWhiteSpace(fullName) ? invitation.FullName : fullName.Trim();
+        var user = new ApplicationUser
+        {
+            UserName = invitation.Email,
+            Email = invitation.Email,
+            FullName = name,
+            IsActive = true,
+            EmailConfirmed = true
+        };
+
+        var createResult = await _userManager.CreateAsync(user, password);
+        if (!createResult.Succeeded)
+        {
+            var passwordError = createResult.Errors.Any(e =>
+                e.Code.Contains("Password", StringComparison.OrdinalIgnoreCase));
+            return new InvitationAcceptResult(
+                null,
+                400,
+                passwordError
+                    ? "The password does not meet the security requirements."
+                    : "The invitation could not be accepted.");
+        }
+
+        var roleResult = await _userManager.AddToRoleAsync(user, invitation.RoleName);
+        if (!roleResult.Succeeded)
+        {
+            await _userManager.DeleteAsync(user);
+            return new InvitationAcceptResult(null, 500, "The invitation could not be accepted.");
+        }
+
+        invitation.AcceptedAtUtc = DateTimeOffset.UtcNow;
+        invitation.CreatedUserId = user.Id;
+        await _db.SaveChangesAsync(cancellationToken);
+
+        var tokens = await IssueTokensAsync(user, cancellationToken);
+        return new InvitationAcceptResult(tokens, 200, null);
+    }
+
+    private async Task<AuthenticationTokens?> IssueTokensAsync(
+        ApplicationUser user,
+        CancellationToken cancellationToken)
+    {
         var securityStamp = await _userManager.GetSecurityStampAsync(user);
 
         if (string.IsNullOrWhiteSpace(securityStamp))
@@ -101,10 +305,7 @@ public sealed class IdentityAuthenticationService : IAuthenticationService
         }
 
         var now = DateTimeOffset.UtcNow;
-        var accessExpiresAt =
-            now.AddMinutes(_jwtOptions.AccessTokenMinutes);
-
-        // Initial local policy: refresh tokens expire after seven days.
+        var accessExpiresAt = now.AddMinutes(_jwtOptions.AccessTokenMinutes);
         var refreshExpiresAt = now.AddDays(7);
         var familyId = Guid.NewGuid();
 
@@ -117,30 +318,19 @@ public sealed class IdentityAuthenticationService : IAuthenticationService
         };
 
         var roles = await _userManager.GetRolesAsync(user);
+        AppendProfileClaims(claims, user, roles);
 
-        foreach (var role in roles)
-        {
-            claims.Add(new Claim("role", role));
-        }
-
-        var signingKey = new SymmetricSecurityKey(
-            Convert.FromBase64String(_jwtOptions.SigningKey));
-
+        var signingKey = new SymmetricSecurityKey(_jwtOptions.GetSigningKeyBytes());
         var jwt = new JwtSecurityToken(
             issuer: _jwtOptions.Issuer,
             audience: _jwtOptions.Audience,
             claims: claims,
             notBefore: now.UtcDateTime,
             expires: accessExpiresAt.UtcDateTime,
-            signingCredentials: new SigningCredentials(
-                signingKey,
-                SecurityAlgorithms.HmacSha256));
+            signingCredentials: new SigningCredentials(signingKey, SecurityAlgorithms.HmacSha256));
 
         var accessToken = new JwtSecurityTokenHandler().WriteToken(jwt);
-
-        var rawRefreshToken = Convert.ToBase64String(
-            RandomNumberGenerator.GetBytes(64));
-
+        var rawRefreshToken = Convert.ToBase64String(RandomNumberGenerator.GetBytes(64));
         var refreshTokenHash = Convert.ToHexString(
             SHA256.HashData(Encoding.UTF8.GetBytes(rawRefreshToken)));
 
@@ -273,14 +463,10 @@ public sealed class IdentityAuthenticationService : IAuthenticationService
         };
 
         var roles = await _userManager.GetRolesAsync(user);
-
-        foreach (var role in roles)
-        {
-            claims.Add(new Claim("role", role));
-        }
+        AppendProfileClaims(claims, user, roles);
 
         var signingKey = new SymmetricSecurityKey(
-            Convert.FromBase64String(_jwtOptions.SigningKey));
+            _jwtOptions.GetSigningKeyBytes());
 
         var jwt = new JwtSecurityToken(
             issuer: _jwtOptions.Issuer,
@@ -360,5 +546,21 @@ public sealed class IdentityAuthenticationService : IAuthenticationService
                     token => token.RevokedAtUtc,
                     (DateTimeOffset?)revokedAtUtc),
                 cancellationToken);
+    }
+
+    private static void AppendProfileClaims(
+        List<Claim> claims,
+        ApplicationUser user,
+        IList<string> roles)
+    {
+        if (!string.IsNullOrWhiteSpace(user.Email))
+        {
+            claims.Add(new Claim(JwtRegisteredClaimNames.Email, user.Email));
+        }
+
+        foreach (var role in roles)
+        {
+            claims.Add(new Claim("role", role));
+        }
     }
 }

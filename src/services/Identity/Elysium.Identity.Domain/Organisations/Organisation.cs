@@ -1,11 +1,25 @@
 namespace Elysium.Identity.Domain.Organisations;
 
+public enum OrganisationStatus
+{
+    Pending = 0,
+    Approved = 1,
+    Rejected = 2
+}
+
 public sealed class Organisation
 {
     public Guid Id { get; set; } = Guid.NewGuid();
     public string Name { get; set; } = string.Empty;
     public string NormalizedName { get; set; } = string.Empty;
+    public OrganisationStatus Status { get; set; } = OrganisationStatus.Approved;
+    public string? RequestedByUserId { get; set; }
+    public string? ContactEmail { get; set; }
+    public string? Description { get; set; }
     public DateTimeOffset CreatedAtUtc { get; set; } = DateTimeOffset.UtcNow;
+    public DateTimeOffset? ReviewedAtUtc { get; set; }
+    public string? ReviewReason { get; set; }
+    public string? ReviewedByUserId { get; set; }
     public Guid Version { get; set; } = Guid.NewGuid();
 }
 

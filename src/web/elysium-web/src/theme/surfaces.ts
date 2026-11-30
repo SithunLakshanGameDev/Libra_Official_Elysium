@@ -1,59 +1,120 @@
+import { cardHoverSx, interactiveTransitionSx, pressSx } from './motion';
 import { themeTokens } from './tokens';
 
+/** Frosted glass surface used by cards, shell chrome, and drawers. */
+export const glassSurfaceSx = {
+  border: '1px solid var(--glass-border)',
+  backgroundColor: 'var(--glass-fill)',
+  backgroundImage: themeTokens.gradient.glass,
+  backdropFilter: themeTokens.glass.filter,
+  WebkitBackdropFilter: themeTokens.glass.filter,
+  boxShadow: 'var(--glass-shadow)',
+} as const;
+
 /**
- * Shared "frosted card" look used by every dashboard panel, so cards stay visually
- * consistent and only need changing in one place.
+ * Shared card surface used by dashboard panels and feature pages.
  */
 export const cardSurfaceSx = {
   minWidth: 0,
-  border: '1px solid rgba(255, 255, 255, 0.8)',
   borderRadius: themeTokens.radius.card,
-  backgroundColor: 'rgba(255, 255, 255, 0.8)',
-  // Blur is costly on phones, so it is reserved for larger screens.
-  backdropFilter: { xs: 'none', md: 'blur(14px)' },
-  boxShadow: themeTokens.shadow.surface,
+  ...glassSurfaceSx,
+  ...interactiveTransitionSx,
+
+  '@media (hover: hover)': {
+    '&:hover': {
+      borderColor: 'var(--nav-active-border)',
+      backgroundColor: 'var(--panel-bg-strong)',
+    },
+  },
 } as const;
 
-/** Round tinted badge that holds a section icon next to a card title. */
+/** Card that responds on hover (border/background only — no scale). */
+export const interactiveCardSx = {
+  ...cardSurfaceSx,
+  ...cardHoverSx,
+  ...pressSx,
+} as const;
+
+/** Tinted badge that holds a section icon next to a card title. */
 export const sectionIconSx = {
   display: 'grid',
   flexShrink: 0,
   placeItems: 'center',
   width: 40,
   height: 40,
-  borderRadius: '50%',
-  color: themeTokens.color.brand.lavender,
-  backgroundColor: themeTokens.color.brand.lavenderSoft,
+  borderRadius: themeTokens.radius.control,
+  color: themeTokens.color.brand.teal,
+  backgroundColor: themeTokens.color.brand.tealSoft,
 
   '& svg': {
-    fontSize: 21,
+    fontSize: 18,
+    width: 18,
+    height: 18,
   },
 } as const;
 
-/** Primary rose call-to-action button (same look as the home hero). */
-export const roseButtonSx = {
+/** Primary call-to-action button. */
+export const primaryButtonSx = {
   minHeight: 44,
   px: 2.75,
-  background: themeTokens.gradient.roseAction,
-  boxShadow: '0 10px 22px rgba(225, 77, 125, 0.26)',
+  borderRadius: themeTokens.radius.control,
+  color: 'var(--text-inverse)',
+  background: 'var(--primary)',
+  boxShadow: 'none',
+  ...interactiveTransitionSx,
 
   '&:hover': {
-    background: themeTokens.gradient.roseAction,
-    filter: 'brightness(0.96)',
-    boxShadow: '0 10px 22px rgba(225, 77, 125, 0.26)',
+    background: 'var(--primary-hover)',
+    boxShadow: 'none',
+  },
+
+  '&:active': {
+    transform: 'scale(0.98)',
+  },
+
+  '&:disabled': {
+    color: 'var(--text-inverse)',
+    opacity: 0.45,
+    boxShadow: 'none',
   },
 } as const;
 
-/** Quiet white pill button for secondary actions. */
+/** @deprecated Prefer primaryButtonSx — kept for existing imports. */
+export const roseButtonSx = primaryButtonSx;
+
+/** Quiet secondary action button. */
 export const softButtonSx = {
   minHeight: 40,
   px: 2.25,
-  color: themeTokens.color.ink[950],
+  borderRadius: themeTokens.radius.control,
+  color: themeTokens.color.ink[900],
   border: `1px solid ${themeTokens.color.line.default}`,
-  backgroundColor: 'rgba(255,255,255,0.95)',
+  backgroundColor: 'var(--glass-fill)',
+  backdropFilter: themeTokens.glass.filter,
+  WebkitBackdropFilter: themeTokens.glass.filter,
+  ...interactiveTransitionSx,
 
   '&:hover': {
-    backgroundColor: '#FFFFFF',
-    borderColor: themeTokens.color.line.strong,
+    backgroundColor: themeTokens.color.surface.selected,
+    borderColor: 'var(--nav-active-border)',
   },
+
+  '&:active': {
+    backgroundColor: themeTokens.color.surface.selected,
+    transform: 'scale(0.98)',
+  },
+
+  '&:disabled': {
+    opacity: 0.45,
+  },
+} as const;
+
+/** Sidebar / drawer / header chrome. */
+export const shellGlassSx = {
+  backgroundColor: 'var(--sidebar-bg)',
+  backgroundImage: themeTokens.gradient.glass,
+  backdropFilter: themeTokens.glass.filter,
+  WebkitBackdropFilter: themeTokens.glass.filter,
+  border: '1px solid var(--glass-border)',
+  boxShadow: 'var(--glass-shadow)',
 } as const;

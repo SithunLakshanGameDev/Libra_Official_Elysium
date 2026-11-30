@@ -1,15 +1,16 @@
 import type { ReactNode } from 'react';
 
 import {
-  BlockRounded,
-  CheckCircleOutlineRounded,
-  ErrorOutlineRounded,
-  LockOutlined,
-  SearchOffRounded,
-  SyncProblemRounded,
-} from '@mui/icons-material';
+  Ban,
+  CircleAlert,
+  CircleCheck,
+  Lock,
+  RefreshCw,
+  SearchX,
+} from 'lucide-react';
 
 import { ApiError } from '../../api/apiError';
+import { ICON_SIZE_LG, ICON_STROKE } from '../icons/iconDefaults';
 import type { Tone } from '../../theme/tones';
 
 export type ResultKind =
@@ -35,7 +36,7 @@ export const resultPresentation: Record<ResultKind, ResultPresentation> = {
     title: 'All done',
     message: 'Your changes were saved.',
     tone: 'mint',
-    icon: <CheckCircleOutlineRounded />,
+    icon: <CircleCheck size={ICON_SIZE_LG} strokeWidth={ICON_STROKE} aria-hidden="true" />,
     urgent: false,
   },
   unauthorized: {
@@ -43,14 +44,14 @@ export const resultPresentation: Record<ResultKind, ResultPresentation> = {
     message:
       'Sign in again to continue. Anything you have typed on this page has been kept.',
     tone: 'gold',
-    icon: <LockOutlined />,
+    icon: <Lock size={ICON_SIZE_LG} strokeWidth={ICON_STROKE} aria-hidden="true" />,
     urgent: false,
   },
   forbidden: {
     title: 'Access denied',
     message: 'Your account does not have permission to open this page.',
     tone: 'red',
-    icon: <BlockRounded />,
+    icon: <Ban size={ICON_SIZE_LG} strokeWidth={ICON_STROKE} aria-hidden="true" />,
     urgent: true,
   },
   'not-found': {
@@ -59,7 +60,7 @@ export const resultPresentation: Record<ResultKind, ResultPresentation> = {
     message:
       'It may have moved, been removed, or you may not be able to view it.',
     tone: 'slate',
-    icon: <SearchOffRounded />,
+    icon: <SearchX size={ICON_SIZE_LG} strokeWidth={ICON_STROKE} aria-hidden="true" />,
     urgent: false,
   },
   conflict: {
@@ -67,7 +68,7 @@ export const resultPresentation: Record<ResultKind, ResultPresentation> = {
     message:
       'Someone else updated it first. What you entered has been kept. Review it and try again.',
     tone: 'gold',
-    icon: <SyncProblemRounded />,
+    icon: <RefreshCw size={ICON_SIZE_LG} strokeWidth={ICON_STROKE} aria-hidden="true" />,
     urgent: true,
   },
   'invalid-transition': {
@@ -75,14 +76,14 @@ export const resultPresentation: Record<ResultKind, ResultPresentation> = {
     message:
       'The request cannot move to that state from where it is. Refresh to see what you can do next.',
     tone: 'gold',
-    icon: <ErrorOutlineRounded />,
+    icon: <CircleAlert size={ICON_SIZE_LG} strokeWidth={ICON_STROKE} aria-hidden="true" />,
     urgent: true,
   },
   error: {
     title: 'Something went wrong',
     message: 'We could not load this. Please try again in a moment.',
     tone: 'red',
-    icon: <ErrorOutlineRounded />,
+    icon: <CircleAlert size={ICON_SIZE_LG} strokeWidth={ICON_STROKE} aria-hidden="true" />,
     urgent: true,
   },
 };

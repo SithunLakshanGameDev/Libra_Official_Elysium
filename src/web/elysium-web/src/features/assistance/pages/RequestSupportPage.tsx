@@ -1,12 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 
-import {
-  ArrowBackRounded,
-  ArrowForwardRounded,
-  CheckRounded,
-  TaskAltRounded,
-} from '@mui/icons-material';
-import { Box, Button, Typography } from '@mui/material';
+import { ArrowLeft, ArrowRight, Check, ListChecks } from 'lucide-react';
+import { Alert, Box, Button, CircularProgress, Typography } from '@mui/material';
 import { Link as RouterLink } from 'react-router-dom';
 
 import {
@@ -15,9 +10,11 @@ import {
 } from '../../../components/page/PageCard';
 import { PageHeader } from '../../../components/layout/PageHeader';
 import { PageLayout } from '../../../components/layout/PageLayout';
+import { useAccount } from '../../../hooks/useAccount';
 import { assistanceDetailsPath, routePaths } from '../../../routes/routePaths';
 import { roseButtonSx, softButtonSx } from '../../../theme/surfaces';
 import { themeTokens } from '../../../theme/tokens';
+import { useSignInDialog } from '../../identity/context/SignInDialogContext';
 import { helpCategoryById } from '../../shared/categories';
 import {
   DetailsStep,
@@ -27,23 +24,40 @@ import {
 } from '../components/requestSteps';
 import type { RequestForm } from '../components/requestSteps';
 import { validateDetails } from '../schemas';
+import {
+  clearRequestDraft,
+  loadRequestDraft,
+  saveRequestDraft,
+} from '../state/requestDraft';
 import { addRequest, createRequestId } from '../state/requestsStore';
 
 const stepLabels = ['Your need', 'Details', 'Review', 'Confirmation'] as const;
 
 export function RequestSupportPage() {
-  const [step, setStep] = useState(0);
-  const [form, setForm] = useState<RequestForm>(emptyForm);
+  const draft = loadRequestDraft();
+  const [step, setStep] = useState(draft?.step ?? 0);
+  const [form, setForm] = useState<RequestForm>(draft?.form ?? emptyForm);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);
   const [referenceId, setReferenceId] = useState('');
   const headingRef = useRef<HTMLHeadingElement>(null);
+  const { isSignedIn } = useAccount();
+  const { openSignIn } = useSignInDialog();
 
   // Move focus to the step heading whenever the step changes, so keyboard and
   // screen-reader users land at the top of the new content.
   useEffect(() => {
     headingRef.current?.focus();
   }, [step]);
+
+  useEffect(() => {
+    if (step >= 3) return;
+    saveRequestDraft({
+      form,
+      step,
+      attachmentNames: form.attachmentNames,
+    });
+  }, [form, step]);
 
   const update = (patch: Partial<RequestForm>) => {
     setForm((current) => ({ ...current, ...patch }));
@@ -58,7 +72,7 @@ export function RequestSupportPage() {
 
   const goNext = () => {
     if (step === 0) {
-      if (!form.category) {
+      if (form.categories.length === 0) {
         setErrors({ category: 'Choose the type of help you need to continue.' });
         return;
       }
@@ -91,19 +105,31 @@ export function RequestSupportPage() {
       return;
     }
 
-    if (!form.category) return;
+    if (form.categories.length === 0) return;
+
+    if (!isSignedIn) {
+      saveRequestDraft({ form, step: 2, attachmentNames: form.attachmentNames });
+      openSignIn({
+        onSuccess: () => {
+          setStep(2);
+        },
+      });
+      return;
+    }
 
     setSubmitting(true);
 
-    // Stand-in for POST /assistance/requests until the Gateway contract is final.
+    // Local store only — Assistance API is not JWT-connected yet.
     await new Promise((resolve) => setTimeout(resolve, 700));
 
     const id = createRequestId();
-    const category = helpCategoryById[form.category];
+    const primaryCategory = form.categories[0];
+    const category = helpCategoryById[primaryCategory];
 
     addRequest({
       id,
-      category: form.category,
+      category: primaryCategory,
+      categories: form.categories,
       title: category.label,
       district: form.district,
       locationNote: form.locationNote.trim(),
@@ -112,19 +138,20 @@ export function RequestSupportPage() {
       people: Number(form.people),
       needs: form.needs,
       phone: form.phone.trim(),
-      status: 'in_review',
+      status: 'Submitted',
       submittedLabel: 'Just now',
       nextStep:
         'A coordinator will review your request and contact you on the number you gave.',
       timeline: [
         {
           label: 'Request submitted',
-          detail: 'Your request was received.',
+          detail: 'Your request was received (local store — Assistance service not yet connected).',
           whenLabel: 'Just now',
         },
       ],
     });
 
+    clearRequestDraft();
     setReferenceId(id);
     setSubmitting(false);
     setStep(3);
@@ -204,6 +231,14 @@ export function RequestSupportPage() {
         />
 
         {!done && (
+          <Alert severity="info" sx={{ mt: 2 }}>
+            Assistance service not yet connected — drafts stay in this browser
+            (session storage) and submitted requests are stored locally for the
+            demo.
+          </Alert>
+        )}
+
+        {!done && (
           <Box
             component="section"
             aria-labelledby="danger-title"
@@ -211,8 +246,8 @@ export function RequestSupportPage() {
               mt: 2,
               p: 1.5,
               borderRadius: '14px',
-              backgroundColor: '#FFF3F6',
-              border: '1px solid rgba(235, 111, 152, 0.35)',
+              backgroundColor: 'var(--danger-bg)',
+              border: '1px solid var(--danger-border)',
             }}
           >
             <Typography
@@ -285,7 +320,7 @@ export function RequestSupportPage() {
                 py: 1.5,
                 mx: -0.5,
                 px: 0.5,
-                backgroundColor: 'rgba(255,255,255,0.96)',
+                backgroundColor: 'var(--panel-bg)',
                 borderTop: `1px solid ${themeTokens.color.line.subtle}`,
               }}
             >
@@ -293,7 +328,7 @@ export function RequestSupportPage() {
                 <Button
                   type="button"
                   variant="outlined"
-                  startIcon={<ArrowBackRounded />}
+                  startIcon={<ArrowLeft size={18} strokeWidth={1.75} />}
                   onClick={() => setStep((current) => current - 1)}
                   sx={softButtonSx}
                 >
@@ -307,7 +342,7 @@ export function RequestSupportPage() {
                 <Button
                   type="button"
                   variant="contained"
-                  endIcon={<ArrowForwardRounded />}
+                  endIcon={<ArrowRight size={18} strokeWidth={1.75} />}
                   onClick={goNext}
                   sx={roseButtonSx}
                 >
@@ -319,6 +354,11 @@ export function RequestSupportPage() {
                   variant="contained"
                   disabled={submitting}
                   onClick={submit}
+                  startIcon={
+                    submitting ? (
+                      <CircularProgress size={16} color="inherit" aria-hidden="true" />
+                    ) : undefined
+                  }
                   sx={roseButtonSx}
                 >
                   {submitting ? 'Submitting…' : 'Submit request'}
@@ -370,9 +410,7 @@ function Stepper({ current }: { current: number }) {
                 width: '100%',
                 height: 2,
                 backgroundColor:
-                  index <= current
-                    ? themeTokens.color.brand.rose
-                    : themeTokens.color.line.default,
+                  index <= current ? 'var(--primary)' : 'var(--border-color)',
               },
             }}
           >
@@ -388,20 +426,18 @@ function Stepper({ current }: { current: number }) {
                 borderRadius: '50%',
                 color:
                   complete || active
-                    ? '#fff'
+                    ? 'var(--text-inverse)'
                     : themeTokens.color.ink[600],
                 backgroundColor:
-                  complete || active
-                    ? themeTokens.color.brand.rose
-                    : '#EEF0F6',
-                boxShadow: active
-                  ? '0 0 0 5px rgba(235, 111, 152, 0.2)'
-                  : 'none',
+                  complete || active ? 'var(--primary)' : 'var(--surface-secondary)',
+                outline: active ? '3px solid var(--nav-active-border)' : 'none',
+                outlineOffset: 2,
+                boxShadow: 'none',
                 fontSize: '0.82rem',
                 fontWeight: 700,
               }}
             >
-              {complete ? <CheckRounded sx={{ fontSize: 18 }} /> : index + 1}
+              {complete ? <Check size={18} strokeWidth={1.75} /> : index + 1}
             </Box>
 
             <Typography
@@ -465,11 +501,11 @@ function SuccessView({
           width: 72,
           height: 72,
           borderRadius: '50%',
-          color: '#16765A',
-          backgroundColor: '#E5F7F1',
+          color: 'var(--success)',
+          backgroundColor: 'var(--tone-teal-bg)',
         }}
       >
-        <TaskAltRounded sx={{ fontSize: 40 }} />
+        <ListChecks size={40} strokeWidth={1.75} />
       </Box>
 
       <Typography

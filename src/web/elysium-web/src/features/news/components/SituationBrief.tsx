@@ -1,58 +1,71 @@
+import { ArrowRight, ChevronDown, ChevronUp, Radio } from 'lucide-react';
 import {
-  ArrowForwardRounded,
-  ChevronRightRounded,
-  SensorsRounded,
-} from '@mui/icons-material';
-import { Box, Button, Paper, Typography } from '@mui/material';
+  Box,
+  Button,
+  ButtonBase,
+  Collapse,
+  Paper,
+  Typography,
+} from '@mui/material';
+import { useMemo, useState, useSyncExternalStore } from 'react';
 import { Link as RouterLink } from 'react-router-dom';
 
-import medicalImage from '../../../assets/brief/medical.jpg';
-import rainfallImage from '../../../assets/brief/rainfall.jpg';
-import shelterImage from '../../../assets/brief/shelter.jpg';
 import { StatusChip } from '../../../components/page/Badges';
+import { FilterChips } from '../../../components/page/Controls';
 import { newsDetailsPath, routePaths } from '../../../routes/routePaths';
+import { interactiveTransitionSx } from '../../../theme/motion';
 import { cardSurfaceSx, sectionIconSx } from '../../../theme/surfaces';
-import type { Tone } from '../../../theme/tones';
 import { themeTokens } from '../../../theme/tokens';
-import { newsArticles } from '../data/newsArticles';
-import type { NewsArticle, NewsCategory } from '../types';
-import { alertIcon, sourceMeta } from './newsLabels';
-
-/**
- * The brief separates three kinds of public information, each with its own
- * wording and icon so the difference never depends on colour.
- */
-const briefKinds: Record<
-  NewsCategory,
-  { label: string; tone: Tone; showAlertIcon: boolean }
-> = {
-  alert: { label: 'Critical alert', tone: 'red', showAlertIcon: true },
-  update: { label: 'Operational update', tone: 'gold', showAlertIcon: false },
-  elysium: { label: 'Verified news', tone: 'blue', showAlertIcon: false },
-  story: { label: 'Verified news', tone: 'blue', showAlertIcon: false },
-};
-
-/** Which published items appear in the brief, and the picture for each. */
-const briefSelection: Array<{ id: string; imageSrc: string }> = [
-  { id: 'rainfall-warning-kandy', imageSrc: rainfallImage },
-  { id: 'temporary-shelter-opened', imageSrc: shelterImage },
-  { id: 'medical-deployment-matale', imageSrc: medicalImage },
-];
-
-interface BriefEntry {
-  article: NewsArticle;
-  imageSrc: string;
-}
-
-const briefEntries: BriefEntry[] = briefSelection.flatMap(
-  ({ id, imageSrc }) => {
-    const article = newsArticles.find((item) => item.id === id);
-
-    return article ? [{ article, imageSrc }] : [];
-  },
-);
+import {
+  briefKindForCategory,
+  briefKindMeta,
+  countBriefByFilter,
+  filterBriefArticles,
+  getBriefArticles,
+  type BriefFilter,
+} from '../data/briefFeed';
+import type { NewsArticle } from '../types';
+import {
+  getBriefReadSnapshot,
+  markBriefArticleRead,
+  subscribeBriefRead,
+} from '../state/briefReadStore';
+import { sourceMeta, stateMeta } from './newsLabels';
 
 export function SituationBrief() {
+  const [filter, setFilter] = useState<BriefFilter>('all');
+  const articles = useMemo(() => getBriefArticles(), []);
+  const visible = useMemo(
+    () => filterBriefArticles(articles, filter),
+    [articles, filter],
+  );
+
+  const filterOptions = useMemo(
+    () => [
+      {
+        value: 'all' as const,
+        label: 'All',
+        count: countBriefByFilter(articles, 'all'),
+      },
+      {
+        value: 'critical' as const,
+        label: 'Critical',
+        count: countBriefByFilter(articles, 'critical'),
+      },
+      {
+        value: 'operational' as const,
+        label: 'Operational',
+        count: countBriefByFilter(articles, 'operational'),
+      },
+      {
+        value: 'verified' as const,
+        label: 'Verified',
+        count: countBriefByFilter(articles, 'verified'),
+      },
+    ],
+    [articles],
+  );
+
   return (
     <Paper
       component="section"
@@ -60,9 +73,17 @@ export function SituationBrief() {
       aria-labelledby="situation-brief-title"
       sx={{ ...cardSurfaceSx, p: 2 }}
     >
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+      <Box
+        sx={{
+          display: 'flex',
+          flexWrap: 'wrap',
+          alignItems: 'center',
+          gap: 1.5,
+          minWidth: 0,
+        }}
+      >
         <Box aria-hidden="true" sx={sectionIconSx}>
-          <SensorsRounded />
+          <Radio size={18} strokeWidth={1.75} />
         </Box>
 
         <Typography
@@ -71,11 +92,12 @@ export function SituationBrief() {
           sx={{
             flexGrow: 1,
             minWidth: 0,
-            color: themeTokens.color.ink[950],
-            fontSize: '1.12rem',
-            fontWeight: 750,
-            lineHeight: 1.25,
-            whiteSpace: 'nowrap',
+            color: themeTokens.color.ink[900],
+            fontFamily: themeTokens.typography.heading,
+            fontSize: '1.125rem',
+            fontWeight: 700,
+            lineHeight: 1.35,
+            overflowWrap: 'anywhere',
           }}
         >
           Situation Brief
@@ -85,13 +107,13 @@ export function SituationBrief() {
           component={RouterLink}
           to={routePaths.news}
           size="small"
-          endIcon={<ArrowForwardRounded />}
+          endIcon={<ArrowRight size={16} strokeWidth={1.75} />}
           sx={{
             flexShrink: 0,
             minWidth: 0,
             minHeight: 44,
             px: 1,
-            color: themeTokens.color.focus,
+            color: themeTokens.color.brand.teal,
             fontSize: '0.8rem',
           }}
         >
@@ -102,136 +124,293 @@ export function SituationBrief() {
       <Typography
         sx={{
           mt: 1,
-          color: themeTokens.color.ink[600],
-          fontSize: '0.76rem',
+          color: themeTokens.color.ink[700],
+          fontSize: '0.78rem',
           lineHeight: 1.45,
         }}
       >
-        Verified alerts, official updates and stories that matter to your
-        safety and community.
+        Verified public notices: critical alerts, operational updates, and
+        trusted reports.
       </Typography>
+
+      <Box sx={{ mt: 1.5 }}>
+        <FilterChips
+          value={filter}
+          onChange={setFilter}
+          options={filterOptions}
+          ariaLabel="Situation brief filters"
+        />
+      </Box>
 
       <Box
         component="ul"
+        id="situation-brief-panel"
         sx={{
           m: 0,
           mt: 1.5,
           p: 0,
           listStyle: 'none',
           overflow: 'hidden',
-          borderRadius: '16px',
-          border: `1px solid ${themeTokens.color.line.subtle}`,
-          backgroundColor: 'rgba(255, 255, 255, 0.55)',
+          borderRadius: themeTokens.radius.control,
+          border: `1px solid ${themeTokens.color.line.default}`,
+          backgroundImage: themeTokens.gradient.glass,
+          backgroundColor: 'var(--glass-fill)',
+          backdropFilter: themeTokens.glass.filter,
+          WebkitBackdropFilter: themeTokens.glass.filter,
         }}
       >
-        {briefEntries.map((entry) => (
-          <BriefItem key={entry.article.id} entry={entry} />
-        ))}
+        {visible.length === 0 ? (
+          <Box
+            component="li"
+            sx={{
+              px: 1.5,
+              py: 2,
+              color: themeTokens.color.ink[700],
+              fontSize: '0.8rem',
+            }}
+          >
+            No notices in this category right now.
+          </Box>
+        ) : (
+          visible.map((article) => (
+            <BriefAlertCard key={article.id} article={article} />
+          ))
+        )}
       </Box>
     </Paper>
   );
 }
 
-function BriefItem({ entry }: { entry: BriefEntry }) {
-  const { article, imageSrc } = entry;
-  const kind = briefKinds[article.category];
+function BriefAlertCard({ article }: { article: NewsArticle }) {
+  const [expanded, setExpanded] = useState(false);
+  const readSnapshot = useSyncExternalStore(
+    subscribeBriefRead,
+    getBriefReadSnapshot,
+    getBriefReadSnapshot,
+  );
+  const unread = !readSnapshot.has(article.id);
+
+  const kind = briefKindForCategory(article.category);
+  const meta = briefKindMeta[kind];
   const source = sourceMeta[article.source];
+  const state =
+    article.state === 'active' ? null : stateMeta[article.state];
+
+  const markRead = () => markBriefArticleRead(article.id);
+
+  const toggleExpand = () => {
+    setExpanded((open) => !open);
+    markRead();
+  };
 
   return (
     <Box
       component="li"
       sx={{
-        borderBottom: `1px solid ${themeTokens.color.line.subtle}`,
+        borderBottom: `1px solid ${themeTokens.color.line.default}`,
+        backgroundColor: 'transparent',
         '&:last-of-type': { borderBottom: 0 },
       }}
     >
       <Box
-        component={RouterLink}
-        to={newsDetailsPath(article.id)}
         sx={{
           display: 'grid',
-          gridTemplateColumns: '78px minmax(0, 1fr) 18px',
-          alignItems: 'center',
-          gap: 1.5,
-          px: 1.25,
-          py: 1.25,
-          color: 'inherit',
-          textDecoration: 'none',
-          '&:hover': { backgroundColor: 'rgba(122, 105, 231, 0.06)' },
+          gap: 0.75,
+          px: 1.5,
+          py: 1.35,
         }}
       >
         <Box
-          component="img"
-          src={imageSrc}
-          alt=""
-          width={78}
-          height={96}
-          loading="lazy"
           sx={{
-            display: 'block',
-            width: 78,
-            height: 96,
-            objectFit: 'cover',
-            borderRadius: '12px',
-            boxShadow: '0 6px 16px rgba(60, 55, 94, 0.16)',
+            display: 'flex',
+            flexWrap: 'wrap',
+            alignItems: 'center',
+            gap: 0.75,
           }}
-        />
+        >
+          <StatusChip
+            tone={meta.tone}
+            label={meta.label}
+          />
 
-        <Box sx={{ minWidth: 0, display: 'grid', gap: 0.5 }}>
-          <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', columnGap: 1, rowGap: 0.25 }}>
-            <StatusChip
-              tone={kind.tone}
-              label={kind.label}
-              icon={kind.showAlertIcon ? alertIcon : undefined}
-            />
+          {state ? (
+            <StatusChip tone={state.tone} label={state.label} />
+          ) : null}
 
+          {unread ? (
             <Typography
-              component="time"
-              sx={{ color: themeTokens.color.ink[600], fontSize: '0.7rem', whiteSpace: 'nowrap' }}
+              component="span"
+              aria-label="Unread notice"
+              sx={{
+                position: 'relative',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 0.5,
+                color: themeTokens.color.brand.teal,
+                fontSize: '0.7rem',
+                fontWeight: 700,
+              }}
             >
-              {article.publishedLabel}
+              <Box
+                component="span"
+                aria-hidden="true"
+                sx={{
+                  width: 6,
+                  height: 6,
+                  borderRadius: '50%',
+                  backgroundColor: 'currentColor',
+                  animation: `elysium-unread-pulse ${themeTokens.motion.deliberate * 4}ms ${themeTokens.motion.easeInOut} 2`,
+                  '@keyframes elysium-unread-pulse': {
+                    '0%, 100%': { opacity: 1 },
+                    '50%': { opacity: 0.35 },
+                  },
+                }}
+              />
+              New
             </Typography>
-          </Box>
+          ) : null}
 
+          <Typography
+            component="time"
+            sx={{
+              ml: 'auto',
+              color: themeTokens.color.ink[700],
+              fontSize: '0.7rem',
+              whiteSpace: 'nowrap',
+            }}
+          >
+            {article.publishedLabel}
+          </Typography>
+        </Box>
+
+        <Typography
+          component="h3"
+          sx={{
+            m: 0,
+            color: themeTokens.color.ink[900],
+            fontFamily: themeTokens.typography.heading,
+            fontSize: kind === 'critical' ? '0.95rem' : '0.875rem',
+            fontWeight: kind === 'critical' ? 800 : 700,
+            lineHeight: 1.4,
+            letterSpacing: kind === 'critical' ? '-0.01em' : undefined,
+            overflowWrap: 'anywhere',
+          }}
+        >
+          {article.title}
+        </Typography>
+
+        <Collapse in={!expanded} timeout={themeTokens.motion.standard}>
           <Typography
             sx={{
               display: '-webkit-box',
               overflow: 'hidden',
-              color: themeTokens.color.ink[950],
-              fontSize: '0.9rem',
-              fontWeight: 750,
-              lineHeight: 1.25,
+              color: themeTokens.color.ink[800],
+              fontSize: '0.76rem',
+              lineHeight: 1.5,
+              overflowWrap: 'anywhere',
               WebkitBoxOrient: 'vertical',
               WebkitLineClamp: 2,
             }}
           >
-            {article.title}
-          </Typography>
-
-          <Typography
-            sx={{
-              display: '-webkit-box',
-              overflow: 'hidden',
-              color: themeTokens.color.ink[600],
-              fontSize: '0.74rem',
-              lineHeight: 1.4,
-              WebkitBoxOrient: 'vertical',
-              WebkitLineClamp: 3,
-            }}
-          >
             {article.summary}
           </Typography>
+        </Collapse>
 
-          {/* Provenance is shown on every item. */}
-          <Typography sx={{ color: themeTokens.color.ink[700], fontSize: '0.7rem', fontWeight: 650 }}>
-            Source: {source.label}
-          </Typography>
+        <Collapse in={expanded} timeout={themeTokens.motion.standard}>
+          <Box sx={{ display: 'grid', gap: 0.75 }}>
+            <Typography
+              sx={{
+                color: themeTokens.color.ink[800],
+                fontSize: '0.76rem',
+                lineHeight: 1.5,
+                overflowWrap: 'anywhere',
+              }}
+            >
+              {article.summary}
+            </Typography>
+
+            {article.stateNote ? (
+              <Typography
+                sx={{
+                  color: themeTokens.color.ink[900],
+                  fontSize: '0.74rem',
+                  lineHeight: 1.45,
+                  fontWeight: 500,
+                }}
+              >
+                {article.stateNote}
+              </Typography>
+            ) : null}
+          </Box>
+        </Collapse>
+
+        <Typography
+          sx={{
+            color: themeTokens.color.ink[800],
+            fontSize: '0.7rem',
+            fontWeight: 600,
+          }}
+        >
+          Source: {source.label}
+        </Typography>
+
+        <Box
+          sx={{
+            display: 'flex',
+            flexWrap: 'wrap',
+            alignItems: 'center',
+            gap: 1,
+            mt: 0.25,
+          }}
+        >
+          <ButtonBase
+            onClick={toggleExpand}
+            aria-expanded={expanded}
+            sx={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 0.4,
+              minHeight: 32,
+              px: 0.25,
+              borderRadius: themeTokens.radius.control,
+              color: themeTokens.color.ink[800],
+              fontSize: '0.74rem',
+              fontWeight: 600,
+              ...interactiveTransitionSx,
+              '&:hover': {
+                color: themeTokens.color.ink[900],
+                backgroundColor: themeTokens.color.canvas.cool,
+              },
+              '&:active': {
+                backgroundColor: themeTokens.color.brand.tealSoft,
+              },
+            }}
+          >
+            {expanded ? 'Show less' : 'Show more'}
+            {expanded ? (
+              <ChevronUp size={14} strokeWidth={2} aria-hidden="true" />
+            ) : (
+              <ChevronDown size={14} strokeWidth={2} aria-hidden="true" />
+            )}
+          </ButtonBase>
+
+          <Button
+            component={RouterLink}
+            to={newsDetailsPath(article.id)}
+            size="small"
+            onClick={markRead}
+            sx={{
+              minHeight: 32,
+              px: 1,
+              ml: 'auto',
+              color: themeTokens.color.brand.teal,
+              fontSize: '0.74rem',
+              fontWeight: 600,
+            }}
+          >
+            View details
+          </Button>
         </Box>
-
-        <ChevronRightRounded
-          aria-hidden="true"
-          sx={{ color: themeTokens.color.focus, fontSize: 22, ml: -0.5 }}
-        />
       </Box>
     </Box>
   );

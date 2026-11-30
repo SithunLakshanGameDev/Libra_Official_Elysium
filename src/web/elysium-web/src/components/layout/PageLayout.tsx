@@ -2,10 +2,9 @@ import type { ReactNode } from 'react';
 
 import { Box } from '@mui/material';
 
+import { railFromWidth } from '../../theme/layoutBreakpoints';
+import { staggerChildrenSx } from '../../theme/motion';
 import { themeTokens } from '../../theme/tokens';
-
-/** Width at which the context rail moves beside the content. */
-const railBreakpoint = 1220;
 
 interface PageLayoutProps {
   children: ReactNode;
@@ -40,7 +39,7 @@ export function PageLayout({
 
         ...(rail
           ? {
-              [`@media (min-width: ${railBreakpoint}px)`]: {
+              [`@media (min-width: ${railFromWidth}px)`]: {
                 gridTemplateColumns: `minmax(0, 1fr) ${themeTokens.layout.contextRailWidth}`,
               },
             }
@@ -50,8 +49,12 @@ export function PageLayout({
       <Box
         sx={{
           display: 'grid',
-          gap: themeTokens.layout.pageGap,
+          gap: {
+            xs: 1.5,
+            md: themeTokens.layout.pageGap,
+          },
           minWidth: 0,
+          ...staggerChildrenSx(),
         }}
       >
         {children}
@@ -63,13 +66,17 @@ export function PageLayout({
           aria-label={railLabel}
           sx={{
             display: 'grid',
-            gap: themeTokens.layout.pageGap,
+            gap: {
+              xs: 1.5,
+              md: themeTokens.layout.pageGap,
+            },
             minWidth: 0,
+            ...staggerChildrenSx(60, 6),
 
             ...(stickyRail
               ? {
                   // Sticky only when there is room for it: wide and tall screens.
-                  [`@media (min-width: ${railBreakpoint}px) and (min-height: 760px)`]:
+                  [`@media (min-width: ${railFromWidth}px) and (min-height: 760px)`]:
                     {
                       position: 'sticky',
                       top: 16,

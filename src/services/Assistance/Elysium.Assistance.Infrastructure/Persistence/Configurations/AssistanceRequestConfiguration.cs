@@ -28,7 +28,22 @@ public sealed class AssistanceRequestConfiguration
 
         builder.Property(request => request.OperationalAreaId);
 
-        builder.Property(request => request.RequesterUserId)
+        builder.Property(request => request.RequesterUserId);
+
+        builder.Property(request => request.GuestContactName)
+            .HasMaxLength(200);
+
+        builder.Property(request => request.GuestContactPhone)
+            .HasMaxLength(50);
+
+        builder.Property(request => request.GuestContactEmail)
+            .HasMaxLength(256);
+
+        builder.Property(request => request.TrackingCodeHash)
+            .HasMaxLength(128);
+
+        builder.Property(request => request.Urgency)
+            .HasMaxLength(20)
             .IsRequired();
 
         builder.Property(request => request.RequestType)

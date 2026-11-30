@@ -2,11 +2,35 @@ import {
   render,
   screen,
 } from '@testing-library/react';
+import type { ReactNode } from 'react';
 import { MemoryRouter } from 'react-router-dom';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { AppProviders } from '../../../app/AppProviders';
+import { setViewportWidth } from '../../../test/setup';
 import { DashboardPage } from './DashboardPage';
+
+vi.mock('react-leaflet', () => ({
+  MapContainer: ({ children }: { children?: ReactNode }) => (
+    <div className="leaflet-container">{children}</div>
+  ),
+  TileLayer: () => null,
+  Marker: ({ children }: { children?: ReactNode }) => <div>{children}</div>,
+  Polygon: ({ children }: { children?: ReactNode }) => <div>{children}</div>,
+  Popup: ({ children }: { children?: ReactNode }) => <div>{children}</div>,
+  ZoomControl: () => null,
+  useMap: () => ({
+    fitBounds: () => undefined,
+    flyTo: () => undefined,
+    getZoom: () => 12,
+  }),
+}));
+
+vi.mock('../../map/components/MarkerClusterGroup', () => ({
+  MarkerClusterGroup: ({ children }: { children?: ReactNode }) => (
+    <div data-testid="marker-cluster">{children}</div>
+  ),
+}));
 
 function renderDashboard() {
   return render(
@@ -42,7 +66,7 @@ describe('DashboardPage', () => {
 
     expect(
       screen.getByRole('heading', {
-        name: /your support/i,
+        name: /emergency information/i,
       }),
     ).toBeInTheDocument();
 
@@ -63,17 +87,63 @@ describe('DashboardPage', () => {
     ).toBeInTheDocument();
   });
 
-  it('uses the lightweight map preview instead of a live map', () => {
+  it('shows an interactive situation map with category filters', () => {
     renderDashboard();
 
     expect(
-      screen.getByLabelText(
-        /sample preview of shelters/i,
-      ),
+      screen.getByRole('region', {
+        name: /interactive situation map/i,
+      }),
     ).toBeInTheDocument();
 
     expect(
       document.querySelector('.leaflet-container'),
-    ).not.toBeInTheDocument();
+    ).toBeInTheDocument();
+
+    expect(
+      screen.getByRole('group', {
+        name: /map category filters/i,
+      }),
+    ).toBeInTheDocument();
+
+    expect(
+      screen.getByRole('button', {
+        name: /shelters/i,
+      }),
+    ).toBeInTheDocument();
+
+    expect(
+      screen.getByRole('button', {
+        name: /requests/i,
+      }),
+    ).toBeInTheDocument();
+
+    expect(
+      screen.getByLabelText(/search map markers/i),
+    ).toBeInTheDocument();
+  });
+
+  it('keeps map and situation brief reachable on mobile and tablet viewports', () => {
+    for (const width of [320, 768, 1024, 1440]) {
+      setViewportWidth(width);
+      const { unmount } = renderDashboard();
+
+      expect(
+        screen.getByRole('heading', { name: /situation brief/i }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole('group', { name: /situation brief filters/i }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole('region', {
+          name: /interactive situation map/i,
+        }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole('group', { name: /map category filters/i }),
+      ).toBeInTheDocument();
+
+      unmount();
+    }
   });
 });

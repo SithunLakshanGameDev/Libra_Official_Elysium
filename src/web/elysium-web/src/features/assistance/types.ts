@@ -1,10 +1,17 @@
 import type { HelpCategoryId } from '../shared/categories';
 
+/** Backend AssistanceRequestStatus values (string keys used in the local store). */
 export type RequestStatus =
-  | 'in_review'
-  | 'approved'
-  | 'completed'
-  | 'cancelled';
+  | 'Submitted'
+  | 'UnderReview'
+  | 'AwaitingHumanDecision'
+  | 'Approved'
+  | 'Rejected'
+  | 'Assigned'
+  | 'InProgress'
+  | 'Fulfilled'
+  | 'Closed'
+  | 'Cancelled';
 
 export type RequestUrgency = 'routine' | 'urgent' | 'emergency';
 
@@ -34,9 +41,30 @@ export interface RequestAttention {
   message: string;
 }
 
+export interface AiRecommendation {
+  providerName: string;
+  providerVersion: string;
+  recommendedPriority: 'Low' | 'Medium' | 'High' | 'Critical';
+  confidence: number;
+  confidenceLabel: 'Low coverage' | 'Partial coverage' | 'High coverage';
+  explanation: string;
+  factors: string[];
+  generatedLabel: string;
+  status: 'pending_review' | 'reviewed' | 'unavailable' | 'failed';
+}
+
+export interface HumanDecision {
+  finalPriority: 'Low' | 'Medium' | 'High' | 'Critical';
+  decision: 'Approved' | 'Modified' | 'Rejected' | 'Deferred';
+  reviewerLabel: string;
+  reviewedLabel: string;
+  overrideReason?: string;
+}
+
 export interface AssistanceRequest {
   id: string;
   category: HelpCategoryId;
+  categories?: HelpCategoryId[];
   title: string;
   district: string;
   locationNote: string;
@@ -48,9 +76,19 @@ export interface AssistanceRequest {
   status: RequestStatus;
   submittedLabel: string;
   nextStep: string;
+  assignedCoordinator?: string;
   /** Present only while the citizen has something to do. */
   attention?: RequestAttention;
+  aiRecommendation?: AiRecommendation;
+  humanDecision?: HumanDecision;
   timeline: TimelineEntry[];
 }
 
-export const ongoingStatuses: RequestStatus[] = ['in_review', 'approved'];
+export const ongoingStatuses: RequestStatus[] = [
+  'Submitted',
+  'UnderReview',
+  'AwaitingHumanDecision',
+  'Approved',
+  'Assigned',
+  'InProgress',
+];

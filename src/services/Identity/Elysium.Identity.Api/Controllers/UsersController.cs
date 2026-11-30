@@ -9,17 +9,76 @@ namespace Elysium.Identity.Api.Controllers;
 
 [ApiController]
 [Route("api/v1/users")]
-[Authorize(Roles = IdentityRoles.SystemAdministrator)]
+[Authorize]
 public sealed class UsersController : ControllerBase
 {
     private readonly IAccountStatusService _accountStatusService;
+    private readonly IUserDirectoryService _userDirectoryService;
 
-    public UsersController(IAccountStatusService accountStatusService)
+    public UsersController(
+        IAccountStatusService accountStatusService,
+        IUserDirectoryService userDirectoryService)
     {
         _accountStatusService = accountStatusService;
+        _userDirectoryService = userDirectoryService;
+    }
+
+    [HttpGet]
+    [Authorize(Roles = $"{IdentityRoles.SystemAdministrator},{IdentityRoles.EmergencyCoordinator}")]
+    [ProducesResponseType(typeof(UsersPageResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    public async Task<IActionResult> List(
+        [FromQuery] string? role,
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = 20,
+        CancellationToken cancellationToken = default)
+    {
+        var correlationId =
+            (Guid)HttpContext.Items[CorrelationIdMiddleware.ItemKey]!;
+
+        var (result, pageResult) = await _userDirectoryService.ListByRoleAsync(
+            role,
+            page,
+            pageSize,
+            cancellationToken);
+
+        return result switch
+        {
+            ListUsersByRoleResult.Success => Ok(new UsersPageResponse
+            {
+                PageNumber = pageResult!.PageNumber,
+                PageSize = pageResult.PageSize,
+                Total = pageResult.Total,
+                Items = pageResult.Items
+                    .Select(item => new UserListItemResponse
+                    {
+                        UserId = item.UserId,
+                        FullName = item.FullName,
+                        Email = item.Email
+                    })
+                    .ToList()
+            }),
+
+            ListUsersByRoleResult.Unauthenticated =>
+                Error(401, "Authentication is required.", correlationId),
+
+            ListUsersByRoleResult.Forbidden =>
+                Error(403, "You do not have permission.", correlationId),
+
+            ListUsersByRoleResult.InvalidRole =>
+                Error(400, "A valid role query parameter is required.", correlationId),
+
+            ListUsersByRoleResult.InvalidPaging =>
+                Error(400, "Page must be at least 1 and pageSize must be between 1 and 100.", correlationId),
+
+            _ => Error(500, "The operation could not be completed.", correlationId)
+        };
     }
 
     [HttpPatch("{userId}/status")]
+    [Authorize(Roles = IdentityRoles.SystemAdministrator)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]

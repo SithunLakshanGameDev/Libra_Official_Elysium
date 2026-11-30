@@ -13,10 +13,9 @@ public class TaskService(IOperationsDbContext db, ICurrentUser user, IEventPubli
     : ITaskService
 {
     private const int MaxAttempts = 3;
-    private static readonly AssignmentStatus[] Active = [AssignmentStatus.Assigned, AssignmentStatus.Accepted];
-    private static readonly AssignmentStatus[] Current = [AssignmentStatus.Assigned, AssignmentStatus.Accepted, AssignmentStatus.Completed];
-
-    // ---------- Tasks ----------
+    private static readonly AssignmentStatus[] Active = AssignmentStatusRules.HoldsSeat;
+    private static readonly AssignmentStatus[] Current = AssignmentStatusRules.HoldsSeat
+        .Concat([AssignmentStatus.Completed]).ToArray();
 
     public async Task<TaskDto> CreateAsync(CreateTaskRequest r, CancellationToken ct = default)
     {
@@ -37,8 +36,12 @@ public class TaskService(IOperationsDbContext db, ICurrentUser user, IEventPubli
         var task = await db.VolunteerTasks.AsNoTracking().FirstOrDefaultAsync(t => t.Id == id, ct)
                    ?? throw new NotFoundException($"Task {id} not found.");
         var assignment = await db.TaskAssignments.AsNoTracking()
-            .FirstOrDefaultAsync(a => a.TaskId == id && Current.Contains(a.Status), ct);
-        return ToDto(task, assignment is null ? null : ToDto(assignment));
+            .FirstOrDefaultAsync(a => a.TaskId == id && (
+                a.Status == AssignmentStatus.PendingConfirmation
+                || a.Status == AssignmentStatus.Confirmed
+                || a.Status == AssignmentStatus.InfoRequested
+                || a.Status == AssignmentStatus.Completed), ct);
+        return ToDto(task, assignment is null ? null : AssignmentMapper.ToDto(assignment));
     }
 
     public async Task<PagedResult<TaskDto>> SearchAsync(TaskQuery query, CancellationToken ct = default)
@@ -54,10 +57,14 @@ public class TaskService(IOperationsDbContext db, ICurrentUser user, IEventPubli
 
         var ids = tasks.Select(t => t.Id).ToList();
         var assignments = await db.TaskAssignments.AsNoTracking()
-            .Where(a => ids.Contains(a.TaskId) && Current.Contains(a.Status)).ToListAsync(ct);
+            .Where(a => ids.Contains(a.TaskId) && (
+                a.Status == AssignmentStatus.PendingConfirmation
+                || a.Status == AssignmentStatus.Confirmed
+                || a.Status == AssignmentStatus.InfoRequested
+                || a.Status == AssignmentStatus.Completed)).ToListAsync(ct);
         var byTask = assignments.GroupBy(a => a.TaskId).ToDictionary(g => g.Key, g => g.First());
 
-        var items = tasks.Select(t => ToDto(t, byTask.TryGetValue(t.Id, out var a) ? ToDto(a) : null)).ToList();
+        var items = tasks.Select(t => ToDto(t, byTask.TryGetValue(t.Id, out var a) ? AssignmentMapper.ToDto(a) : null)).ToList();
         return new PagedResult<TaskDto>(items, query.Page, query.PageSize, total);
     }
 
@@ -67,13 +74,15 @@ public class TaskService(IOperationsDbContext db, ICurrentUser user, IEventPubli
         var task = await db.VolunteerTasks.FirstOrDefaultAsync(t => t.Id == taskId, ct)
                    ?? throw new NotFoundException($"Task {taskId} not found.");
         task.Cancel();
-        var active = await db.TaskAssignments.Where(a => a.TaskId == taskId && Active.Contains(a.Status)).ToListAsync(ct);
-        foreach (var a in active) a.Cancel();
+        var active = await db.TaskAssignments.WhereSeatHeld().Where(a => a.TaskId == taskId).ToListAsync(ct);
+        foreach (var a in active)
+        {
+            a.Cancel(user.UserId, "Task cancelled.");
+            task.ReleaseSlot();
+        }
         await db.SaveOrConflictAsync(ct);
         return ToDto(task, null);
     }
-
-    // ---------- Assignment ----------
 
     public async Task<TaskDto> AssignAsync(Guid taskId, Guid volunteerId, CancellationToken ct = default)
     {
@@ -90,12 +99,13 @@ public class TaskService(IOperationsDbContext db, ICurrentUser user, IEventPubli
 
             if (task.Status != VolunteerTaskStatus.Open)
                 throw new InvalidStateException($"Task is {task.Status} and cannot be assigned.");
-            await EnsureEligibleAsync(volunteer, task, ct); // validates BEFORE mutating anything
+            await EnsureEligibleAsync(volunteer, task, ct);
 
             task.MarkAssigned();
             var assignment = new TaskAssignment(task.Id, volunteer.Id, actor);
+            assignment.Confirm();
             db.TaskAssignments.Add(assignment);
-            volunteer.RegisterCommitment(); // serialises concurrent assignments of the same volunteer
+            volunteer.RegisterCommitment();
 
             try { await db.SaveChangesAsync(ct); }
             catch (DbUpdateConcurrencyException) when (attempt < MaxAttempts) { db.ChangeTracker.Clear(); continue; }
@@ -105,38 +115,42 @@ public class TaskService(IOperationsDbContext db, ICurrentUser user, IEventPubli
             { throw new ConflictException("This task already has an active assignment."); }
 
             await PublishAssignedAsync(task, volunteer, assignment, actor, ct);
-            return ToDto(task, ToDto(assignment));
+            return ToDto(task, AssignmentMapper.ToDto(assignment));
         }
     }
 
     public async Task<AssignmentDto> AcceptAsync(Guid assignmentId, CancellationToken ct = default)
     {
         var (assignment, task, volunteer) = await LoadAsync(assignmentId, ct);
-        EnsureAssignee(volunteer);
+        EnsureVerifiedAssignee(volunteer);
         assignment.Accept();
         task.MarkAccepted();
         await db.SaveOrConflictAsync(ct);
-        return ToDto(assignment);
+        return AssignmentMapper.ToDto(assignment);
     }
 
     public async Task<AssignmentDto> DeclineAsync(Guid assignmentId, string reason, CancellationToken ct = default)
     {
         var (assignment, task, volunteer) = await LoadAsync(assignmentId, ct);
         EnsureAssignee(volunteer);
+        var held = assignment.Status.HoldsSeat();
         assignment.Decline(reason);
+        if (held) task.ReleaseSlot();
         task.Reopen();
         await db.SaveOrConflictAsync(ct);
-        return ToDto(assignment);
+        return AssignmentMapper.ToDto(assignment);
     }
 
     public async Task<AssignmentDto> CompleteAsync(Guid assignmentId, CompleteTaskRequest r, CancellationToken ct = default)
     {
         var (assignment, task, volunteer) = await LoadAsync(assignmentId, ct);
         if (!user.IsInAnyRole(Roles.VolunteerManagers)) EnsureAssignee(volunteer);
-        assignment.Complete(user.UserId ?? Guid.Empty, r.Notes, r.EvidenceReference);
+        var held = assignment.Status == AssignmentStatus.Confirmed;
+        assignment.Complete(user.UserId ?? Guid.Empty, r.Notes, r.EvidenceReference, r.Feedback);
+        if (held) task.ReleaseSlot();
         task.Complete();
         await db.SaveOrConflictAsync(ct);
-        return ToDto(assignment);
+        return AssignmentMapper.ToDto(assignment);
     }
 
     public async Task<IReadOnlyList<MyAssignmentDto>> GetMyAssignmentsAsync(CancellationToken ct = default)
@@ -150,16 +164,15 @@ public class TaskService(IOperationsDbContext db, ICurrentUser user, IEventPubli
                           where a.VolunteerId == volunteer.Id
                           orderby a.AssignedAtUtc descending
                           select new { a, t }).ToListAsync(ct);
-        return rows.Select(x => new MyAssignmentDto(ToDto(x.a), x.t.Title, x.t.StartUtc, x.t.EndUtc)).ToList();
+        return rows.Select(x => new MyAssignmentDto(
+            AssignmentMapper.ToDto(x.a), x.t.Title, x.t.StartUtc, x.t.EndUtc, x.t.Category, x.a.Reference)).ToList();
     }
-
-    // ---------- Helpers ----------
 
     private async Task EnsureEligibleAsync(Volunteer volunteer, VolunteerTask task, CancellationToken ct)
     {
         if (volunteer.VerificationStatus != VerificationStatus.Verified)
             throw new DomainException("Volunteer is not verified and cannot be assigned.");
-        if (task.RequiredSkillId is { } skillId && !volunteer.Skills.Any(s => s.SkillId == skillId))
+        if (!task.VolunteerHasRequiredSkills(volunteer))
             throw new DomainException("Volunteer does not have the required skill.");
         if (!volunteer.Availability.Any(a => a.FromUtc <= task.StartUtc && a.ToUtc >= task.EndUtc))
             throw new DomainException("Volunteer is not available for the whole task period.");
@@ -169,7 +182,11 @@ public class TaskService(IOperationsDbContext db, ICurrentUser user, IEventPubli
         var vid = volunteer.Id;
         var overlaps = await (from a in db.TaskAssignments
                               join t in db.VolunteerTasks on a.TaskId equals t.Id
-                              where a.VolunteerId == vid && Active.Contains(a.Status) && t.StartUtc < end && t.EndUtc > start
+                              where a.VolunteerId == vid
+                                    && (a.Status == AssignmentStatus.PendingConfirmation
+                                        || a.Status == AssignmentStatus.Confirmed
+                                        || a.Status == AssignmentStatus.InfoRequested)
+                                    && t.StartUtc < end && t.EndUtc > start
                               select a.Id).AnyAsync(ct);
         if (overlaps) throw new DomainException("Volunteer already has an overlapping assignment.");
     }
@@ -190,6 +207,13 @@ public class TaskService(IOperationsDbContext db, ICurrentUser user, IEventPubli
             throw new ForbiddenException("Only the assigned volunteer can perform this action.");
     }
 
+    private void EnsureVerifiedAssignee(Volunteer volunteer)
+    {
+        EnsureAssignee(volunteer);
+        if (volunteer.VerificationStatus != VerificationStatus.Verified)
+            throw new ForbiddenException("Only verified volunteers can accept assignments.");
+    }
+
     private async Task PublishAssignedAsync(VolunteerTask task, Volunteer volunteer, TaskAssignment assignment, Guid actor, CancellationToken ct)
     {
         try
@@ -200,16 +224,10 @@ public class TaskService(IOperationsDbContext db, ICurrentUser user, IEventPubli
         }
         catch (Exception ex)
         {
-            // The assignment is already committed. Log loudly; an outbox would make this reliable (see known limitations).
             logger.LogError(ex, "Failed to publish VolunteerAssigned for assignment {AssignmentId}", assignment.Id);
         }
     }
 
     private static TaskDto ToDto(VolunteerTask t, AssignmentDto? current) => new(
         t.Id, t.Title, t.Description, t.RequiredSkillId, t.ShelterId, t.StartUtc, t.EndUtc, t.Status.ToString(), current);
-
-    private static AssignmentDto ToDto(TaskAssignment a) => new(
-        a.Id, a.TaskId, a.VolunteerId, a.Status.ToString(), a.AssignedByUserId, a.AssignedAtUtc,
-        a.RespondedAtUtc, a.DeclineReason, a.CompletedAtUtc, a.CompletedByUserId,
-        a.CompletionNotes, a.CompletionEvidenceReference);
 }

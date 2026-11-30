@@ -24,16 +24,17 @@ export function StatusChip({ tone, label, icon }: StatusChipProps) {
         alignItems: 'center',
         gap: 0.6,
         height: 24,
-        px: 1.1,
-        borderRadius: themeTokens.radius.pill,
+        px: 0,
         color: style.fg,
-        backgroundColor: style.bg,
+        backgroundColor: 'transparent',
+        border: 'none',
         fontSize: '0.72rem',
-        fontWeight: 700,
+        fontWeight: 600,
+        letterSpacing: '0.01em',
         lineHeight: 1,
         whiteSpace: 'nowrap',
 
-        '& svg': { fontSize: 14 },
+        '& svg': { width: 14, height: 14, flexShrink: 0 },
       }}
     >
       {icon ?? (
@@ -41,10 +42,11 @@ export function StatusChip({ tone, label, icon }: StatusChipProps) {
           component="span"
           aria-hidden="true"
           sx={{
-            width: 7,
-            height: 7,
+            width: 6,
+            height: 6,
             borderRadius: '50%',
             backgroundColor: 'currentColor',
+            opacity: 0.9,
           }}
         />
       )}
@@ -78,11 +80,11 @@ export function AccentIcon({
         placeItems: 'center',
         width: size,
         height: size,
-        borderRadius: round ? '50%' : '14px',
+        borderRadius: round ? '50%' : themeTokens.radius.control,
         color: style.fg,
         backgroundColor: style.bg,
 
-        '& svg': { fontSize: size * 0.5 },
+        '& svg': { fontSize: size * 0.5, width: size * 0.45, height: size * 0.45 },
       }}
     >
       {children}

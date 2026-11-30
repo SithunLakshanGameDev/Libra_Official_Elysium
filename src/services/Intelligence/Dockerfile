@@ -6,6 +6,7 @@ ENV DOTNET_CLI_TELEMETRY_OPTOUT=1 \
     NUGET_XMLDOC_MODE=skip
 
 COPY Elysium.Intelligence.Domain/Elysium.Intelligence.Domain.csproj Elysium.Intelligence.Domain/
+COPY Elysium.Intelligence.Contracts/Elysium.Intelligence.Contracts.csproj Elysium.Intelligence.Contracts/
 COPY Elysium.Intelligence.Application/Elysium.Intelligence.Application.csproj Elysium.Intelligence.Application/
 COPY Elysium.Intelligence.Infrastructure/Elysium.Intelligence.Infrastructure.csproj Elysium.Intelligence.Infrastructure/
 COPY Elysium.Intelligence.Api/Elysium.Intelligence.Api.csproj Elysium.Intelligence.Api/

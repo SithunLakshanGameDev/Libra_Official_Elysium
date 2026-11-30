@@ -1,12 +1,14 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 
+import { ArrowRight, BellRing, FileText, Plus } from 'lucide-react';
 import {
-  AddRounded,
-  ArrowForwardRounded,
-  DescriptionOutlined,
-  NotificationImportantRounded,
-} from '@mui/icons-material';
-import { Box, Button, Typography } from '@mui/material';
+  Box,
+  Button,
+  MenuItem,
+  OutlinedInput,
+  TextField,
+  Typography,
+} from '@mui/material';
 import { Link as RouterLink } from 'react-router-dom';
 
 import { AccentIcon } from '../../../components/page/Badges';
@@ -66,13 +68,21 @@ function matchesTab(request: AssistanceRequest, tab: Tab) {
   if (tab === 'all') return true;
   if (tab === 'ongoing') return ongoingStatuses.includes(request.status);
   if (tab === 'attention') return Boolean(request.attention);
+  if (tab === 'completed') {
+    return request.status === 'Fulfilled' || request.status === 'Closed';
+  }
+  if (tab === 'cancelled') {
+    return request.status === 'Cancelled' || request.status === 'Rejected';
+  }
 
-  return request.status === tab;
+  return false;
 }
 
 export function MyRequestsPage() {
   const requests = useRequests();
   const [tab, setTab] = useQueryState<Tab>('status', 'all', tabs);
+  const [query, setQuery] = useState('');
+  const [sortBy, setSortBy] = useState<'newest' | 'status' | 'urgency'>('newest');
 
   const counts = useMemo(
     () => ({
@@ -85,7 +95,25 @@ export function MyRequestsPage() {
     [requests],
   );
 
-  const visible = requests.filter((request) => matchesTab(request, tab));
+  const visible = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    let next = requests.filter((request) => matchesTab(request, tab));
+    if (q) {
+      next = next.filter(
+        (request) =>
+          request.id.toLowerCase().includes(q) ||
+          request.title.toLowerCase().includes(q) ||
+          request.district.toLowerCase().includes(q) ||
+          request.description.toLowerCase().includes(q),
+      );
+    }
+    next = [...next].sort((a, b) => {
+      if (sortBy === 'status') return a.status.localeCompare(b.status);
+      if (sortBy === 'urgency') return a.urgency.localeCompare(b.urgency);
+      return b.id.localeCompare(a.id);
+    });
+    return next;
+  }, [requests, tab, query, sortBy]);
 
   return (
     <PageLayout
@@ -116,7 +144,7 @@ export function MyRequestsPage() {
                   sx={{
                     p: 1.5,
                     borderRadius: '14px',
-                    backgroundColor: 'rgba(255,255,255,0.8)',
+                    backgroundColor: 'var(--panel-bg)',
                     border: `1px solid ${themeTokens.color.line.subtle}`,
                   }}
                 >
@@ -163,7 +191,7 @@ export function MyRequestsPage() {
               component={RouterLink}
               to={routePaths.assistance.create}
               variant="contained"
-              endIcon={<ArrowForwardRounded />}
+              endIcon={<ArrowRight size={16} strokeWidth={1.75} />}
               sx={{ ...roseButtonSx, mt: 2 }}
             >
               Request Support
@@ -182,13 +210,44 @@ export function MyRequestsPage() {
               component={RouterLink}
               to={routePaths.assistance.create}
               variant="contained"
-              startIcon={<AddRounded />}
+              startIcon={<Plus size={18} strokeWidth={1.75} />}
               sx={roseButtonSx}
             >
               New Request
             </Button>
           }
         />
+
+        <Box
+          sx={{
+            mt: 2,
+            display: 'flex',
+            flexWrap: 'wrap',
+            gap: 1.5,
+          }}
+        >
+          <OutlinedInput
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search by reference, title, or district…"
+            size="small"
+            sx={{ flex: '1 1 220px', minWidth: 0 }}
+          />
+          <TextField
+            select
+            size="small"
+            label="Sort"
+            value={sortBy}
+            onChange={(e) =>
+              setSortBy(e.target.value as 'newest' | 'status' | 'urgency')
+            }
+            sx={{ minWidth: 140 }}
+          >
+            <MenuItem value="newest">Newest</MenuItem>
+            <MenuItem value="status">Status</MenuItem>
+            <MenuItem value="urgency">Urgency</MenuItem>
+          </TextField>
+        </Box>
 
         <Box sx={{ mt: 2.5 }}>
           <PillTabs
@@ -226,7 +285,7 @@ export function MyRequestsPage() {
         >
           {visible.length === 0 ? (
             <EmptyState
-              icon={<DescriptionOutlined />}
+              icon={<FileText size={18} strokeWidth={1.75} />}
               title={emptyCopy[tab].title}
               message={emptyCopy[tab].message}
             />
@@ -270,7 +329,7 @@ function RequestRow({ request }: { request: AssistanceRequest }) {
         rowGap: 1.25,
         p: 1.75,
         borderRadius: '16px',
-        backgroundColor: 'rgba(255,255,255,0.85)',
+        backgroundColor: 'var(--panel-bg)',
         border: `1px solid ${themeTokens.color.line.subtle}`,
         transition: 'box-shadow 160ms ease',
 
@@ -334,6 +393,18 @@ function RequestRow({ request }: { request: AssistanceRequest }) {
           {status.helper}
         </Typography>
 
+        {request.aiRecommendation?.status === 'pending_review' && (
+          <Typography
+            sx={{
+              color: themeTokens.color.ink[700],
+              fontSize: '0.76rem',
+              fontWeight: 650,
+            }}
+          >
+            AI recommendation pending human review
+          </Typography>
+        )}
+
         {request.attention && (
           <Typography
             sx={{
@@ -346,7 +417,7 @@ function RequestRow({ request }: { request: AssistanceRequest }) {
               '& svg': { fontSize: 18 },
             }}
           >
-            <NotificationImportantRounded aria-hidden="true" />
+            <BellRing size={16} strokeWidth={1.75} aria-hidden="true" />
             Needs attention: {request.attention.message}
           </Typography>
         )}
@@ -363,12 +434,12 @@ function RequestRow({ request }: { request: AssistanceRequest }) {
           minHeight: 44,
           px: 2.5,
           color: themeTokens.color.focus,
-          backgroundColor: 'rgba(67, 88, 201, 0.07)',
+          backgroundColor: 'var(--surface-hover)',
           border: 0,
 
           '&:hover': {
             border: 0,
-            backgroundColor: 'rgba(67, 88, 201, 0.13)',
+            backgroundColor: 'var(--nav-active-bg)',
           },
         }}
       >

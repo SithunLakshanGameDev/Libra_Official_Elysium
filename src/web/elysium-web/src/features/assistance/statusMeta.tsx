@@ -1,42 +1,98 @@
 import type { ReactNode } from 'react';
 
 import {
-  CancelOutlined,
-  CheckCircleOutlineRounded,
-  HourglassTopRounded,
-  TaskAltRounded,
-} from '@mui/icons-material';
+  CircleCheck,
+  CircleX,
+  Hourglass,
+  ListChecks,
+  UserCheck,
+  Ban,
+} from 'lucide-react';
 
+import { ICON_SIZE_MD, ICON_STROKE } from '../../components/icons/iconDefaults';
 import type { Tone } from '../../theme/tones';
+import type { StatusTone } from '../../components/page/StatusBadge';
 import type { RequestStatus, RequestUrgency, SpecialNeed } from './types';
 
 export const statusMeta: Record<
   RequestStatus,
-  { label: string; helper: string; tone: Tone; icon: ReactNode }
+  {
+    label: string;
+    helper: string;
+    tone: Tone;
+    badgeTone: StatusTone;
+    icon: ReactNode;
+  }
 > = {
-  in_review: {
-    label: 'In Review',
+  Submitted: {
+    label: 'Submitted',
+    helper: 'Your request was received.',
+    tone: 'blue',
+    badgeTone: 'info',
+    icon: <Hourglass size={ICON_SIZE_MD} strokeWidth={ICON_STROKE} aria-hidden="true" />,
+  },
+  UnderReview: {
+    label: 'Under review',
     helper: "We're assessing your request.",
     tone: 'gold',
-    icon: <HourglassTopRounded />,
+    badgeTone: 'warning',
+    icon: <Hourglass size={ICON_SIZE_MD} strokeWidth={ICON_STROKE} aria-hidden="true" />,
   },
-  approved: {
-    label: 'Approved',
-    helper: 'Resources are being prepared.',
+  AwaitingHumanDecision: {
+    label: 'Under review',
+    helper: 'A coordinator is making a decision.',
+    tone: 'gold',
+    badgeTone: 'warning',
+    icon: <Hourglass size={ICON_SIZE_MD} strokeWidth={ICON_STROKE} aria-hidden="true" />,
+  },
+  Approved: {
+    label: 'Verified',
+    helper: 'Your request was approved.',
     tone: 'blue',
-    icon: <CheckCircleOutlineRounded />,
+    badgeTone: 'verified',
+    icon: <CircleCheck size={ICON_SIZE_MD} strokeWidth={ICON_STROKE} aria-hidden="true" />,
   },
-  completed: {
+  Assigned: {
+    label: 'Assigned',
+    helper: 'A responder has been assigned.',
+    tone: 'lavender',
+    badgeTone: 'info',
+    icon: <UserCheck size={ICON_SIZE_MD} strokeWidth={ICON_STROKE} aria-hidden="true" />,
+  },
+  InProgress: {
+    label: 'In progress',
+    helper: 'Support is being delivered.',
+    tone: 'blue',
+    badgeTone: 'info',
+    icon: <ListChecks size={ICON_SIZE_MD} strokeWidth={ICON_STROKE} aria-hidden="true" />,
+  },
+  Fulfilled: {
     label: 'Completed',
     helper: 'Support has been provided.',
     tone: 'mint',
-    icon: <TaskAltRounded />,
+    badgeTone: 'operational',
+    icon: <CircleCheck size={ICON_SIZE_MD} strokeWidth={ICON_STROKE} aria-hidden="true" />,
   },
-  cancelled: {
+  Closed: {
+    label: 'Completed',
+    helper: 'This request is closed.',
+    tone: 'mint',
+    badgeTone: 'operational',
+    icon: <CircleCheck size={ICON_SIZE_MD} strokeWidth={ICON_STROKE} aria-hidden="true" />,
+  },
+  Rejected: {
+    label: 'Not approved',
+    helper: 'This request was not approved.',
+    tone: 'rose',
+    badgeTone: 'critical',
+    icon: <Ban size={ICON_SIZE_MD} strokeWidth={ICON_STROKE} aria-hidden="true" />,
+  },
+  Cancelled: {
     label: 'Cancelled',
     helper: 'This request was cancelled.',
     tone: 'slate',
-    icon: <CancelOutlined />,
+    badgeTone: 'neutral',
+    icon: <CircleX size={ICON_SIZE_MD} strokeWidth={ICON_STROKE} aria-hidden="true" />,
   },
 };
 

@@ -10,11 +10,7 @@ public static class JwtAuthenticationExtensions
         this IServiceCollection services,
         IConfiguration configuration)
     {
-        var settings = configuration
-            .GetSection(JwtOptions.SectionName)
-            .Get<JwtOptions>()
-            ?? throw new InvalidOperationException(
-                "JWT settings are missing.");
+        var settings = ResolveJwtOptions(configuration);
 
         if (string.IsNullOrWhiteSpace(settings.Issuer) ||
             string.IsNullOrWhiteSpace(settings.Audience))
@@ -23,23 +19,7 @@ public static class JwtAuthenticationExtensions
                 "JWT issuer and audience must be configured.");
         }
 
-        byte[] signingKey;
-
-        try
-        {
-            signingKey = Convert.FromBase64String(settings.SigningKey);
-        }
-        catch (FormatException)
-        {
-            throw new InvalidOperationException(
-                "The JWT signing key must be valid Base64.");
-        }
-
-        if (signingKey.Length < 32)
-        {
-            throw new InvalidOperationException(
-                "The JWT signing key must contain at least 32 random bytes.");
-        }
+        byte[] signingKey = JwtSigningKey.Resolve(settings.SigningKey);
 
         if (settings.AccessTokenMinutes is < 1 or > 30)
         {
@@ -47,8 +27,13 @@ public static class JwtAuthenticationExtensions
                 "JWT access-token lifetime must be between 1 and 30 minutes.");
         }
 
-        services.Configure<JwtOptions>(
-            configuration.GetSection(JwtOptions.SectionName));
+        services.Configure<JwtOptions>(options =>
+        {
+            options.Issuer = settings.Issuer;
+            options.Audience = settings.Audience;
+            options.SigningKey = settings.SigningKey;
+            options.AccessTokenMinutes = settings.AccessTokenMinutes;
+        });
 
         services.AddAuthentication(
                 JwtBearerDefaults.AuthenticationScheme)
@@ -108,4 +93,33 @@ public static class JwtAuthenticationExtensions
 
         return services;
     }
+
+    private static JwtOptions ResolveJwtOptions(IConfiguration configuration)
+    {
+        var settings = configuration
+            .GetSection(JwtOptions.SectionName)
+            .Get<JwtOptions>()
+            ?? new JwtOptions();
+
+        settings.Issuer = FirstNonEmpty(
+            settings.Issuer,
+            configuration["JWT_ISSUER"]);
+        settings.Audience = FirstNonEmpty(
+            settings.Audience,
+            configuration["JWT_AUDIENCE"]);
+        settings.SigningKey = FirstNonEmpty(
+            settings.SigningKey,
+            configuration["JWT_SIGNING_KEY"]);
+
+        if (settings.AccessTokenMinutes == 0)
+        {
+            settings.AccessTokenMinutes = 15;
+        }
+
+        return settings;
+    }
+
+    private static string FirstNonEmpty(params string?[] values) =>
+        values.FirstOrDefault(value => !string.IsNullOrWhiteSpace(value))
+            ?? string.Empty;
 }

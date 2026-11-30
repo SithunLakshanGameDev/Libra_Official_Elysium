@@ -18,28 +18,43 @@ const pillBase = {
   gap: 0.75,
   minHeight: 36,
   px: 1.75,
-  borderRadius: themeTokens.radius.pill,
+  borderRadius: themeTokens.radius.control,
   fontSize: '0.82rem',
-  fontWeight: 650,
+  fontWeight: 600,
   whiteSpace: 'nowrap',
-  transition: 'background-color 160ms ease, color 160ms ease',
+  transition: [
+    `background-color ${themeTokens.motion.standard}ms ${themeTokens.motion.easeOut}`,
+    `color ${themeTokens.motion.standard}ms ${themeTokens.motion.easeOut}`,
+    `border-color ${themeTokens.motion.standard}ms ${themeTokens.motion.easeOut}`,
+    `box-shadow ${themeTokens.motion.deliberate}ms ${themeTokens.motion.easeOut}`,
+    `transform ${themeTokens.motion.immediate}ms ${themeTokens.motion.easeOut}`,
+  ].join(', '),
+
+  '& svg': { width: 16, height: 16, flexShrink: 0 },
+  '&:active': { transform: 'scale(0.98)' },
 } as const;
 
 const pillIdle = {
-  color: themeTokens.color.ink[800],
-  backgroundColor: 'rgba(255,255,255,0.9)',
-  border: `1px solid ${themeTokens.color.line.default}`,
+  color: themeTokens.color.ink[700],
+  backgroundColor: 'var(--glass-fill)',
+  backgroundImage: themeTokens.gradient.glass,
+  border: `1px solid ${themeTokens.color.line.glass}`,
+  backdropFilter: themeTokens.glass.filter,
+  WebkitBackdropFilter: themeTokens.glass.filter,
 
   '&:hover': {
-    backgroundColor: '#FFFFFF',
-    borderColor: themeTokens.color.line.strong,
+    color: themeTokens.color.ink[900],
+    backgroundColor: themeTokens.color.surface.selected,
+    borderColor: 'var(--nav-active-border)',
   },
 } as const;
 
 const pillActive = {
-  color: themeTokens.color.white,
-  backgroundColor: themeTokens.color.ink[900],
-  border: `1px solid ${themeTokens.color.ink[900]}`,
+  color: themeTokens.color.brand.teal,
+  backgroundColor: 'var(--glass-fill-strong)',
+  backgroundImage: themeTokens.gradient.chipActive,
+  border: '1px solid var(--nav-active-border)',
+  boxShadow: 'none',
 } as const;
 
 function CountBadge({
@@ -56,14 +71,17 @@ function CountBadge({
         minWidth: 20,
         px: 0.6,
         borderRadius: themeTokens.radius.pill,
-        fontSize: '0.7rem',
-        fontWeight: 700,
+        fontFamily: themeTokens.typography.mono,
+        fontSize: '0.6875rem',
+        fontWeight: 600,
+        fontVariantNumeric: 'tabular-nums',
         lineHeight: '18px',
         textAlign: 'center',
-        color: active ? themeTokens.color.ink[900] : themeTokens.color.ink[700],
+        color: active ? themeTokens.color.brand.teal : themeTokens.color.ink[700],
         backgroundColor: active
-          ? 'rgba(255,255,255,0.92)'
-          : 'rgba(31, 40, 75, 0.07)',
+          ? 'var(--surface-hover)'
+          : 'var(--surface-secondary)',
+        transition: `background-color ${themeTokens.motion.standard}ms ${themeTokens.motion.easeOut}, color ${themeTokens.motion.standard}ms ${themeTokens.motion.easeOut}`,
       }}
     >
       {count}
@@ -130,7 +148,7 @@ export function PillTabs<T extends string>({
               opacity: 1,
 
               '&.Mui-selected': {
-                color: themeTokens.color.white,
+                color: themeTokens.color.brand.teal,
               },
             }}
           />
@@ -179,8 +197,12 @@ export function FilterChips<T extends string>({
             sx={{
               ...pillBase,
               ...(active ? pillActive : pillIdle),
+              minHeight: 44,
 
-              '& svg': { fontSize: 17 },
+              '&:focus-visible': {
+                outline: `2px solid ${themeTokens.color.focus}`,
+                outlineOffset: 2,
+              },
             }}
           >
             {option.icon}

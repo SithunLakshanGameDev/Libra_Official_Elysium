@@ -53,26 +53,31 @@ public sealed class OrganisationService(IdentityDbContext db, ICurrentUser actor
         var normalized = name.ToUpperInvariant();
         if (await db.Organisations.AnyAsync(x => x.NormalizedName == normalized, ct))
             return new(409, Error: "An organisation with that name already exists.");
-        var org = new Organisation { Name = name, NormalizedName = normalized };
+        var org = new Organisation
+        {
+            Name = name,
+            NormalizedName = normalized,
+            Status = OrganisationStatus.Approved
+        };
         db.Organisations.Add(org);
         db.Memberships.Add(new Membership { OrganisationId = org.Id, UserId = administratorId,
             Role = OrganisationRoles.Administrator });
         Audit("OrganisationCreated", new { OrganisationId = org.Id, Name = name,
             AdministratorUserId = administratorId, ChangedByUserId = actor.UserId, Reason = reason.Trim() }, correlationId);
         if (!await SaveAsync(ct)) return new(409, Error: "The organisation changed. Reload and retry.");
-        return new(201, new(org.Id, org.Name, org.CreatedAtUtc));
+        return new(201, new(org.Id, org.Name, org.CreatedAtUtc, org.Status.ToString()));
     }
 
     public async Task<OrganisationResult<Page<OrganisationView>>> ListAsync(int page, int pageSize, CancellationToken ct = default)
     {
         if (!await ActiveAsync(ct)) return new(Denied);
         if (!ValidPage(page, pageSize)) return new(400, Error: "Page must be 1-100000 and pageSize 1-100.");
-        var query = db.Organisations.AsNoTracking();
+        var query = db.Organisations.AsNoTracking().Where(org => org.Status == OrganisationStatus.Approved);
         if (!await PlatformAdminAsync(ct)) query = query.Where(org => db.Memberships.Any(m =>
             m.OrganisationId == org.Id && m.UserId == actor.UserId));
         var total = await query.CountAsync(ct);
         var items = await query.OrderBy(x => x.Name).ThenBy(x => x.Id).Skip((page-1)*pageSize).Take(pageSize)
-            .Select(x => new OrganisationView(x.Id, x.Name, x.CreatedAtUtc)).ToListAsync(ct);
+            .Select(x => new OrganisationView(x.Id, x.Name, x.CreatedAtUtc, x.Status.ToString())).ToListAsync(ct);
         return new(200, new(page, pageSize, total, items));
     }
 
@@ -80,7 +85,7 @@ public sealed class OrganisationService(IdentityDbContext db, ICurrentUser actor
     {
         if (!await CanAccessAsync(id, false, ct)) return new(Denied);
         var item = await db.Organisations.AsNoTracking().Where(x => x.Id == id)
-            .Select(x => new OrganisationView(x.Id, x.Name, x.CreatedAtUtc)).SingleOrDefaultAsync(ct);
+            .Select(x => new OrganisationView(x.Id, x.Name, x.CreatedAtUtc, x.Status.ToString())).SingleOrDefaultAsync(ct);
         return item is null ? new(404) : new(200, item);
     }
 
@@ -145,6 +150,123 @@ public sealed class OrganisationService(IdentityDbContext db, ICurrentUser actor
         await transaction.CommitAsync(ct);
         return new(204);
     }
+
+    private Task<bool> CanReviewApplicationsAsync(CancellationToken ct) =>
+        (from membership in db.UserRoles join role in db.Roles on membership.RoleId equals role.Id
+         where membership.UserId == actor.UserId &&
+               (role.Name == IdentityRoles.SystemAdministrator || role.Name == IdentityRoles.PartnerOfficer)
+         select membership).AnyAsync(ct);
+
+    public async Task<OrganisationResult<OrganisationApplicationView>> ApplyAsync(
+        string name, string contactEmail, string description, Guid correlationId, CancellationToken ct = default)
+    {
+        if (!await ActiveAsync(ct)) return new(Denied);
+        name = name?.Trim() ?? "";
+        contactEmail = contactEmail?.Trim() ?? "";
+        description = description?.Trim() ?? "";
+        if (name.Length is < 2 or > 200 ||
+            contactEmail.Length is < 3 or > 256 ||
+            description.Length is < 20 or > 2000)
+        {
+            return new(400, Error: "A valid organisation name, contact email and description are required.");
+        }
+
+        var normalized = name.ToUpperInvariant();
+        if (await db.Organisations.AnyAsync(x => x.NormalizedName == normalized, ct))
+            return new(409, Error: "An organisation with that name already exists.");
+
+        if (await db.Organisations.AnyAsync(
+                x => x.RequestedByUserId == actor.UserId && x.Status == OrganisationStatus.Pending, ct))
+            return new(409, Error: "You already have a pending organisation application.");
+
+        var org = new Organisation
+        {
+            Name = name,
+            NormalizedName = normalized,
+            Status = OrganisationStatus.Pending,
+            RequestedByUserId = actor.UserId,
+            ContactEmail = contactEmail,
+            Description = description
+        };
+        db.Organisations.Add(org);
+        Audit("OrganisationApplicationSubmitted", new
+        {
+            OrganisationId = org.Id,
+            Name = name,
+            RequestedByUserId = actor.UserId,
+            ContactEmail = contactEmail
+        }, correlationId);
+
+        if (!await SaveAsync(ct)) return new(409, Error: "The application could not be saved. Retry.");
+        return new(201, ToApplicationView(org));
+    }
+
+    public async Task<OrganisationResult<Page<OrganisationApplicationView>>> ListApplicationsAsync(
+        int page, int pageSize, CancellationToken ct = default)
+    {
+        if (!await ActiveAsync(ct) || !await CanReviewApplicationsAsync(ct)) return new(Denied);
+        if (!ValidPage(page, pageSize)) return new(400, Error: "Page must be 1-100000 and pageSize 1-100.");
+
+        var query = db.Organisations.AsNoTracking()
+            .Where(x => x.Status == OrganisationStatus.Pending ||
+                        x.Status == OrganisationStatus.Rejected ||
+                        (x.Status == OrganisationStatus.Approved && x.RequestedByUserId != null));
+        var total = await query.CountAsync(ct);
+        var items = await query.OrderByDescending(x => x.CreatedAtUtc).ThenBy(x => x.Id)
+            .Skip((page - 1) * pageSize).Take(pageSize)
+            .Select(x => new OrganisationApplicationView(
+                x.Id, x.Name, x.Status.ToString(), x.ContactEmail ?? "", x.Description ?? "",
+                x.RequestedByUserId ?? "", x.CreatedAtUtc, x.ReviewedAtUtc, x.ReviewReason))
+            .ToListAsync(ct);
+        return new(200, new(page, pageSize, total, items));
+    }
+
+    public async Task<OrganisationResult<OrganisationApplicationView>> ReviewApplicationAsync(
+        Guid id, bool approve, string reason, Guid correlationId, CancellationToken ct = default)
+    {
+        if (!await ActiveAsync(ct) || !await CanReviewApplicationsAsync(ct)) return new(Denied);
+        if (!ValidReason(reason)) return new(400, Error: "A valid reason is required.");
+
+        var org = await db.Organisations.SingleOrDefaultAsync(x => x.Id == id, ct);
+        if (org is null) return new(404);
+        if (org.Status != OrganisationStatus.Pending)
+            return new(409, Error: "Only pending applications can be reviewed.");
+
+        org.Status = approve ? OrganisationStatus.Approved : OrganisationStatus.Rejected;
+        org.ReviewedAtUtc = DateTimeOffset.UtcNow;
+        org.ReviewedByUserId = actor.UserId;
+        org.ReviewReason = reason.Trim();
+        org.Version = Guid.NewGuid();
+
+        if (approve && !string.IsNullOrWhiteSpace(org.RequestedByUserId))
+        {
+            if (!await db.Memberships.AnyAsync(
+                    m => m.OrganisationId == org.Id && m.UserId == org.RequestedByUserId, ct))
+            {
+                db.Memberships.Add(new Membership
+                {
+                    OrganisationId = org.Id,
+                    UserId = org.RequestedByUserId,
+                    Role = OrganisationRoles.Administrator
+                });
+            }
+        }
+
+        Audit(approve ? "OrganisationApplicationApproved" : "OrganisationApplicationRejected", new
+        {
+            OrganisationId = org.Id,
+            RequestedByUserId = org.RequestedByUserId,
+            ReviewedByUserId = actor.UserId,
+            Reason = reason.Trim()
+        }, correlationId);
+
+        if (!await SaveAsync(ct)) return new(409, Error: "The application changed. Reload and retry.");
+        return new(200, ToApplicationView(org));
+    }
+
+    private static OrganisationApplicationView ToApplicationView(Organisation org) =>
+        new(org.Id, org.Name, org.Status.ToString(), org.ContactEmail ?? "", org.Description ?? "",
+            org.RequestedByUserId ?? "", org.CreatedAtUtc, org.ReviewedAtUtc, org.ReviewReason);
 
     private static bool ValidPage(int page, int size) => page is >= 1 and <= 100000 && size is >= 1 and <= 100;
     private async Task<bool> SaveAsync(CancellationToken ct)

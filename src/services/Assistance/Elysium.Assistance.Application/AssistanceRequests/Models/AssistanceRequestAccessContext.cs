@@ -18,11 +18,12 @@ public sealed record AssistanceRequestAccessContext(Guid UserId, bool CanReadAll
     }
 
     public bool CanReadRequest(
-        Guid requesterUserId,
+        Guid? requesterUserId,
         Guid crisisId,
         Guid? operationalAreaId)
     {
-        if (requesterUserId == UserId || CanReadAll)
+        if ((requesterUserId.HasValue && requesterUserId.Value == UserId)
+            || CanReadAll)
         {
             return true;
         }

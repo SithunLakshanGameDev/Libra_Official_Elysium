@@ -13,10 +13,25 @@ export const seedRequests: AssistanceRequest[] = [
     people: 4,
     needs: ['children', 'elderly'],
     phone: '+94 77 000 0148',
-    status: 'in_review',
+    status: 'UnderReview',
     attention: {
       reason: 'contact_attempted',
       message: 'We tried to call you. Please keep your phone nearby.',
+    },
+    aiRecommendation: {
+      providerName: 'rule-based',
+      providerVersion: '2',
+      recommendedPriority: 'High',
+      confidence: 0.55,
+      confidenceLabel: 'Partial coverage',
+      explanation:
+        'Priority High. Material factors: people affected 4 (weight 0.30). Omitted factors: urgency. Score 0.6400. Confidence 0.5500.',
+      factors: [
+        'People affected count provided.',
+        'Urgency details are still incomplete.',
+      ],
+      generatedLabel: '1 day ago',
+      status: 'pending_review',
     },
     submittedLabel: '2 days ago',
     nextStep:
@@ -46,7 +61,30 @@ export const seedRequests: AssistanceRequest[] = [
     people: 5,
     needs: ['children'],
     phone: '+94 77 000 0141',
-    status: 'approved',
+    status: 'Approved',
+    aiRecommendation: {
+      providerName: 'rule-based',
+      providerVersion: '2',
+      recommendedPriority: 'Medium',
+      confidence: 0.9,
+      confidenceLabel: 'High coverage',
+      explanation:
+        'Priority Medium. Material factors: urgency 45 (weight 0.70), people affected 5 (weight 0.30). Score 0.4200. Confidence 0.9000.',
+      factors: [
+        'Urgency suggests non-immediate risk.',
+        'Household size increases supply impact.',
+      ],
+      generatedLabel: '4 days ago',
+      status: 'reviewed',
+    },
+    humanDecision: {
+      finalPriority: 'High',
+      decision: 'Modified',
+      reviewerLabel: 'Coordinator A. Perera',
+      reviewedLabel: '3 days ago',
+      overrideReason:
+        'Recent flood updates increased travel and food-access risk in this area.',
+    },
     submittedLabel: '5 days ago',
     nextStep:
       'Dry rations are being packed. A volunteer team will confirm a delivery time with you.',
@@ -79,7 +117,7 @@ export const seedRequests: AssistanceRequest[] = [
     people: 1,
     needs: ['elderly'],
     phone: '+94 77 000 0129',
-    status: 'completed',
+    status: 'Fulfilled',
     submittedLabel: '12 days ago',
     nextStep: 'Nothing more is needed. Thank you for letting us know.',
     timeline: [
@@ -111,7 +149,7 @@ export const seedRequests: AssistanceRequest[] = [
     people: 3,
     needs: [],
     phone: '+94 77 000 0120',
-    status: 'cancelled',
+    status: 'Cancelled',
     submittedLabel: '18 days ago',
     nextStep: 'You cancelled this request. You can submit a new one at any time.',
     timeline: [

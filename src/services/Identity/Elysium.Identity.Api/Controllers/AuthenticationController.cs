@@ -2,6 +2,7 @@ using Elysium.Identity.Api.Middleware;
 using Elysium.Identity.Contracts.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using LoginService =
     Elysium.Identity.Application.Authentication.IAuthenticationService;
 
@@ -36,7 +37,98 @@ public sealed class AuthenticationController : ControllerBase
     }
 
     [AllowAnonymous]
+    [HttpPost("register")]
+    [EnableRateLimiting("auth")]
+    [ProducesResponseType(typeof(LoginResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> Register(
+        [FromBody] RegisterRequest request,
+        CancellationToken cancellationToken)
+    {
+        Response.Headers.CacheControl = "no-store";
+        Response.Headers.Pragma = "no-cache";
+
+        var result = await _authenticationService.RegisterCitizenAsync(
+            request.FullName,
+            request.Email,
+            request.Password,
+            cancellationToken);
+
+        if (result.Tokens is null)
+        {
+            var problem = new ProblemDetails
+            {
+                Status = result.Conflict
+                    ? StatusCodes.Status409Conflict
+                    : StatusCodes.Status400BadRequest,
+                Title = "Registration failed.",
+                Detail = result.Error ?? "Registration is unavailable.",
+                Instance = HttpContext.Request.Path.Value
+            };
+            problem.Extensions["correlationId"] =
+                HttpContext.Items[CorrelationIdMiddleware.ItemKey]?.ToString();
+            return new ObjectResult(problem)
+            {
+                StatusCode = problem.Status,
+                ContentTypes = { "application/problem+json" }
+            };
+        }
+
+        return Ok(new LoginResponse(
+            result.Tokens.AccessToken,
+            result.Tokens.AccessTokenExpiresAtUtc,
+            result.Tokens.RefreshToken,
+            result.Tokens.RefreshTokenExpiresAtUtc));
+    }
+
+    [AllowAnonymous]
+    [HttpPost("accept-invitation")]
+    [EnableRateLimiting("auth")]
+    [ProducesResponseType(typeof(LoginResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> AcceptInvitation(
+        [FromBody] AcceptInvitationRequest request,
+        CancellationToken cancellationToken)
+    {
+        Response.Headers.CacheControl = "no-store";
+        Response.Headers.Pragma = "no-cache";
+
+        var result = await _authenticationService.AcceptInvitationAsync(
+            request.InvitationToken,
+            request.Password,
+            request.FullName,
+            cancellationToken);
+
+        if (result.Tokens is null)
+        {
+            var problem = new ProblemDetails
+            {
+                Status = result.Status,
+                Title = "Invitation could not be accepted.",
+                Detail = result.Error ?? "The invitation is invalid or has expired.",
+                Instance = HttpContext.Request.Path.Value
+            };
+            problem.Extensions["correlationId"] =
+                HttpContext.Items[CorrelationIdMiddleware.ItemKey]?.ToString();
+            return new ObjectResult(problem)
+            {
+                StatusCode = result.Status,
+                ContentTypes = { "application/problem+json" }
+            };
+        }
+
+        return Ok(new LoginResponse(
+            result.Tokens.AccessToken,
+            result.Tokens.AccessTokenExpiresAtUtc,
+            result.Tokens.RefreshToken,
+            result.Tokens.RefreshTokenExpiresAtUtc));
+    }
+
+    [AllowAnonymous]
     [HttpPost("login")]
+    [EnableRateLimiting("auth")]
     [ProducesResponseType(typeof(LoginResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(
         typeof(ValidationProblemDetails),

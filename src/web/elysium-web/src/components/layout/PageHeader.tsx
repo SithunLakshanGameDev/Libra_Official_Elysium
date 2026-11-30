@@ -34,10 +34,11 @@ export function PageHeader({
           id={id}
           component={level}
           sx={{
-            color: themeTokens.color.ink[950],
-            fontSize: level === 'h1' ? '1.65rem' : '1.2rem',
+            color: themeTokens.color.ink[900],
+            fontFamily: themeTokens.typography.heading,
+            fontSize: level === 'h1' ? '1.62rem' : '1.18rem',
             fontWeight: 750,
-            letterSpacing: '-0.01em',
+            letterSpacing: '-0.02em',
             lineHeight: 1.2,
             overflowWrap: 'anywhere',
           }}

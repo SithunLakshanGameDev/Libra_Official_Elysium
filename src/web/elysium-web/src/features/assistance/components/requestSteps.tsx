@@ -1,8 +1,4 @@
-import {
-  CheckRounded,
-  ErrorOutlineRounded,
-  InfoOutlined,
-} from '@mui/icons-material';
+import { Check, CircleAlert, Info } from 'lucide-react';
 import {
   Box,
   Button,
@@ -25,7 +21,7 @@ import type { RequestUrgency, SpecialNeed } from '../types';
 import { ChoiceCard } from './ChoiceCard';
 
 export interface RequestForm {
-  category: HelpCategoryId | '';
+  categories: HelpCategoryId[];
   urgency: RequestUrgency;
   description: string;
   people: string;
@@ -34,10 +30,11 @@ export interface RequestForm {
   phone: string;
   needs: SpecialNeed[];
   consent: boolean;
+  attachmentNames: string[];
 }
 
 export const emptyForm: RequestForm = {
-  category: '',
+  categories: [],
   urgency: 'routine',
   description: '',
   people: '1',
@@ -46,6 +43,7 @@ export const emptyForm: RequestForm = {
   phone: '',
   needs: [],
   consent: false,
+  attachmentNames: [],
 };
 
 type Errors = Record<string, string>;
@@ -72,6 +70,13 @@ const legendSx = {
 } as const;
 
 export function NeedStep({ form, errors, onChange }: StepProps) {
+  const toggleCategory = (categoryId: HelpCategoryId) =>
+    onChange({
+      categories: form.categories.includes(categoryId)
+        ? form.categories.filter((id) => id !== categoryId)
+        : [...form.categories, categoryId],
+    });
+
   return (
     <Box component="fieldset" sx={fieldsetReset}>
       <Typography component="legend" sx={legendSx}>
@@ -86,7 +91,7 @@ export function NeedStep({ form, errors, onChange }: StepProps) {
           fontSize: '0.84rem',
         }}
       >
-        Choose the closest match. You can add more detail in the next step.
+        Choose one or more options. You can add more detail in the next step.
       </Typography>
 
       <Box
@@ -98,16 +103,16 @@ export function NeedStep({ form, errors, onChange }: StepProps) {
         }}
       >
         {helpCategories.map((category) => {
-          const checked = form.category === category.id;
+          const checked = form.categories.includes(category.id);
 
           return (
             <ChoiceCard
               key={category.id}
-              type="radio"
-              name="category"
+              type="checkbox"
+              name="categories"
               value={category.id}
               checked={checked}
-              onChange={() => onChange({ category: category.id })}
+              onChange={() => toggleCategory(category.id)}
             >
               <Box
                 sx={{
@@ -156,11 +161,11 @@ export function NeedStep({ form, errors, onChange }: StepProps) {
                       width: 22,
                       height: 22,
                       borderRadius: '50%',
-                      color: '#fff',
+                      color: 'var(--text-inverse)',
                       backgroundColor: themeTokens.color.brand.rose,
                     }}
                   >
-                    <CheckRounded sx={{ fontSize: 15 }} />
+                    <Check size={15} strokeWidth={1.75} />
                   </Box>
                 )}
               </Box>
@@ -250,12 +255,12 @@ export function DetailsStep({ form, errors, onChange }: StepProps) {
               mt: 1.5,
               p: 1.75,
               borderRadius: '14px',
-              color: '#8A1C2B',
-              backgroundColor: '#FDE8EA',
-              border: '1px solid rgba(210, 58, 82, 0.3)',
+              color: 'var(--tone-red-fg)',
+              backgroundColor: 'var(--tone-red-bg)',
+              border: '1px solid var(--danger-border)',
             }}
           >
-            <ErrorOutlineRounded sx={{ flexShrink: 0 }} />
+            <CircleAlert size={18} strokeWidth={1.75} style={{ flexShrink: 0 }} />
             <Typography sx={{ fontSize: '0.86rem', lineHeight: 1.5 }}>
               <strong>If anyone is in immediate danger, contact your
               local emergency services first.</strong> Elysium is not an
@@ -346,6 +351,53 @@ export function DetailsStep({ form, errors, onChange }: StepProps) {
             errors.phone ?? 'Only shared with verified responders.'
           }
         />
+
+        <Box>
+          <Typography
+            component="label"
+            htmlFor="request-attachments"
+            sx={{
+              display: 'block',
+              mb: 0.75,
+              color: themeTokens.color.ink[800],
+              fontSize: '0.85rem',
+              fontWeight: 650,
+            }}
+          >
+            Photos (optional)
+          </Typography>
+          <Button
+            component="label"
+            variant="outlined"
+            sx={{ textTransform: 'none' }}
+          >
+            Choose images
+            <input
+              id="request-attachments"
+              hidden
+              type="file"
+              accept="image/*"
+              multiple
+              onChange={(event) => {
+                const files = Array.from(event.target.files ?? []);
+                onChange({
+                  attachmentNames: files.map((file) => file.name),
+                });
+              }}
+            />
+          </Button>
+          <Typography
+            sx={{
+              mt: 0.75,
+              color: themeTokens.color.ink[600],
+              fontSize: '0.78rem',
+            }}
+          >
+            {form.attachmentNames.length
+              ? `Attached: ${form.attachmentNames.join(', ')} (names only — uploads are not connected yet)`
+              : 'File names are stored locally only. Uploads are not connected yet.'}
+          </Typography>
+        </Box>
       </Box>
 
       <Box component="fieldset" sx={fieldsetReset}>
@@ -395,10 +447,14 @@ export function ReviewStep({
   onChange,
   onEdit,
 }: ReviewStepProps) {
-  const category = form.category ? helpCategoryById[form.category] : null;
+  const categories = form.categories.map((id) => helpCategoryById[id].label);
 
   const rows: Array<{ label: string; value: string; step: number }> = [
-    { label: 'Type of help', value: category?.label ?? '', step: 0 },
+    {
+      label: 'Types of help',
+      value: categories.length ? categories.join(', ') : '',
+      step: 0,
+    },
     {
       label: 'Urgency',
       value: urgencyMeta[form.urgency].label,
@@ -454,7 +510,7 @@ export function ReviewStep({
               alignItems: 'start',
               px: 2,
               py: 1.4,
-              backgroundColor: 'rgba(255,255,255,0.85)',
+              backgroundColor: 'var(--panel-bg)',
 
               '&:not(:last-of-type)': {
                 borderBottom: `1px solid ${themeTokens.color.line.subtle}`,
@@ -540,7 +596,7 @@ export function ReviewStep({
           color: themeTokens.color.ink[600],
         }}
       >
-        <InfoOutlined sx={{ fontSize: 18, mt: '2px' }} />
+        <Info size={18} strokeWidth={1.75} style={{ marginTop: 2 }} />
         <Typography sx={{ fontSize: '0.78rem', lineHeight: 1.5 }}>
           You can cancel a request at any time from My Requests.
         </Typography>

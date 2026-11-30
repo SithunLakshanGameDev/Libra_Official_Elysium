@@ -46,7 +46,7 @@ export function cancelRequest(requestId: string) {
     request.id === requestId
       ? {
           ...request,
-          status: 'cancelled',
+          status: 'Cancelled',
           nextStep:
             'You cancelled this request. You can submit a new one at any time.',
           timeline: [

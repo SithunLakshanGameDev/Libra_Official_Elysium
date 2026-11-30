@@ -116,7 +116,7 @@ public sealed class AssistanceRequestService
             assistanceRequest.OperationalAreaId,
             assistanceRequest.RequestType.ToString(),
             assistanceRequest.PeopleAffected,
-            requesterUserId,
+            assistanceRequest.RequesterUserId ?? Guid.Empty,
             assistanceRequest.SubmittedAtUtc);
 
         var correlationId =

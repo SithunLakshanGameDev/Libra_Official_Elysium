@@ -13,18 +13,24 @@ public record CreateTaskRequest(
 
 public record AssignVolunteerRequest(Guid VolunteerId);
 
-public record CompleteTaskRequest([StringLength(1000)] string? Notes, [StringLength(500)] string? EvidenceReference);
+public record CompleteTaskRequest(
+    [StringLength(1000)] string? Notes,
+    [StringLength(500)] string? EvidenceReference,
+    [StringLength(1000)] string? Feedback);
 
 public record AssignmentDto(
     Guid Id, Guid TaskId, Guid VolunteerId, string Status, Guid AssignedByUserId, DateTime AssignedAtUtc,
     DateTime? RespondedAtUtc, string? DeclineReason, DateTime? CompletedAtUtc, Guid? CompletedByUserId,
-    string? CompletionNotes, string? CompletionEvidenceReference);
+    string? CompletionNotes, string? CompletionEvidenceReference,
+    string Reference, string? CancelReason, DateTime? CancelledAtUtc, Guid? CancelledByUserId,
+    string? Feedback, Guid? AttendanceRecordedByUserId);
 
 public record TaskDto(
     Guid Id, string Title, string? Description, Guid? RequiredSkillId, Guid? ShelterId,
     DateTime StartUtc, DateTime EndUtc, string Status, AssignmentDto? CurrentAssignment);
 
-public record MyAssignmentDto(AssignmentDto Assignment, string TaskTitle, DateTime StartUtc, DateTime EndUtc);
+public record MyAssignmentDto(
+    AssignmentDto Assignment, string TaskTitle, DateTime StartUtc, DateTime EndUtc, string? Category, string Reference);
 
 public class TaskQuery
 {

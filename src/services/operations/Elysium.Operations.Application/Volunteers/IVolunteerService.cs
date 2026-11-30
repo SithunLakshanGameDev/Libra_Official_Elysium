@@ -11,11 +11,13 @@ public interface ISkillService
 public interface IVolunteerService
 {
     Task<VolunteerDto> RegisterAsync(RegisterVolunteerRequest request, CancellationToken ct = default);
+    Task<VolunteerMeStatusDto> GetMyStatusAsync(CancellationToken ct = default);
     Task<VolunteerDto> GetMeAsync(CancellationToken ct = default);
     Task<VolunteerDto> UpdateMeAsync(UpdateVolunteerRequest request, CancellationToken ct = default);
     Task<VolunteerDto> GetAsync(Guid id, CancellationToken ct = default);
     Task<PagedResult<VolunteerSummaryDto>> SearchAsync(VolunteerQuery query, CancellationToken ct = default);
     Task<PagedResult<EligibleVolunteerDto>> FindEligibleAsync(EligibleVolunteerQuery query, CancellationToken ct = default);
+    Task<VolunteerDto> ReviewAsync(Guid id, CancellationToken ct = default);
     Task<VolunteerDto> VerifyAsync(Guid id, CancellationToken ct = default);
     Task<VolunteerDto> RejectAsync(Guid id, string reason, CancellationToken ct = default);
     Task<VolunteerDto> SuspendAsync(Guid id, string reason, CancellationToken ct = default);

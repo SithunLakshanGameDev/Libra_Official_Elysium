@@ -8,6 +8,9 @@ public sealed class AssistanceRequest
     {
     }
 
+    public static readonly Guid GuestSubmissionActorId =
+        new("00000000-0000-0000-0000-000000000001");
+
     public AssistanceRequest(
         Guid crisisId,
         Guid requesterUserId,
@@ -15,7 +18,8 @@ public sealed class AssistanceRequest
         string requestType,
         string description,
         int peopleAffected,
-        Guid? operationalAreaId = null)
+        Guid? operationalAreaId = null,
+        string urgency = "Medium")
     {
         if (crisisId == Guid.Empty)
         {
@@ -62,14 +66,132 @@ public sealed class AssistanceRequest
         Id = Guid.NewGuid();
         CrisisId = crisisId;
         OperationalAreaId = operationalAreaId;
+        if (string.IsNullOrWhiteSpace(urgency))
+        {
+            throw new ArgumentException(
+                "Urgency is required.",
+                nameof(urgency));
+        }
+
         RequesterUserId = requesterUserId;
         ReferenceNumber = referenceNumber.Trim();
         RequestType = requestType.Trim();
         Description = description.Trim();
         PeopleAffected = peopleAffected;
+        Urgency = urgency.Trim();
         Status = AssistanceRequestStatus.Submitted;
         SubmittedAtUtc = DateTime.UtcNow;
         UpdatedAtUtc = SubmittedAtUtc;
+    }
+
+    public static AssistanceRequest SubmitAsGuest(
+        Guid crisisId,
+        string referenceNumber,
+        string requestType,
+        string description,
+        int peopleAffected,
+        string guestContactName,
+        string guestContactPhone,
+        string? guestContactEmail,
+        string trackingCodeHash,
+        string urgency,
+        Guid? operationalAreaId = null)
+    {
+        if (crisisId == Guid.Empty)
+        {
+            throw new ArgumentException(
+                "Crisis ID is required.",
+                nameof(crisisId));
+        }
+
+        if (string.IsNullOrWhiteSpace(referenceNumber))
+        {
+            throw new ArgumentException(
+                "Reference number is required.",
+                nameof(referenceNumber));
+        }
+
+        if (string.IsNullOrWhiteSpace(requestType))
+        {
+            throw new ArgumentException(
+                "Request type is required.",
+                nameof(requestType));
+        }
+
+        if (string.IsNullOrWhiteSpace(description))
+        {
+            throw new ArgumentException(
+                "Description is required.",
+                nameof(description));
+        }
+
+        if (peopleAffected <= 0)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(peopleAffected),
+                "People affected must be greater than zero.");
+        }
+
+        if (string.IsNullOrWhiteSpace(guestContactName))
+        {
+            throw new ArgumentException(
+                "Guest contact name is required.",
+                nameof(guestContactName));
+        }
+
+        if (string.IsNullOrWhiteSpace(guestContactPhone))
+        {
+            throw new ArgumentException(
+                "Guest contact phone is required.",
+                nameof(guestContactPhone));
+        }
+
+        if (string.IsNullOrWhiteSpace(trackingCodeHash))
+        {
+            throw new ArgumentException(
+                "Tracking code hash is required.",
+                nameof(trackingCodeHash));
+        }
+
+        if (string.IsNullOrWhiteSpace(urgency))
+        {
+            throw new ArgumentException(
+                "Urgency is required.",
+                nameof(urgency));
+        }
+
+        var normalizedUrgency = urgency.Trim();
+        if (!string.Equals(normalizedUrgency, "High", StringComparison.OrdinalIgnoreCase)
+            && !string.Equals(normalizedUrgency, "Critical", StringComparison.OrdinalIgnoreCase))
+        {
+            throw new ArgumentException(
+                "Guest emergency requests require High or Critical urgency.",
+                nameof(urgency));
+        }
+
+        var request = new AssistanceRequest
+        {
+            Id = Guid.NewGuid(),
+            CrisisId = crisisId,
+            OperationalAreaId = operationalAreaId,
+            RequesterUserId = null,
+            ReferenceNumber = referenceNumber.Trim(),
+            RequestType = requestType.Trim(),
+            Description = description.Trim(),
+            PeopleAffected = peopleAffected,
+            GuestContactName = guestContactName.Trim(),
+            GuestContactPhone = guestContactPhone.Trim(),
+            GuestContactEmail = string.IsNullOrWhiteSpace(guestContactEmail)
+                ? null
+                : guestContactEmail.Trim(),
+            TrackingCodeHash = trackingCodeHash.Trim(),
+            Urgency = normalizedUrgency,
+            Status = AssistanceRequestStatus.Submitted,
+            SubmittedAtUtc = DateTime.UtcNow,
+            UpdatedAtUtc = DateTime.UtcNow
+        };
+
+        return request;
     }
 
     public AssistanceRequestChangeResult TransitionTo(
@@ -312,7 +434,17 @@ public sealed class AssistanceRequest
 
     public Guid? OperationalAreaId { get; private set; }
 
-    public Guid RequesterUserId { get; private set; }
+    public Guid? RequesterUserId { get; private set; }
+
+    public string? GuestContactName { get; private set; }
+
+    public string? GuestContactPhone { get; private set; }
+
+    public string? GuestContactEmail { get; private set; }
+
+    public string? TrackingCodeHash { get; private set; }
+
+    public string Urgency { get; private set; } = "Medium";
 
     public string RequestType { get; private set; } = string.Empty;
 

@@ -1,10 +1,6 @@
 import { useMemo, useState } from 'react';
 
-import {
-  ArrowForwardRounded,
-  SearchRounded,
-  SearchOffRounded,
-} from '@mui/icons-material';
+import { ArrowRight, Search, SearchX } from 'lucide-react';
 import {
   Alert,
   Box,
@@ -31,6 +27,7 @@ import { ArticleDialog } from '../components/ArticleDialog';
 import { NewsCover } from '../components/NewsCover';
 import { NewsItemMeta } from '../components/NewsItemMeta';
 import { categoryMeta, sourceMeta } from '../components/newsLabels';
+import { usePublicAlerts } from '../../assistance/api/emergencyOpsApi';
 import { newsArticles } from '../data/newsArticles';
 import type { NewsArticle, NewsCategory, SourceClassification } from '../types';
 
@@ -40,6 +37,7 @@ type Filter = (typeof filters)[number];
 const sourceKeys = Object.keys(sourceMeta) as SourceClassification[];
 
 export function NewsPage() {
+  const liveAlerts = usePublicAlerts();
   const [filter, setFilter] = useQueryState<Filter>('type', 'all', filters);
   const [query, setQuery] = useState('');
   const { articleId } = useParams();
@@ -118,7 +116,6 @@ export function NewsPage() {
                     <StatusChip
                       tone={sourceMeta[key].tone}
                       label={sourceMeta[key].label}
-                      icon={sourceMeta[key].icon}
                     />
                   </Box>
                   <Typography sx={{ color: themeTokens.color.ink[600], fontSize: '0.8rem', lineHeight: 1.45 }}>
@@ -141,6 +138,20 @@ export function NewsPage() {
           title="News & Updates"
           subtitle="Verified stories, official announcements and community updates."
         />
+
+        {(liveAlerts.data ?? []).length > 0 && (
+          <Box sx={{ mt: 2, display: 'grid', gap: 1 }}>
+            <Typography sx={{ fontWeight: 700, fontSize: '0.9rem' }}>
+              Live public alerts
+            </Typography>
+            {liveAlerts.data!.slice(0, 3).map((alert) => (
+              <Alert key={alert.id} severity="warning" variant="outlined">
+                <Typography sx={{ fontWeight: 700 }}>{alert.title}</Typography>
+                <Typography variant="body2">{alert.body}</Typography>
+              </Alert>
+            ))}
+          </Box>
+        )}
 
         {unavailable && (
           <Alert
@@ -185,14 +196,14 @@ export function NewsPage() {
             inputProps={{ 'aria-label': 'Search news' }}
             startAdornment={
               <InputAdornment position="start">
-                <SearchRounded fontSize="small" />
+                <Search size={16} strokeWidth={1.75} aria-hidden="true" />
               </InputAdornment>
             }
             sx={{
               width: { xs: '100%', sm: 260 },
               height: 44,
               borderRadius: themeTokens.radius.pill,
-              backgroundColor: 'rgba(255,255,255,0.92)',
+              backgroundColor: 'var(--panel-bg)',
               fontSize: '0.86rem',
             }}
           />
@@ -207,7 +218,7 @@ export function NewsPage() {
 
         {results.length === 0 ? (
           <EmptyState
-            icon={<SearchOffRounded />}
+            icon={<SearchX size={18} strokeWidth={1.75} />}
             title="No news found"
             message="Try a different word, or show all types of news."
             action={
@@ -259,11 +270,13 @@ function cardSurface(article: NewsArticle) {
 
   return {
     overflow: 'hidden',
-    borderRadius: '18px',
-    backgroundColor: critical ? '#FFF6F7' : 'rgba(255,255,255,0.9)',
+    borderRadius: themeTokens.radius.card,
+    backgroundColor: critical ? 'var(--danger-bg-strong)' : 'var(--panel-bg)',
+    backgroundImage: 'none',
     border: critical
-      ? '2px solid #B42336'
+      ? '2px solid var(--critical)'
       : `1px solid ${themeTokens.color.line.subtle}`,
+    boxShadow: themeTokens.shadow.surface,
     opacity: article.state === 'withdrawn' ? 0.85 : 1,
   } as const;
 }
@@ -273,7 +286,7 @@ function ReadMore({ article, onOpen }: { article: NewsArticle; onOpen: () => voi
     <Button
       type="button"
       onClick={onOpen}
-      endIcon={<ArrowForwardRounded />}
+      endIcon={<ArrowRight size={16} strokeWidth={1.75} />}
       aria-label={`Read more: ${article.title}`}
       sx={{ minHeight: 44, color: themeTokens.color.focus }}
     >
@@ -290,10 +303,16 @@ function FeaturedCard({ article, onOpen }: { article: NewsArticle; onOpen: () =>
         ...cardSurface(article),
         display: 'grid',
         gridTemplateColumns: { xs: '1fr', md: 'minmax(0, 5fr) minmax(0, 6fr)' },
-        boxShadow: themeTokens.shadow.surface,
+        boxShadow: themeTokens.shadow.floating,
       }}
     >
-      <NewsCover scene={article.scene} height="100%" />
+      <NewsCover
+        scene={article.scene}
+        src={article.coverImage}
+        alt={article.coverAlt}
+        height="100%"
+        loading="eager"
+      />
 
       <Box sx={{ display: 'grid', alignContent: 'center', gap: 1.25, p: { xs: 2, md: 3 } }}>
         <NewsItemMeta article={article} />
@@ -330,7 +349,12 @@ function ArticleCard({ article, onOpen }: { article: NewsArticle; onOpen: () => 
         '&:hover': { boxShadow: themeTokens.shadow.interactive },
       }}
     >
-      <NewsCover scene={article.scene} height={130} />
+      <NewsCover
+        scene={article.scene}
+        src={article.coverImage}
+        alt={article.coverAlt}
+        height={130}
+      />
 
       <Box sx={{ display: 'flex', flexDirection: 'column', flexGrow: 1, gap: 1, p: 2 }}>
         <NewsItemMeta article={article} />

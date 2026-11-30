@@ -12,6 +12,7 @@ import {
 
 import { AppProviders } from '../app/AppProviders';
 import { appRoutes } from '../routes/AppRouter';
+import { mockSignedInUser } from './setup';
 
 // A memory router per test: the app's real browser router is created once at import
 // time, so changing window.history inside a test would not affect it.
@@ -27,6 +28,8 @@ function renderAt(path: string) {
 
 describe('Elysium application foundation', () => {
   it('renders the approved citizen home composition', async () => {
+    // Dashboard requires authentication
+    await mockSignedInUser();
     renderAt('/dashboard');
 
     expect(
@@ -49,7 +52,7 @@ describe('Elysium application foundation', () => {
 
     expect(
       screen.getByRole('heading', {
-        name: /your support/i,
+        name: /emergency information/i,
       }),
     ).toBeInTheDocument();
 
@@ -61,6 +64,8 @@ describe('Elysium application foundation', () => {
   });
 
   it('exposes the primary navigation', async () => {
+    // Navigation test requires authentication to see full nav
+    await mockSignedInUser();
     renderAt('/dashboard');
 
     // jsdom does not evaluate media queries, so the desktop sidebar counts as hidden there.

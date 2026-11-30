@@ -1,3 +1,4 @@
+using Elysium.Assistance.Domain.Alerts;
 using Elysium.Assistance.Domain.AssistanceRequests;
 using Elysium.Assistance.Domain.Crises;
 using Elysium.Assistance.Domain.OperationalAreas;
@@ -16,8 +17,15 @@ public sealed class AssistanceDbContext : DbContext
 
     public DbSet<Crisis> Crises => Set<Crisis>();
 
+    public DbSet<CrisisStatusHistory> CrisisStatusHistory =>
+        Set<CrisisStatusHistory>();
+
     public DbSet<OperationalArea> OperationalAreas =>
         Set<OperationalArea>();
+
+    public DbSet<Alert> Alerts => Set<Alert>();
+
+    public DbSet<AlertRevision> AlertRevisions => Set<AlertRevision>();
 
     public DbSet<AssistanceRequest> AssistanceRequests =>
         Set<AssistanceRequest>();

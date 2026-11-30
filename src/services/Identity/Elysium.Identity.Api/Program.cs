@@ -1,15 +1,34 @@
+using System.Threading.RateLimiting;
 using Elysium.Identity.Infrastructure;
 using Elysium.Identity.Infrastructure.Identity;
+using Elysium.Identity.Infrastructure.Persistence;
+using Elysium.Identity.Infrastructure.Features.Settings.Persistence;
 using Elysium.Identity.Api.Authorization;
 using Elysium.Identity.Application.Authorization;
 using Elysium.Identity.Api.Middleware;
 using Elysium.Identity.Api.Authentication;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddJwtAuthentication(builder.Configuration);
+
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.AddPolicy("auth", httpContext =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            partitionKey: httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            factory: _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 20,
+                Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 0
+            }));
+});
 
 // Configure standard error responses.
 builder.Services.AddProblemDetails(options =>
@@ -90,6 +109,7 @@ builder.Services.AddScoped<Microsoft.AspNetCore.Authorization.IAuthorizationHand
     OrganisationAuthorizationHandler>();
 builder.Services.AddHealthChecks();
 builder.Services.AddInfrastructure(builder.Configuration);
+builder.Services.AddSettingsFeature(builder.Configuration);
 builder.Services.AddDataProtection();
 
 new IdentityBuilder(
@@ -109,10 +129,17 @@ app.UseMiddleware<CorrelationIdMiddleware>();
 app.UseExceptionHandler();
 app.UseStatusCodePages();
 
-// Seed development data.
+// Apply migrations and seed development data.
 if (app.Environment.IsDevelopment())
 {
     await using var scope = app.Services.CreateAsyncScope();
+
+    await scope.ServiceProvider
+        .GetRequiredService<IdentityDbContext>()
+        .Database.MigrateAsync();
+    await scope.ServiceProvider
+        .GetRequiredService<SettingsDbContext>()
+        .Database.MigrateAsync();
 
     var seeder = scope.ServiceProvider
         .GetRequiredService<IdentitySeeder>();
@@ -134,10 +161,14 @@ if (app.Environment.IsDevelopment())
     });
 }
 
-app.UseHttpsRedirection();
+if (!app.Environment.IsDevelopment())
+{
+    app.UseHttpsRedirection();
+}
 
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseRateLimiter();
 
 app.MapControllers();
 app.MapHealthChecks("/health");

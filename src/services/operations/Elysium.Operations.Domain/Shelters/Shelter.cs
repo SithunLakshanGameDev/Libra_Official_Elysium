@@ -9,7 +9,9 @@ public class Shelter : Entity
     private Shelter() { } // EF Core
 
     public Shelter(string name, string address, double? latitude, double? longitude,
-                   int capacity, Guid? crisisEventId = null)
+                   int capacity, Guid? crisisEventId = null,
+                   string? type = null, string? contactPhone = null,
+                   string? contactEmail = null, string? accessibilityNotes = null)
     {
         if (string.IsNullOrWhiteSpace(name)) throw new DomainException("Shelter name is required.");
         if (capacity < 0) throw new DomainException("Capacity cannot be negative.");
@@ -19,11 +21,19 @@ public class Shelter : Entity
         Longitude = longitude;
         Capacity = capacity;
         CrisisEventId = crisisEventId;
+        Type = type?.Trim();
+        ContactPhone = contactPhone?.Trim();
+        ContactEmail = contactEmail?.Trim();
+        AccessibilityNotes = accessibilityNotes?.Trim();
         Status = ShelterStatus.Planned;
     }
 
     public string Name { get; private set; } = string.Empty;
     public string Address { get; private set; } = string.Empty;
+    public string? Type { get; private set; }
+    public string? ContactPhone { get; private set; }
+    public string? ContactEmail { get; private set; }
+    public string? AccessibilityNotes { get; private set; }
     public double? Latitude { get; private set; }
     public double? Longitude { get; private set; }
     public int Capacity { get; private set; }
@@ -75,15 +85,24 @@ public class Shelter : Entity
         Touch();
     }
 
-    public void UpdateDetails(string name, string address, double? latitude, double? longitude)
+    public void UpdateCatalog(string name, string address, double? latitude, double? longitude,
+        string? type, string? contactPhone, string? contactEmail, string? accessibilityNotes)
     {
         if (string.IsNullOrWhiteSpace(name)) throw new DomainException("Shelter name is required.");
         Name = name.Trim();
         Address = address?.Trim() ?? string.Empty;
         Latitude = latitude;
         Longitude = longitude;
+        Type = type?.Trim();
+        ContactPhone = contactPhone?.Trim();
+        ContactEmail = contactEmail?.Trim();
+        AccessibilityNotes = accessibilityNotes?.Trim();
         Touch();
     }
+
+    /// <summary>Backward-compatible alias for catalog updates without contact fields.</summary>
+    public void UpdateDetails(string name, string address, double? latitude, double? longitude) =>
+        UpdateCatalog(name, address, latitude, longitude, Type, ContactPhone, ContactEmail, AccessibilityNotes);
 
     public void AddFacility(ShelterFacility facility) { _facilities.Add(facility); Touch(); }
 

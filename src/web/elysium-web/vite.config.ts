@@ -9,6 +9,15 @@ export default defineConfig({
   server: {
     port: 5173,
     strictPort: true,
+    // Forward Identity API calls to local Identity service during Vite development.
+    proxy: {
+      '^/api/identity/': {
+        target: process.env.IDENTITY_DEV_ORIGIN || 'http://localhost:5101',
+        changeOrigin: true,
+        secure: false,
+        rewrite: (path) => path.replace(/^\/api\/identity\//, '/api/v1/'),
+      },
+    },
   },
 
   preview: {

@@ -1,12 +1,6 @@
 import { useMemo, useState } from 'react';
 
-import {
-  ChatOutlined,
-  ExpandMoreRounded,
-  SearchOffRounded,
-  SearchRounded,
-  ShieldOutlined,
-} from '@mui/icons-material';
+import { ChevronDown, MessageCircle, Search, SearchX, Shield } from 'lucide-react';
 import {
   Accordion,
   AccordionDetails,
@@ -80,7 +74,7 @@ export function HelpPage() {
               <Button
                 type="button"
                 variant="contained"
-                startIcon={<ChatOutlined />}
+                startIcon={<MessageCircle size={18} strokeWidth={1.75} />}
                 onClick={() => setTab('contact')}
                 sx={roseButtonSx}
               >
@@ -90,7 +84,7 @@ export function HelpPage() {
               <Button
                 type="button"
                 variant="outlined"
-                startIcon={<ShieldOutlined />}
+                startIcon={<Shield size={18} strokeWidth={1.75} />}
                 onClick={() => setTab('safety')}
                 sx={softButtonSx}
               >
@@ -101,8 +95,8 @@ export function HelpPage() {
 
           <PageCard
             sx={{
-              backgroundColor: '#FFF3F6',
-              border: '1px solid rgba(235, 111, 152, 0.25)',
+              backgroundColor: 'var(--danger-bg)',
+              border: '1px solid var(--critical)',
             }}
           >
             <RailTitle id="help-danger">In immediate danger?</RailTitle>
@@ -182,7 +176,7 @@ function FaqPanel() {
         inputProps={{ 'aria-label': 'Search questions' }}
         startAdornment={
           <InputAdornment position="start">
-            <SearchRounded fontSize="small" />
+            <Search size={16} strokeWidth={1.75} aria-hidden="true" />
           </InputAdornment>
         }
         sx={{
@@ -191,14 +185,14 @@ function FaqPanel() {
           height: 42,
           mb: 2,
           borderRadius: themeTokens.radius.pill,
-          backgroundColor: 'rgba(255,255,255,0.92)',
+          backgroundColor: 'var(--panel-bg)',
           fontSize: '0.86rem',
         }}
       />
 
       {results.length === 0 ? (
         <EmptyState
-          icon={<SearchOffRounded />}
+          icon={<SearchX size={18} strokeWidth={1.75} />}
           title="No matching questions"
           message="Try different words, or get in touch and we will help."
           action={<Button onClick={() => setQuery('')}>Clear search</Button>}
@@ -214,13 +208,13 @@ function FaqPanel() {
               sx={{
                 borderRadius: '14px !important',
                 border: `1px solid ${themeTokens.color.line.subtle}`,
-                backgroundColor: 'rgba(255,255,255,0.88)',
+                backgroundColor: 'var(--panel-bg)',
 
                 '&::before': { display: 'none' },
               }}
             >
               <AccordionSummary
-                expandIcon={<ExpandMoreRounded />}
+                expandIcon={<ChevronDown size={18} strokeWidth={1.75} />}
                 sx={{ px: 2, minHeight: 52 }}
               >
                 <Typography sx={{ color: themeTokens.color.ink[950], fontSize: '0.92rem', fontWeight: 650 }}>
@@ -319,8 +313,8 @@ function SafetyPanel() {
           mb: 2,
           p: 1.75,
           borderRadius: '14px',
-          backgroundColor: '#FFF3F6',
-          border: '1px solid rgba(235, 111, 152, 0.35)',
+          backgroundColor: 'var(--danger-bg)',
+          border: '1px solid var(--critical)',
         }}
       >
         <Typography
@@ -356,7 +350,7 @@ function SafetyPanel() {
             sx={{
               p: 2,
               borderRadius: '16px',
-              backgroundColor: 'rgba(255,255,255,0.88)',
+              backgroundColor: 'var(--panel-bg)',
               border: `1px solid ${themeTokens.color.line.subtle}`,
             }}
           >

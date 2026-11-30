@@ -1,11 +1,6 @@
 import { useMemo, useState } from 'react';
 
-import {
-  ArrowForwardRounded,
-  DirectionsOutlined,
-  SearchOffRounded,
-  SearchRounded,
-} from '@mui/icons-material';
+import { ArrowRight, Navigation, Search, SearchX } from 'lucide-react';
 import {
   Alert,
   Box,
@@ -157,7 +152,7 @@ export function ResourcesPage() {
               component={RouterLink}
               to={routePaths.assistance.create}
               variant="contained"
-              endIcon={<ArrowForwardRounded />}
+              endIcon={<ArrowRight size={16} strokeWidth={1.75} />}
               sx={{ ...roseButtonSx, mt: 2 }}
             >
               Request Support
@@ -208,7 +203,7 @@ export function ResourcesPage() {
             inputProps={{ 'aria-label': 'Search resources' }}
             startAdornment={
               <InputAdornment position="start">
-                <SearchRounded fontSize="small" />
+                <Search size={16} strokeWidth={1.75} aria-hidden="true" />
               </InputAdornment>
             }
             sx={{
@@ -216,7 +211,7 @@ export function ResourcesPage() {
               maxWidth: 420,
               height: 42,
               borderRadius: themeTokens.radius.pill,
-              backgroundColor: 'rgba(255,255,255,0.92)',
+              backgroundColor: 'var(--panel-bg)',
               fontSize: '0.86rem',
             }}
           />
@@ -259,7 +254,7 @@ export function ResourcesPage() {
 
         {results.length === 0 ? (
           <EmptyState
-            icon={<SearchOffRounded />}
+            icon={<SearchX size={18} strokeWidth={1.75} />}
             title="No resources found"
             message="Try a different search, or show all types of resources."
             action={
@@ -318,7 +313,7 @@ function ResourceRow({
         rowGap: 1.25,
         p: 1.75,
         borderRadius: '16px',
-        backgroundColor: 'rgba(255,255,255,0.85)',
+        backgroundColor: 'var(--panel-bg)',
         border: `1px solid ${themeTokens.color.line.subtle}`,
         transition: 'box-shadow 160ms ease',
 
@@ -375,10 +370,10 @@ function ResourceRow({
           minHeight: 38,
           px: 2.25,
           color: themeTokens.color.focus,
-          backgroundColor: 'rgba(67, 88, 201, 0.07)',
+          backgroundColor: 'var(--surface-hover)',
           border: 0,
 
-          '&:hover': { border: 0, backgroundColor: 'rgba(67, 88, 201, 0.13)' },
+          '&:hover': { border: 0, backgroundColor: 'var(--nav-active-bg)' },
         }}
       >
         View Details
@@ -405,6 +400,41 @@ function ResourceDialog({
       {item && (
         <>
           <DialogContent sx={{ px: { xs: 2.5, sm: 3.5 }, pt: 3 }}>
+            <Box
+              component="img"
+              src={
+                item.category === 'shelter'
+                  ? '/assets/images/shelters/shelter-main.jpg'
+                  : item.category === 'medical'
+                    ? '/assets/images/medical/medical-team.jpg'
+                    : item.category === 'water'
+                      ? '/assets/images/news/water.jpg'
+                      : '/assets/images/community/community-support.jpg'
+              }
+              alt={
+                item.category === 'shelter'
+                  ? 'Illustrative photograph: temporary shelter facilities'
+                  : item.category === 'medical'
+                    ? 'Illustrative photograph: medical support facilities'
+                    : item.category === 'water'
+                      ? 'Illustrative photograph: water support facilities'
+                      : 'Illustrative photograph: community support facilities'
+              }
+              loading="lazy"
+              decoding="async"
+              onError={(event) => {
+                const target = event.currentTarget as HTMLImageElement;
+                target.src = '/assets/images/fallback.jpg';
+              }}
+              sx={{
+                display: 'block',
+                width: '100%',
+                height: 140,
+                objectFit: 'cover',
+                borderRadius: '12px',
+                mb: 2,
+              }}
+            />
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
               <AccentIcon tone={helpCategoryById[item.category].tone} size={52}>
                 {helpCategoryById[item.category].icon}
@@ -500,7 +530,7 @@ function ResourceDialog({
               target="_blank"
               rel="noopener noreferrer"
               variant="contained"
-              startIcon={<DirectionsOutlined />}
+              startIcon={<Navigation size={16} strokeWidth={1.75} />}
               aria-label={`Get directions to ${item.name} (opens in a new tab)`}
               sx={roseButtonSx}
             >

@@ -24,6 +24,16 @@ public sealed class CrisisConfiguration
             .HasMaxLength(2000)
             .IsRequired();
 
+        builder.Property(crisis => crisis.Category)
+            .HasConversion<string>()
+            .HasMaxLength(50)
+            .IsRequired();
+
+        builder.Property(crisis => crisis.Severity)
+            .HasConversion<string>()
+            .HasMaxLength(50)
+            .IsRequired();
+
         builder.Property(crisis => crisis.Status)
             .HasConversion<string>()
             .HasMaxLength(50)
@@ -37,8 +47,14 @@ public sealed class CrisisConfiguration
         builder.Property(crisis => crisis.CreatedAtUtc)
             .IsRequired();
 
+        builder.Property(crisis => crisis.UpdatedAtUtc)
+            .IsRequired();
+
         builder.Property(crisis => crisis.CreatedByUserId)
             .IsRequired();
+
+        builder.Property(crisis => crisis.RowVersion)
+            .IsRowVersion();
 
         builder.HasIndex(crisis => crisis.Status);
 

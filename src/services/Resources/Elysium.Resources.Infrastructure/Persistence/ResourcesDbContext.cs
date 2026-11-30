@@ -1,6 +1,7 @@
 using Elysium.Resources.Application.Abstractions;
 using Elysium.Resources.Domain.Allocations;
 using Elysium.Resources.Domain.Dispatches;
+using Elysium.Resources.Domain.Integration;
 using Elysium.Resources.Domain.InventoryLocations;
 using Elysium.Resources.Domain.Reservations;
 using Elysium.Resources.Domain.ResourceItems;
@@ -33,6 +34,10 @@ public sealed class ResourcesDbContext : DbContext, IResourcesDbContext
     public DbSet<Dispatch> Dispatches => Set<Dispatch>();
 
     public DbSet<Shortage> Shortages => Set<Shortage>();
+
+    public DbSet<ProcessedInboxMessage> ProcessedInboxMessages => Set<ProcessedInboxMessage>();
+
+    public DbSet<IntegrationOutboxMessage> IntegrationOutboxMessages => Set<IntegrationOutboxMessage>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

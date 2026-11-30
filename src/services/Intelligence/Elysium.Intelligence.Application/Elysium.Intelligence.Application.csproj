@@ -1,6 +1,12 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Caching.Abstractions" Version="10.0.11" />
+    <PackageReference Include="Microsoft.Extensions.Http" Version="10.0.11" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Elysium.Intelligence.Contracts\Elysium.Intelligence.Contracts.csproj" />
     <ProjectReference Include="..\Elysium.Intelligence.Domain\Elysium.Intelligence.Domain.csproj" />
   </ItemGroup>
 

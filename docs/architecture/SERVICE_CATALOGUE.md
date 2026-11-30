@@ -10,7 +10,8 @@
 
 **Owner:** Member 2  
 **Owns:** users, roles, permissions, organisations, memberships, refresh tokens  
-**Database:** `Elysium_Identity`
+**Database:** `Elysium_Identity`  
+**Settings:** profile, display preferences, password change and sessions for the signed-in user ([API](../api/identity-settings.md), [ADR-006](../adr/ADR-006-feature-scoped-settings-dbcontext.md))
 
 ## Assistance Service
 

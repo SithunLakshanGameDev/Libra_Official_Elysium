@@ -14,11 +14,13 @@ public class OperationsDbContext(DbContextOptions<OperationsDbContext> options)
     public DbSet<ShelterFacility> ShelterFacilities => Set<ShelterFacility>();
     public DbSet<ShelterChangeLog> ShelterChangeLogs => Set<ShelterChangeLog>();
     public DbSet<ShelterAllocation> ShelterAllocations => Set<ShelterAllocation>();
+    public DbSet<ShelterAdministratorAssignment> ShelterAdministratorAssignments => Set<ShelterAdministratorAssignment>();
     public DbSet<Skill> Skills => Set<Skill>();
     public DbSet<Volunteer> Volunteers => Set<Volunteer>();
     public DbSet<VolunteerSkill> VolunteerSkills => Set<VolunteerSkill>();
     public DbSet<VolunteerAvailability> VolunteerAvailabilities => Set<VolunteerAvailability>();
     public DbSet<VolunteerTask> VolunteerTasks => Set<VolunteerTask>();
+    public DbSet<VolunteerTaskRequiredSkill> VolunteerTaskRequiredSkills => Set<VolunteerTaskRequiredSkill>();
     public DbSet<TaskAssignment> TaskAssignments => Set<TaskAssignment>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)

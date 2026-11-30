@@ -28,6 +28,10 @@ namespace Elysium.Operations.Infrastructure.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<string>("AccessibilityNotes")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
                     b.Property<string>("Address")
                         .IsRequired()
                         .HasMaxLength(500)
@@ -35,6 +39,14 @@ namespace Elysium.Operations.Infrastructure.Migrations
 
                     b.Property<int>("Capacity")
                         .HasColumnType("int");
+
+                    b.Property<string>("ContactEmail")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<string>("ContactPhone")
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
 
                     b.Property<DateTime>("CreatedAtUtc")
                         .HasColumnType("datetime2");
@@ -67,6 +79,10 @@ namespace Elysium.Operations.Infrastructure.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
 
+                    b.Property<string>("Type")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
                     b.Property<DateTime?>("UpdatedAtUtc")
                         .HasColumnType("datetime2");
 
@@ -82,6 +98,51 @@ namespace Elysium.Operations.Infrastructure.Migrations
 
                             t.HasCheckConstraint("CK_Shelters_Occupancy_WithinCapacity", "[Occupancy] >= 0 AND [Occupancy] <= [Capacity]");
                         });
+                });
+
+            modelBuilder.Entity("Elysium.Operations.Domain.Shelters.ShelterAdministratorAssignment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("AssignedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("AssignedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("RemovedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<Guid>("ShelterId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ShelterId");
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("ShelterId", "UserId")
+                        .IsUnique()
+                        .HasFilter("[RemovedAtUtc] IS NULL");
+
+                    b.ToTable("ShelterAdministratorAssignments", "operations");
                 });
 
             modelBuilder.Entity("Elysium.Operations.Domain.Shelters.ShelterAllocation", b =>
@@ -265,6 +326,19 @@ namespace Elysium.Operations.Infrastructure.Migrations
                     b.Property<Guid>("AssignedByUserId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<Guid?>("AttendanceRecordedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("CancelReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTime?>("CancelledAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("CancelledByUserId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<DateTime?>("CompletedAtUtc")
                         .HasColumnType("datetime2");
 
@@ -286,6 +360,15 @@ namespace Elysium.Operations.Infrastructure.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
 
+                    b.Property<string>("Feedback")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("Reference")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
                     b.Property<DateTime?>("RespondedAtUtc")
                         .HasColumnType("datetime2");
 
@@ -297,8 +380,8 @@ namespace Elysium.Operations.Infrastructure.Migrations
 
                     b.Property<string>("Status")
                         .IsRequired()
-                        .HasMaxLength(20)
-                        .HasColumnType("nvarchar(20)");
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
 
                     b.Property<Guid>("TaskId")
                         .HasColumnType("uniqueidentifier");
@@ -311,9 +394,12 @@ namespace Elysium.Operations.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("TaskId")
+                    b.HasIndex("Reference")
+                        .IsUnique();
+
+                    b.HasIndex("TaskId", "VolunteerId")
                         .IsUnique()
-                        .HasFilter("[Status] IN ('Assigned','Accepted','Completed')");
+                        .HasFilter("[Status] IN ('PendingConfirmation','Confirmed','InfoRequested')");
 
                     b.HasIndex("VolunteerId", "Status");
 
@@ -325,8 +411,32 @@ namespace Elysium.Operations.Infrastructure.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<string>("AdditionalInfo")
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<string>("Area")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
                     b.Property<DateTime>("CreatedAtUtc")
                         .HasColumnType("datetime2");
+
+                    b.Property<string>("Email")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<string>("EmergencyContactName")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("EmergencyContactPhone")
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<string>("Experience")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
 
                     b.Property<string>("FullName")
                         .IsRequired()
@@ -336,6 +446,13 @@ namespace Elysium.Operations.Infrastructure.Migrations
                     b.Property<string>("Phone")
                         .HasMaxLength(30)
                         .HasColumnType("nvarchar(30)");
+
+                    b.Property<string>("PreferredCategories")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<Guid?>("ReviewedByUserId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<byte[]>("RowVersion")
                         .IsConcurrencyToken()
@@ -448,10 +565,25 @@ namespace Elysium.Operations.Infrastructure.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<int>("Capacity")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(1);
+
+                    b.Property<string>("Category")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<Guid?>("CoordinatorUserId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<DateTime>("CreatedAtUtc")
                         .HasColumnType("datetime2");
 
                     b.Property<Guid>("CreatedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("CrisisId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("Description")
@@ -460,6 +592,38 @@ namespace Elysium.Operations.Infrastructure.Migrations
 
                     b.Property<DateTime>("EndUtc")
                         .HasColumnType("datetime2");
+
+                    b.Property<int>("HeldCount")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(0);
+
+                    b.Property<double?>("Latitude")
+                        .HasColumnType("float");
+
+                    b.Property<string>("LocationName")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<double?>("Longitude")
+                        .HasColumnType("float");
+
+                    b.Property<Guid?>("OrganisationId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Priority")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("PublishStatus")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("ReportingInstructions")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
 
                     b.Property<Guid?>("RequiredSkillId")
                         .HasColumnType("uniqueidentifier");
@@ -472,6 +636,11 @@ namespace Elysium.Operations.Infrastructure.Migrations
 
                     b.Property<Guid?>("ShelterId")
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
 
                     b.Property<DateTime>("StartUtc")
                         .HasColumnType("datetime2");
@@ -491,9 +660,13 @@ namespace Elysium.Operations.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("Category");
+
                     b.HasIndex("RequiredSkillId");
 
                     b.HasIndex("ShelterId");
+
+                    b.HasIndex("PublishStatus", "StartUtc");
 
                     b.HasIndex("Status", "StartUtc");
 
@@ -501,6 +674,48 @@ namespace Elysium.Operations.Infrastructure.Migrations
                         {
                             t.HasCheckConstraint("CK_VolunteerTasks_Range", "[EndUtc] > [StartUtc]");
                         });
+                });
+
+            modelBuilder.Entity("Elysium.Operations.Domain.Volunteers.VolunteerTaskRequiredSkill", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<Guid>("SkillId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("VolunteerTaskId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SkillId");
+
+                    b.HasIndex("VolunteerTaskId", "SkillId")
+                        .IsUnique();
+
+                    b.ToTable("VolunteerTaskRequiredSkills", "operations");
+                });
+
+            modelBuilder.Entity("Elysium.Operations.Domain.Shelters.ShelterAdministratorAssignment", b =>
+                {
+                    b.HasOne("Elysium.Operations.Domain.Shelters.Shelter", null)
+                        .WithMany()
+                        .HasForeignKey("ShelterId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Elysium.Operations.Domain.Shelters.ShelterAllocation", b =>
@@ -579,6 +794,23 @@ namespace Elysium.Operations.Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Restrict);
                 });
 
+            modelBuilder.Entity("Elysium.Operations.Domain.Volunteers.VolunteerTaskRequiredSkill", b =>
+                {
+                    b.HasOne("Elysium.Operations.Domain.Volunteers.Skill", "Skill")
+                        .WithMany()
+                        .HasForeignKey("SkillId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Elysium.Operations.Domain.Volunteers.VolunteerTask", null)
+                        .WithMany("RequiredSkills")
+                        .HasForeignKey("VolunteerTaskId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Skill");
+                });
+
             modelBuilder.Entity("Elysium.Operations.Domain.Shelters.Shelter", b =>
                 {
                     b.Navigation("Facilities");
@@ -589,6 +821,11 @@ namespace Elysium.Operations.Infrastructure.Migrations
                     b.Navigation("Availability");
 
                     b.Navigation("Skills");
+                });
+
+            modelBuilder.Entity("Elysium.Operations.Domain.Volunteers.VolunteerTask", b =>
+                {
+                    b.Navigation("RequiredSkills");
                 });
 #pragma warning restore 612, 618
         }

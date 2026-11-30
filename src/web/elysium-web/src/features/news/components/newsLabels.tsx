@@ -1,15 +1,16 @@
 import type { ReactNode } from 'react';
 
 import {
-  EditNoteRounded,
-  GppGoodOutlined,
-  GroupsOutlined,
-  HandshakeOutlined,
-  ReportProblemRounded,
-  UndoRounded,
-  VerifiedOutlined,
-} from '@mui/icons-material';
+  BadgeCheck,
+  Handshake,
+  NotebookPen,
+  ShieldCheck,
+  TriangleAlert,
+  Undo2,
+  Users,
+} from 'lucide-react';
 
+import { ICON_SIZE_MD, ICON_STROKE } from '../../../components/icons/iconDefaults';
 import type { Tone } from '../../../theme/tones';
 import type {
   NewsCategory,
@@ -54,25 +55,25 @@ export const sourceMeta: Record<
   official: {
     label: 'Official authority',
     tone: 'blue',
-    icon: <VerifiedOutlined />,
+    icon: <BadgeCheck size={ICON_SIZE_MD} strokeWidth={ICON_STROKE} aria-hidden="true" />,
     meaning: 'Issued by a government or public authority.',
   },
   partner: {
     label: 'Verified partner',
     tone: 'mint',
-    icon: <HandshakeOutlined />,
+    icon: <Handshake size={ICON_SIZE_MD} strokeWidth={ICON_STROKE} aria-hidden="true" />,
     meaning: 'From an organisation Elysium has confirmed and works with.',
   },
   elysium: {
     label: 'Elysium report',
     tone: 'lavender',
-    icon: <GppGoodOutlined />,
+    icon: <ShieldCheck size={ICON_SIZE_MD} strokeWidth={ICON_STROKE} aria-hidden="true" />,
     meaning: 'Written or confirmed by the Elysium team.',
   },
   corroborated: {
     label: 'Corroborated report',
     tone: 'slate',
-    icon: <GroupsOutlined />,
+    icon: <Users size={ICON_SIZE_MD} strokeWidth={ICON_STROKE} aria-hidden="true" />,
     meaning: 'Shared by the community and confirmed by more than one source.',
   },
 };
@@ -81,8 +82,18 @@ export const stateMeta: Record<
   Exclude<PublicationState, 'active'>,
   { label: string; tone: Tone; icon: ReactNode }
 > = {
-  corrected: { label: 'Corrected', tone: 'gold', icon: <EditNoteRounded /> },
-  withdrawn: { label: 'Withdrawn', tone: 'slate', icon: <UndoRounded /> },
+  corrected: {
+    label: 'Corrected',
+    tone: 'gold',
+    icon: <NotebookPen size={ICON_SIZE_MD} strokeWidth={ICON_STROKE} aria-hidden="true" />,
+  },
+  withdrawn: {
+    label: 'Withdrawn',
+    tone: 'slate',
+    icon: <Undo2 size={ICON_SIZE_MD} strokeWidth={ICON_STROKE} aria-hidden="true" />,
+  },
 };
 
-export const alertIcon = <ReportProblemRounded />;
+export const alertIcon = (
+  <TriangleAlert size={ICON_SIZE_MD} strokeWidth={ICON_STROKE} aria-hidden="true" />
+);

@@ -13,4 +13,6 @@ public static class IntegrationEventNames
 
     public const string ResourceAllocationRequested =
         "ResourceAllocationRequested";
+
+    public const string AlertPublished = "AlertPublished";
 }

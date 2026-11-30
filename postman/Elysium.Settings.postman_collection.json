@@ -1,0 +1,128 @@
+{
+  "info": {
+    "name": "Elysium Settings",
+    "description": "Settings capability. Set identityBaseUrl, email and password in a local environment (never commit real credentials). Run 'Sign in' first; it stores accessToken.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "identityBaseUrl", "value": "http://localhost:5101" },
+    { "key": "email", "value": "" },
+    { "key": "password", "value": "" },
+    { "key": "newPassword", "value": "" },
+    { "key": "accessToken", "value": "" }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }]
+  },
+  "item": [
+    {
+      "name": "Phase 1 - Identity",
+      "item": [
+        {
+          "name": "Sign in",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('accessToken', pm.response.json().accessToken);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}" },
+            "url": "{{identityBaseUrl}}/api/v1/auth/login"
+          }
+        },
+        {
+          "name": "Get my profile",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));"] } }],
+          "request": { "method": "GET", "url": "{{identityBaseUrl}}/api/v1/user-profiles/me" }
+        },
+        {
+          "name": "Update my profile",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));"] } }],
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"fullName\": \"Demo Coordinator\",\n  \"contactEmail\": \"duty@example.test\",\n  \"phoneNumber\": \"+94 11 234 5678\",\n  \"preferredLanguage\": \"si\"\n}" },
+            "url": "{{identityBaseUrl}}/api/v1/user-profiles/me"
+          }
+        },
+        {
+          "name": "Update my profile - invalid (400)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('400 problem', () => { pm.response.to.have.status(400); pm.expect(pm.response.headers.get('Content-Type')).to.include('application/problem+json'); });",
+            "pm.test('field errors', () => pm.expect(pm.response.json().errors).to.have.property('fullName'));"
+          ] } }],
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"fullName\": \"\",\n  \"contactEmail\": \"not-an-email\",\n  \"phoneNumber\": null,\n  \"preferredLanguage\": \"en\"\n}" },
+            "url": "{{identityBaseUrl}}/api/v1/user-profiles/me"
+          }
+        },
+        {
+          "name": "Get my display preferences",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));"] } }],
+          "request": { "method": "GET", "url": "{{identityBaseUrl}}/api/v1/user-preferences/me" }
+        },
+        {
+          "name": "Update my display preferences",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));"] } }],
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"theme\": \"dark\",\n  \"timeZone\": \"Asia/Colombo\",\n  \"dateFormat\": \"yyyy-MM-dd\"\n}" },
+            "url": "{{identityBaseUrl}}/api/v1/user-preferences/me"
+          }
+        },
+        {
+          "name": "List my sessions",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('200 OK', () => pm.response.to.have.status(200));",
+            "pm.test('one current session', () => pm.expect(pm.response.json().filter(s => s.isCurrent).length).to.eql(1));"
+          ] } }],
+          "request": { "method": "GET", "url": "{{identityBaseUrl}}/api/v1/user-sessions" }
+        },
+        {
+          "name": "Get my profile - no token (401)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('401 problem', () => pm.response.to.have.status(401));"] } }],
+          "request": { "auth": { "type": "noauth" }, "method": "GET", "url": "{{identityBaseUrl}}/api/v1/user-profiles/me" }
+        },
+        {
+          "name": "Change password - wrong current (422)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('422 problem', () => pm.response.to.have.status(422));"] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"currentPassword\": \"Definitely-Wrong-1\",\n  \"newPassword\": \"{{newPassword}}\"\n}" },
+            "url": "{{identityBaseUrl}}/api/v1/password-changes"
+          }
+        },
+        {
+          "name": "Change password (204, ends all sessions)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('204 No Content', () => pm.response.to.have.status(204));"] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"currentPassword\": \"{{password}}\",\n  \"newPassword\": \"{{newPassword}}\"\n}" },
+            "url": "{{identityBaseUrl}}/api/v1/password-changes"
+          }
+        },
+        {
+          "name": "Sign out everywhere (204)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('204 No Content', () => pm.response.to.have.status(204));"] } }],
+          "request": { "method": "POST", "url": "{{identityBaseUrl}}/api/v1/session-revocations" }
+        }
+      ]
+    }
+  ]
+}

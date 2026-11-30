@@ -25,3 +25,13 @@ resources/FR-21_shortage-conflict_20261115.png
 - GitHub Issues, pull requests and contributions.
 
 Large evidence files may be stored in SharePoint. Add a Markdown index here with stable links and descriptions. Never include credentials or real personal data.
+
+## Resources (local proof)
+
+| Requirement | Local evidence | OneDrive / screenshot |
+|---|---|---|
+| RES-002 inventory & stock | `dotnet test` → `InventoryServiceTests`, `AuthorizationTests` | *(not attached)* |
+| RES-003 reservation workflow | `WorkflowLifecycleTests` | *(not attached)* |
+| RES-004 shortage / concurrency | `ConcurrentReservationTests` (runs twice via Theory) | *(not attached)* |
+| RES-005 allocation events | `ResourceAllocationEventTests` | *(not attached)* |
+| RES-006 report | [`src/services/Resources/REPORT_NOTES.md`](../src/services/Resources/REPORT_NOTES.md) | *(not attached)* |

@@ -1,0 +1,69 @@
+name: Settings CI
+
+on:
+  pull_request:
+    paths:
+      - 'src/services/Identity/**'
+      - 'src/web/elysium-web/**'
+      - '.github/workflows/settings-ci.yml'
+  push:
+    branches:
+      - 'feature/settings-*'
+
+permissions:
+  contents: read
+
+jobs:
+  identity:
+    name: Identity build and tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      # Throwaway SQL Server for the [SqlFact] integration tests; the password is generated per run.
+      - name: Start SQL Server
+        run: |
+          SA_PASSWORD="Ci-$(openssl rand -hex 16)-Aa1!"
+          echo "::add-mask::$SA_PASSWORD"
+          docker run -d --name identity-sql -e ACCEPT_EULA=Y -e MSSQL_SA_PASSWORD="$SA_PASSWORD" \
+            -p 1433:1433 mcr.microsoft.com/mssql/server:2022-latest
+          for i in $(seq 1 30); do
+            if docker exec identity-sql /opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P "$SA_PASSWORD" -Q "SELECT 1" > /dev/null 2>&1; then
+              break
+            fi
+            sleep 5
+          done
+          echo "IDENTITY_TEST_SQL=Server=localhost,1433;User Id=sa;Password=$SA_PASSWORD;TrustServerCertificate=True" >> "$GITHUB_ENV"
+
+      - name: Restore
+        run: dotnet restore src/services/Identity/Elysium.Identity.sln
+      - name: Build
+        run: dotnet build src/services/Identity/Elysium.Identity.sln --no-restore -c Release
+      - name: Test (unit, API and SQL Server integration)
+        run: dotnet test src/services/Identity/Elysium.Identity.sln --no-build -c Release --logger "trx;LogFileName=identity.trx"
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: identity-test-results
+          path: '**/TestResults/*.trx'
+
+  web:
+    name: Web build and tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: src/web/elysium-web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: src/web/elysium-web/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run build

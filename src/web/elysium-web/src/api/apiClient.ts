@@ -5,7 +5,9 @@ import axios, {
 } from 'axios';
 
 import { environment } from '../app/config/environment';
+import { IdentitySession } from '../features/identity/IdentitySession';
 import { ApiError } from './apiError';
+import { apiEndpoints } from './apiEndpoints';
 import type {
   ApiRequestOptions,
   ProblemDetails,
@@ -65,8 +67,15 @@ function convertAxiosError(error: AxiosError): ApiError {
   });
 }
 
+const anonymousIdentityPaths = [
+  '/identity/auth/login',
+  '/identity/auth/refresh',
+  '/identity/auth/logout',
+];
+
 class ApiClient {
   private readonly client: AxiosInstance;
+  private accessTokenProvider: (() => Promise<string | null>) | null = null;
 
   public constructor() {
     this.client = axios.create({
@@ -76,6 +85,25 @@ class ApiClient {
       headers: {
         Accept: 'application/json',
       },
+    });
+
+    this.client.interceptors.request.use(async (config) => {
+      const requestUrl = config.url ?? '';
+      const skipAuth = anonymousIdentityPaths.some((path) =>
+        requestUrl.includes(path),
+      );
+
+      if (skipAuth || config.headers?.Authorization || !this.accessTokenProvider) {
+        return config;
+      }
+
+      const token = await this.accessTokenProvider();
+      if (token) {
+        config.headers = config.headers ?? {};
+        config.headers.Authorization = `Bearer ${token}`;
+      }
+
+      return config;
     });
 
     this.client.interceptors.response.use(
@@ -156,6 +184,10 @@ class ApiClient {
     return response.data;
   }
 
+  public bindAccessToken(provider: () => Promise<string | null>) {
+    this.accessTokenProvider = provider;
+  }
+
   private createConfig(
     options: ApiRequestOptions,
   ): AxiosRequestConfig {
@@ -167,3 +199,20 @@ class ApiClient {
 }
 
 export const apiClient = new ApiClient();
+
+/** In-memory citizen session used by the header account control. */
+export const identitySession = new IdentitySession({
+  login: (email, password) =>
+    apiClient.post(apiEndpoints.identity.login, { email, password }),
+  profile: (accessToken) =>
+    apiClient.get(apiEndpoints.identity.session, {
+      headers: { Authorization: `Bearer ${accessToken}` },
+    }),
+  refresh: (refreshToken) =>
+    apiClient.post(apiEndpoints.identity.refresh, { refreshToken }),
+  logout: async (refreshToken) => {
+    await apiClient.post(apiEndpoints.identity.logout, { refreshToken });
+  },
+});
+
+apiClient.bindAccessToken(() => identitySession.accessToken());
